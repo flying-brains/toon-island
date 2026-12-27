@@ -11,7 +11,7 @@ function pick2(x, y, z, list, r = 1.7) { const n = ITEMS[entry(list[0])[0]].name
 const HELLO = { clinic: '진료실은 오른쪽이에요', bank: '돈 가방을 안전하게 옮겨 주실 분을 찾고 있어요', police: '섬은 오늘도 평화롭습니다! 경찰차도 몰아 보세요', fire: '출동 벨을 울리고 소방차를 몰아 보세요', hair: '의자 앞에서 원하는 색을 골라 보세요' };
 function pay(x, y, z, r = 1.8) {
   const q = SH.bk; tap(x, y, z, () => SH.basket.length ? `계산하기 (${SH.basket.length}개 ${won(cartW())})` : MENU[q.k] ? '주문하기 · 알바' : '알바 알아보기', () => {
-    if (SH.basket.length || MENU[q.k]) return openTill(q); beep(700, .12, 'sine', .07, 0, 900); openOffers(q);
+    if (!SH.basket.length && askTale(q)) return; if (SH.basket.length || MENU[q.k]) return openTill(q); beep(700, .12, 'sine', .07, 0, 900); openOffers(q);
   }, r);
 }
 // 점원 로봇: 가까이 가면 쳐다본다
