@@ -187,7 +187,7 @@ for (const q of shops) if (q.k === 'school' || q.k === 'mart' || q.k === 'bunsik
 for (let i = 0; i < NAMES.length; i++) if (i < LIFE.walk || i >= folkN) PEOPLE.push(newId(i)); for (const n of folk) if (!n.id) setId(n, PEOPLE.find(p => !p.n));
 // ---------------------------------------------------------------- 대화
 const bub = document.createElement('div'); bub.className = 'card'; bub.id = 'talk'; bub.style.cssText = 'position:fixed;left:0;top:0;padding:7px 13px;font-weight:700;font-size:14px;line-height:1.4;width:max-content;max-width:min(250px,70vw);word-break:keep-all;pointer-events:none;display:none'; $('prompt').after(bub); let bubN = null, bubT = 0;
-const speak = (n, t, d = 4.2) => { bubN = n; bubT = d; bub.textContent = ''; const b = document.createElement('span'); b.style.color = '#e0592a'; b.textContent = n.name + '  '; bub.append(b, t); };
+const speak = (n, t, d = 4.2) => { bubN = n; bubT = d; bub.textContent = ''; const b = document.createElement('span'); b.style.color = '#e0592a'; b.textContent = n.name + (n.name && (n.K || n.no) ? '♥'.repeat(hearts(n)) : '') + '  '; bub.append(b, t); };
 const COMP = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'], where8 = (x, z) => COMP[(Math.round(Math.atan2(x - P.pos.x, -(z - P.pos.z)) / (Math.PI / 4)) + 8) % 8];
 
 const LINES = [
@@ -196,7 +196,7 @@ const LINES = [
   () => { const h = tod % 24; return h < 5 ? '이 시간까지 안 주무셨어요?' : h < 10 ? '좋은 아침이에요! 공기가 상쾌하죠?' : h < 16.5 ? '오늘 날씨 참 좋죠?' : h < 19.6 ? '노을이 정말 예뻐요. 바닷가에서 보면 최고예요' : '밤 산책은 조용해서 좋아요'; }, () => '길 건널 때는 차 조심하세요. 그래도 다들 잘 멈춰 줘요', () => '정류장 표지판에서 버스를 부르면 금방 와요', () => '구름 봉우리에 올라가면 섬이 한눈에 보여요', () => '배터리 충전하러 카페에 가는 길이에요', () => '미용실에서 새로 도색할까 고민 중이에요', () => '아까 카트 타고 지나가던 분 맞죠?',
 ];
 function chat(n) {
-  n.stop = 4.6; n.wave = 1.1; beep(620, .09, 'triangle', .08, 0, 760); beep(780, .1, 'triangle', .07, .1, 640); beep(700, .12, 'triangle', .07, .21, 880);
+  note('talk'); n.stop = 4.6; n.wave = 1.1; beep(620, .09, 'triangle', .08, 0, 760); beep(780, .1, 'triangle', .07, .1, 640); beep(700, .12, 'triangle', .07, .21, 880);
   const k = n.talk++; speak(n, k === 0 ? n.say_ ? n.say_[0] : n.id.met ? `또 만났네요! ${n.no}번지 ${n.nm}.` : `안녕하세요! ${n.no}번지에 사는 ${n.nm}.` : n.say_ && k % 2 === 0 ? n.say_[(k / 2) % n.say_.length] : LINES[k === 1 ? 0 : (k + n.no) % LINES.length]()); n.id.met = true;
 }
 // ---------------------------------------------------------------- 주민 움직임
@@ -271,7 +271,7 @@ function setPet(n, k, name) { n.K = PET[k].K; n.name = name; n.m.geometry = PETG
 function addPet(o) {
   const m = new THREE.SkinnedMesh(PETG[0], toon('')), b = Array.from({ length: 7 }, () => new THREE.Bone()); for (let i = 1; i < 7; i++) b[0].add(b[i]); m.add(b[0]); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(b)); m.boundingSphere = new THREE.Sphere(V3(0, .4, 0), .95); m.visible = false; scene.add(m);
   const n = { m, b, x: 0, y: -999, z: 0, yaw: 0, on: false, spd: 1.2 + LRC() * .6, v: 0, ph: LRC() * 6, head: 0, stop: 0, hop: 0, t: 0, sit: 0, joy: 0, talk: 0, size: 1, spot: null, ...o }; setPet(n, 0, '');
-  n.item = { pos: V3(0, -999, 0), label: () => n.K.n + ' ' + jo(n.name, '을', '를') + ' 쓰다듬기', act: () => { n.stop = 3.2; n.joy = 3; n.hop = .5; n.K.snd(); speak(n, n.K.cry[n.talk++ % n.K.cry.length], 2.6); }, r: 1.7, id: '동물' }; worldItems.push(n.item); pets.push(n); return n;
+  n.item = { pos: V3(0, -999, 0), label: () => n.K.n + ' ' + jo(n.name, '을', '를') + ' 쓰다듬기', act: () => { n.stop = 3.2; n.joy = 3; n.hop = .5; n.K.snd(); petted(); speak(n, n.K.cry[n.talk++ % n.K.cry.length], 2.6); }, r: 1.7, id: '동물' }; worldItems.push(n.item); pets.push(n); return n;
 }
 for (let i = 0; i < (touch ? 5 : 9); i++) addPet({}); for (let i = 1; i < LIFE.walk; i += 4) addPet({ owner: folk[i], seenId: null });   // 사는 동물 자리 + 주민과 산책하는 강아지
 const hidePet = n => { n.on = n.m.visible = false; n.y = n.item.pos.y = -999; }; let petT = 0;

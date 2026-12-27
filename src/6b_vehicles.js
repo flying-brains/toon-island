@@ -301,7 +301,7 @@ function trac(S, dir, off, th, dt) {
 // ---------------------------------------------------------------- 내구도: 타고 있는 차가 부딪히면 hp(1~0)가 준다.  카트는 K에 적는다.  dv: 잃은 속도
 let smO = null; const NOENG = new Set(['cycle', 'board', 'kick']);
 function hurt(o, S, dv) {
-  if (!S.tough || dv < 2.5 || o.hurtT > clock || o.hp === 0) return; o.hurtT = clock + .3; o.hp = Math.max(0, (o.hp ?? 1) - (dv - 1.5) * .022 / S.tough); if (o.hp < .03) o.hp = 0; if (!NOENG.has(o.type)) smO = o;
+  if (!S.tough || dv < 2.5 || o.hurtT > clock || o.hp === 0) return; o.hurtT = clock + .3; crashMe(S, dv); o.hp = Math.max(0, (o.hp ?? 1) - (dv - 1.5) * .022 / S.tough); if (o.hp < .03) o.hp = 0; if (!NOENG.has(o.type)) smO = o;
   if (o.hp === 0) { say(o === K ? '카트가 고장 났어요 · 내려서 새로 부르세요' : jo(S.n, '이', '가') + ' 고장 났어요 · 내려서 다른 차를 타세요'); msgT = 4; noise(.5, 220, .3); beep(220, .7, 'sawtooth', .05, .1, 45); }
 }
 // 연기: 마지막으로 상한 차의 엔진에서만.  덩어리 16개를 돌려 쓰고, 연기가 없으면 그리지 않는다
