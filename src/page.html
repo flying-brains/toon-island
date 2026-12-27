@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>카툰 아일랜드 – 2km 섬 탐험</title>
+<meta name="description" content="뭐든 타고 어디든 가는 2km 섬 탐험. 설치 없이 브라우저에서 바로 즐기는 3D 카툰 샌드박스"><meta name="theme-color" content="#6cc3f3"><meta property="og:title" content="카툰 아일랜드"><meta property="og:description" content="뭐든 타고 어디든 가는 2km 섬 탐험"><meta property="og:image" content="https://flying-brains.github.io/toon-island/cover.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏝️%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#9fd8f5;font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:#23283a}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.card{background:#fffaf0;border:3px solid #23283a;border-radius:12px;box-shadow:3px 3px 0 #23283a}
+#room{position:fixed;left:16px;top:16px;padding:7px 16px;font-weight:800;font-size:18px}
+#keys{position:fixed;left:16px;bottom:16px;padding:10px 14px;font-size:13px;line-height:1.85}
+#keys b{display:inline-block;min-width:22px;text-align:center;background:#ffd45e;border:2px solid #23283a;border-radius:6px;padding:0 5px;font-size:12px;line-height:17px;margin-right:3px}
+#prompt{position:fixed;left:0;top:0;padding:5px 12px 5px 6px;font-weight:700;font-size:15px;white-space:nowrap;pointer-events:none;display:none}
+#prompt b{display:inline-block;background:#ff7a3c;color:#fff;border-radius:6px;padding:1px 8px;margin-right:7px}
+#map{position:fixed;right:16px;top:16px;width:190px;height:auto;cursor:pointer;touch-action:none}
+#stat{position:fixed;left:16px;top:66px;padding:4px 10px;font-size:12px;font-weight:700;display:none}
+.touch #map{width:96px;right:10px;top:10px}
+#msg{position:fixed;left:50%;top:118px;transform:translateX(-50%);padding:8px 18px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none}
+#touch{display:none}
+.touch #touch{display:block}.touch #keys{display:none}
+#stick{position:fixed;left:18px;bottom:22px;width:100px;height:100px;border-radius:50%;background:#fffaf088;border:3px solid #23283a;touch-action:none}
+#knob{position:absolute;left:27px;top:27px;width:40px;height:40px;border-radius:50%;background:#ff7a3c;border:3px solid #23283a}
+.tb{position:fixed;width:46px;height:46px;border-radius:50%;font-weight:800;font-size:12px;color:#23283a;touch-action:none;padding:0;border-width:2px;box-shadow:2px 2px 0 #23283a}
+.tb.s{width:38px;height:38px;font-size:11px;top:116px;opacity:.88}
+#fs{position:fixed;right:216px;top:16px;width:38px;height:38px;padding:0;color:#23283a;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+#fs svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#fs .x,#fs.on .o{display:none}#fs.on .x{display:block}
+.touch #fs{right:10px;top:116px;border-radius:50%;border-width:2px;box-shadow:2px 2px 0 #23283a;opacity:.88}
+#star{position:fixed;left:16px;top:66px;padding:4px 12px;font-weight:800;font-size:15px}#time{position:fixed;left:16px;top:108px;padding:4px 12px;font-weight:800;font-size:15px}#stat{top:150px}#snd.off{background:#c9c4ba;text-decoration:line-through}
+.touch #room{left:10px;top:10px;padding:4px 11px;font-size:14px;border-width:2px}.touch #star{left:10px;top:46px;padding:2px 9px;font-size:12px;border-width:2px}.touch #time{left:10px;top:78px;padding:2px 9px;font-size:12px;border-width:2px}.touch #stat{left:10px;top:204px;font-size:10px;max-width:calc(100vw - 20px)}.touch #msg{top:166px;font-size:13px;padding:6px 13px;width:max-content;max-width:88vw}.touch #prompt{font-size:13px}
+@media (orientation:landscape){.touch .tb.s{top:10px;margin-right:106px}.touch #fs{top:10px;margin-right:106px}.touch #msg{top:62px;max-width:50vw}.touch #stat{top:158px;max-width:none}}
+#big{position:fixed;inset:0;background:#23283acc;display:none;z-index:20;align-items:center;justify-content:center;touch-action:none}#big canvas{width:min(94vmin,94vw);height:auto;cursor:pointer}#big p{position:absolute;bottom:6px;margin:0;color:#fff;font-weight:700;font-size:14px;text-align:center}
+#gear{position:fixed;right:262px;top:16px;width:38px;height:38px;padding:0;font-size:18px;cursor:pointer}.touch #gear{display:none}
+#lap{position:fixed;left:50%;top:16px;transform:translateX(-50%);padding:5px 14px;font-weight:800;font-size:18px;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;display:none}#lap small{display:block;font-size:11px;font-weight:700;opacity:.75}.touch #lap{left:10px;top:110px;transform:none;padding:2px 9px;font-size:14px;border-width:2px;text-align:left}.touch #lap small{font-size:10px}
+#set{position:fixed;inset:0;background:#23283a88;display:none;z-index:21;align-items:center;justify-content:center;touch-action:manipulation}#set .box{width:min(400px,94vw);max-height:94vh;overflow:auto;padding:10px 14px}
+#set .hd{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:17px}#set button{font:inherit;color:inherit;cursor:pointer}#set .close{width:38px;height:38px;border:0;background:none;font-size:17px;margin-right:-8px}
+#set .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:2px solid #23283a22;font-weight:700;font-size:14px}#set small{display:block;font-weight:500;font-size:11px;opacity:.75;margin-top:2px}
+#set .row span{display:flex;flex:none;border:2px solid #23283a;border-radius:9px;overflow:hidden}#set .row button{border:0;background:#fff;padding:0 10px;min-width:42px;height:36px;font-weight:700;font-size:13px}#set .row button+button{border-left:2px solid #23283a}#set .row button.on{background:#ffd45e}#set .cap.dim span{opacity:.4}
+body.tt>:not(#c):not(#title):not(#set){display:none!important}
+#title{position:fixed;inset:0;z-index:31;background:linear-gradient(#6cc3f3,#d9f3ff 62%,#ffe9bf 62%,#ffe3a6);transition:opacity .4s;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:min(2.4vh,18px);padding:12px max(5vw,env(safe-area-inset-left)) 12px max(6vw,env(safe-area-inset-left));touch-action:manipulation}
+#title.ready{z-index:15;background:none}#title.bye{opacity:0;pointer-events:none}
+#title h1{margin:0;line-height:0}.logo{width:min(46vw,88vh,560px);height:auto;overflow:visible}
+#title p{margin:0;font-weight:800;font-size:clamp(13px,2.6vh,19px);padding:4px 14px;border-width:2px}
+#title .btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#title .btns>*{font:inherit;font-weight:800;font-size:14px;color:#23283a;text-decoration:none;height:44px;padding:0 15px;display:inline-flex;align-items:center;cursor:pointer}
+#title #go{height:56px;padding:0 30px;font-size:21px;background:#ff7a3c;color:#fff}#title .btns>:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #23283a}#title .btns>:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#title:not(.ready) .btns,#title.ready .wait,#title:not(.how) .howto{display:none}#title .wait{font-size:16px}
+#title .howto{padding:10px 14px;font-size:13px;line-height:1.75;max-width:min(560px,88vw)}#title .howto b{display:inline-block;background:#ffd45e;border:2px solid #23283a;border-radius:6px;padding:0 5px;font-size:12px;line-height:17px;margin-right:3px}.touch #title .pc,#title .mo{display:none}.touch #title .mo{display:block}#title.how p,#title.how h1{display:none}
+@media (orientation:portrait){#title{align-items:center;justify-content:space-between;padding:9vh 16px 7vh}.logo{width:min(86vw,56vh)}#title .btns{justify-content:center}#title #go{width:100%;justify-content:center}}
+@media (max-height:420px){#title .btns>*{height:40px;font-size:13px;padding:0 12px}#title #go{height:46px;font-size:18px;padding:0 24px}.logo{width:min(44vw,92vh)}}
+</style></head><body class="tt">
+<canvas id="c" tabindex="0"></canvas>
+<div id="room" class="card">항구 마을</div><div id="star" class="card">⭐ 0 / 24</div><div id="time" class="card">☀️ 오전 9:00</div>
+<canvas id="map" class="card" title="누르면 큰 지도"></canvas><div id="stat" class="card"></div>
+<button id="fs" class="card" title="전체화면 (F)" aria-label="전체화면"><svg class="o" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg><svg class="x" viewBox="0 0 24 24"><path d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6"/></svg></button>
+<button id="gear" class="card" title="설정 (O)" aria-label="설정">⚙️</button>
+<div id="set"><div class="card box" role="dialog" aria-label="설정"><div class="hd">설정<button class="close" aria-label="닫기">✕</button></div>
+<div class="row cap"><div>프레임 제한<small>낮을수록 덜 뜨거워요 · 절전 중에는 30</small></div><span><button data-o="cap" data-v="30">30</button><button data-o="cap" data-v="60">60</button><button data-o="cap" data-v="0">없음</button></span></div>
+<div class="row"><div>가만히 있을 때<small>3초 동안 조작이 없으면 낮춰요</small></div><span><button data-o="idle" data-v="0">그대로</button><button data-o="idle" data-v="30">30</button><button data-o="idle" data-v="15">15</button></span></div>
+<div class="row"><div>절전 모드<small>30프레임 · 화면이 조금 거칠어져요</small></div><span><button data-o="eco" data-v="0">끔</button><button data-o="eco" data-v="1">켬</button></span></div>
+<div class="row"><div>그림자<small>끄면 발밑의 둥근 자국만 남아 훨씬 가벼워요</small></div><span><button data-o="shadow" data-v="0">끔</button><button data-o="shadow" data-v="1">켬</button></span></div>
+<div class="row"><div>외곽선<small>켜면 만화 같은 선이 생겨요 · 더 뜨거워요</small></div><span><button data-o="line" data-v="0">끔</button><button data-o="line" data-v="1">켬</button></span></div>
+<div class="row"><div>충돌 흔들림<small>세게 부딪히면 화면이 흔들려요 · 어지러우면 끄세요</small></div><span><button data-o="shake" data-v="0">끔</button><button data-o="shake" data-v="1">켬</button></span></div>
+<div class="row"><div>진동<small>부딪히면 폰이 떨려요 (되는 폰만)</small></div><span><button data-o="vib" data-v="0">끔</button><button data-o="vib" data-v="1">켬</button></span></div>
+<div class="row"><div>성능 표시<small>프레임 수와 해상도를 화면에 표시</small></div><span><button data-o="stat" data-v="0">끔</button><button data-o="stat" data-v="1">켬</button></span></div></div></div>
+<div id="msg" class="card"></div><div id="lap" class="card"></div>
+<div id="prompt" class="card"></div>
+<div id="keys" class="card">
+<b>W A S D</b>이동 &nbsp;<b>Shift</b>달리기 &nbsp;<b>Space</b>점프·탈것 기능<br>
+<b>E</b>상호작용 &nbsp;<b>마우스 드래그</b>시점 &nbsp;<b>휠</b>거리<br>
+<b>R</b>카트 부르기 &nbsp;<b>M</b>큰 지도 (명소를 누르면 이동)<br><b>F</b>전체화면 &nbsp;<b>V</b>1인칭 &nbsp;<b>B</b>단면 보기 &nbsp;<b>N</b>시간 넘기기 &nbsp;<b>X</b>소리 &nbsp;<b>O</b>설정 &nbsp;<b>P</b>성능 표시 &nbsp;<b>H</b>도움말 숨기기</div><div id="big"><canvas class="card"></canvas><p>명소나 가게, 집을 누르면 그 앞으로 이동합니다 · 바깥을 누르면 닫기</p></div><div id="title"><h1><svg class="logo" viewBox="-22 -26 474 268" role="img" aria-label="카툰 아일랜드"><g stroke="#23283a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path d="M226 92Q250 66 318 66T424 92Q400 104 326 104T226 92Z" fill="#ffe3a6"/><path d="M296 72Q302 40 322 14L333 20Q316 46 314 73Z" fill="#a8683a"/><g fill="#5fbf62" stroke-width="4"><path d="M328 16Q306-16 272 4Q302 12 328 16Z"/><path d="M328 16Q292 10 278 38Q302 22 328 16Z"/><path d="M328 16Q346-20 380-4Q352 10 328 16Z"/><path d="M328 16Q366 8 382 36Q356 22 328 16Z"/><path d="M328 16Q352 28 350 54Q338 32 328 16Z"/></g><g transform="translate(10 2)"><path d="M372 78V44H392V78Z" fill="#fff"/><path d="M372 62H392" stroke="#e8433b" stroke-width="8" stroke-linecap="butt"/><path d="M372 44V78M392 44V78"/><path d="M367 44L382 28L397 44Z" fill="#e8433b"/></g></g><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke-width="38" stroke="#23283a" transform="translate(5 7)"><path d="M10 16H46Q46 62 14 90M14 50H44M74 6V94M74 50H95" transform="translate(0 6) rotate(-4 50 50)"/><path d="M80 8H20V44H80M20 26H78M6 61H94M50 61V74M22 76V94H80" transform="translate(110 0) rotate(3 50 50)"/><path d="M8 50a22 25 0 1 0 44 0a22 25 0 1 0-44 0M74 6V94M74 50H95" transform="translate(4 122) rotate(3 50 50)"/><path d="M14 24a18 17 0 1 0 36 0a18 17 0 1 0-36 0M78 6V46M20 58H78V76H22V94H82" transform="translate(112 118) rotate(-3 50 50)"/><path d="M8 10H42V28H10V46H44M60 6V60M60 32H80M80 4V62M24 68V92H84" transform="translate(222 122) rotate(2 50 50)"/><path d="M80 14H20V54H80M4 84H96" transform="translate(330 116) rotate(-3 50 50)"/></g><g stroke-width="38" stroke="#23283a"><path d="M10 16H46Q46 62 14 90M14 50H44M74 6V94M74 50H95" transform="translate(0 6) rotate(-4 50 50)"/><path d="M80 8H20V44H80M20 26H78M6 61H94M50 61V74M22 76V94H80" transform="translate(110 0) rotate(3 50 50)"/><path d="M8 50a22 25 0 1 0 44 0a22 25 0 1 0-44 0M74 6V94M74 50H95" transform="translate(4 122) rotate(3 50 50)"/><path d="M14 24a18 17 0 1 0 36 0a18 17 0 1 0-36 0M78 6V46M20 58H78V76H22V94H82" transform="translate(112 118) rotate(-3 50 50)"/><path d="M8 10H42V28H10V46H44M60 6V60M60 32H80M80 4V62M24 68V92H84" transform="translate(222 122) rotate(2 50 50)"/><path d="M80 14H20V54H80M4 84H96" transform="translate(330 116) rotate(-3 50 50)"/></g><g stroke-width="27" stroke="#fffaf0"><path d="M10 16H46Q46 62 14 90M14 50H44M74 6V94M74 50H95" transform="translate(0 6) rotate(-4 50 50)"/><path d="M80 8H20V44H80M20 26H78M6 61H94M50 61V74M22 76V94H80" transform="translate(110 0) rotate(3 50 50)"/><path d="M8 50a22 25 0 1 0 44 0a22 25 0 1 0-44 0M74 6V94M74 50H95" transform="translate(4 122) rotate(3 50 50)"/><path d="M14 24a18 17 0 1 0 36 0a18 17 0 1 0-36 0M78 6V46M20 58H78V76H22V94H82" transform="translate(112 118) rotate(-3 50 50)"/><path d="M8 10H42V28H10V46H44M60 6V60M60 32H80M80 4V62M24 68V92H84" transform="translate(222 122) rotate(2 50 50)"/><path d="M80 14H20V54H80M4 84H96" transform="translate(330 116) rotate(-3 50 50)"/></g><g stroke-width="13"><path d="M10 16H46Q46 62 14 90M14 50H44M74 6V94M74 50H95" transform="translate(0 6) rotate(-4 50 50)" stroke="#ff7a3c"/><path d="M80 8H20V44H80M20 26H78M6 61H94M50 61V74M22 76V94H80" transform="translate(110 0) rotate(3 50 50)" stroke="#ffc22e"/><path d="M8 50a22 25 0 1 0 44 0a22 25 0 1 0-44 0M74 6V94M74 50H95" transform="translate(4 122) rotate(3 50 50)" stroke="#3fb8e8"/><path d="M14 24a18 17 0 1 0 36 0a18 17 0 1 0-36 0M78 6V46M20 58H78V76H22V94H82" transform="translate(112 118) rotate(-3 50 50)" stroke="#5fbf62"/><path d="M8 10H42V28H10V46H44M60 6V60M60 32H80M80 4V62M24 68V92H84" transform="translate(222 122) rotate(2 50 50)" stroke="#ff7a3c"/><path d="M80 14H20V54H80M4 84H96" transform="translate(330 116) rotate(-3 50 50)" stroke="#f0609a"/></g></g></svg></h1><p class="card">뭐든 타고, 어디든 가는 2km 섬 탐험</p><p class="card wait">🏝️ 섬을 만드는 중…</p>
+<div class="card howto"><div class="pc"><b>W A S D</b>이동 &nbsp;<b>Shift</b>달리기 &nbsp;<b>Space</b>점프·탈것 기능 &nbsp;<b>E</b>타기·상호작용<br><b>마우스 드래그</b>시점 &nbsp;<b>휠</b>거리 &nbsp;<b>V</b>1인칭 &nbsp;<b>R</b>카트 부르기<br><b>M</b>큰 지도 (명소를 누르면 이동) &nbsp;<b>N</b>시간 넘기기 &nbsp;<b>F</b>전체화면</div><div class="mo"><b>왼쪽 스틱</b>이동 (끝까지 밀면 달리기)<br><b>화면 드래그</b>시점 &nbsp;<b>두 손가락</b>거리<br><b>E</b>타기·상호작용 &nbsp;<b>카트</b>카트 부르기<br><b>오른쪽 위 지도</b>누르면 큰 지도, 명소를 누르면 이동</div></div>
+<div class="btns"><button id="go" class="card">▶ 시작하기</button><button id="thow" class="card">조작법</button><button id="tset" class="card">설정</button><a class="card" href="https://flying-brains.github.io/webhosting/">다른 게임</a></div></div>
+<div id="touch"><div id="stick"><div id="knob"></div></div>
+<button class="tb card" data-k="KeyE" style="right:18px;bottom:82px;width:54px;height:54px;font-size:17px;background:#ff7a3c;color:#fff">E</button>
+<button class="tb card" data-k="Space" style="right:78px;bottom:26px;width:52px;height:52px;font-size:13px">점프</button>
+<button class="tb s card" data-k="KeyB" style="right:98px">단면</button>
+<button class="tb s card" data-k="KeyN" style="right:54px">시간</button>
+<button class="tb s card" data-k="KeyX" id="snd" style="right:186px">소리</button>
+<button class="tb s card" data-k="KeyO" style="right:142px">설정</button>
+<button class="tb card" data-k="KeyR" style="right:140px;bottom:26px;background:#ffd45e">카트</button>
+<button class="tb card" data-k="KeyG" style="right:140px;bottom:82px;background:#ffb3a8;display:none">자석</button></div>
+<script type="importmap">{"imports":{"three":"/*THREE*/"}}</script>
+<script type="module">
+/*MAIN*/
+</script></body></html>
