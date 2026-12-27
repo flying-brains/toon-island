@@ -270,19 +270,19 @@ let bestWh = 0; function wheelie(v, S, dt) {
   v.whOn = !v.sink && !v.tp && v.hp !== 0 && v.v > (v.whOn ? 2.5 : 4); const on = v.whOn && keys.Space, a = v.wh || 0; v.wh = lerp(a, on ? S.whl[2] * (v.rmp && !v.rmp.up ? .45 : 1) + Math.sin(clock * 5.3) * .05 : 0, 1 - Math.exp(-dt * (on ? 4.5 : 9))); if (v.wh < .004) v.wh = 0;
   if (on && a < .02) { noise(.3, 500, .1); if (v.type !== 'cycle') beep(140, .4, 'sawtooth', .04, 0, 260); } if (v.wh > .25) v.whD = (v.whD || 0) + v.v * dt; else if (!on && v.whD && v.wh < .1) { const d = v.whD, b = d > bestWh + .5; v.whD = 0; noise(.1, 260, .2); if (d < 6) return; if (b) bestWh = d; say(`🤘 윌리 ${d.toFixed(0)}m!` + (b ? ' 최고 기록' : '')); msgT = 2.2; }
 }
-// 앞이 낮은 차를 타고 넘기: 앞바퀴를 든 이륜차나 막 뛰어오른 보드가 마주 부딪히면 보닛과 앞유리를 비탈 삼아 올라가 지붕에서 날아오른다
-// v.rmp = { o 차, sp 그 차의 충돌 공간, z0·y0 닿은 곳, z1 날아오르는 곳(차 기준 z), up 날아올랐다 }
-const lowF = S => !S.boat && !!S.cab && S.cab[0] < 1.05 && S.hl - S.cab[2] > .6 && S.hl < 2.5;
-const rampZ = r => { const o = r.o, p = o.pos || o, s = Math.sin(o.yaw), c = Math.cos(o.yaw), x = P.pos.x - p.x, z = P.pos.z - p.z; return [x * c - z * s, x * s + z * c, p.y]; };
+// 앞이나 뒤가 낮은 차를 타고 넘기: 앞바퀴를 든 이륜차나 막 뛰어오른 보드가 마주 부딪히면 보닛과 앞유리를, 뒤에서 따라잡으면 트렁크와 뒷유리를 비탈 삼아 올라가 지붕에서 날아오른다
+// v.rmp = { d 1 앞에서 / -1 뒤에서 (z는 그쪽 끝으로 잰다), tc 달리는 주민 차, o 차, sp 그 차의 충돌 공간, z0·y0 닿은 곳, z1 날아오르는 곳(차 기준 z), up 날아올랐다 }
+const cabEnd = (S, d) => d > 0 ? S.cab[2] : -S.cab[1], lowF = (S, d) => !S.boat && !!S.cab && S.cab[0] < 1.05 && S.hl - cabEnd(S, d) > (d > 0 ? .6 : .55) && S.hl < 2.5;
+const rampZ = r => { const o = r.o, p = o.pos || o, s = Math.sin(o.yaw), c = Math.cos(o.yaw), x = P.pos.x - p.x, z = P.pos.z - p.z; return [x * c - z * s, (x * s + z * c) * r.d, p.y]; };
 function rampUp(v, S, sp) {
-  const bd = v.type === 'board'; if (v.rmp || v.sink || v.tp || !(bd ? v.hopT > clock : S.whl && v.wh > .3) || v.v < (bd ? 1.2 : 3.5)) return false; const b = bodyOf(sp), o = b?.o, Q = o && (b.tc ? ncar(b.S).S : b.S); if (!o || !lowF(Q) || o.tp || o.flat > .1 || Math.cos(P.yaw - b.yaw) > -.7) return false;
-  const r = { o, sp, S: Q, y0: P.pos.y }, [x, z] = rampZ(r); if (z < Q.cab[2] - .2 || Math.abs(x) > Q.hw + .15) return false; r.z0 = z; r.z1 = Math.min(Q.cab[2] - .35, z - .9); v.rmp = r; v.vy = 0; v.fly = null; QS = QS.filter(t => t.s !== sp);
-  boom(.3, P.pos.x, P.pos.y + .4, P.pos.z, true, paintOf(o)); dent(o, Q, 0, 0, 0, 0, .07, true); o.sh = { t: clock, p: .1, r: 0 }; if (b.tc) { o.hit ??= { x: 0, z: 0, a: 0 }; o.hit.st = 1.6; } else if (o !== K) o.out = true; return true;
+  const bd = v.type === 'board'; if (v.rmp || v.sink || v.tp || !(bd ? v.hopT > clock : S.whl && v.wh > .3) || v.v < (bd ? 1.2 : 3.5)) return false; const b = bodyOf(sp), o = b?.o, Q = o && (b.tc ? ncar(b.S).S : b.S); if (!o || !Q.cab || o.tp || o.flat > .1) return false; const cy = Math.cos(P.yaw - b.yaw), d = cy > 0 ? -1 : 1; if (Math.abs(cy) < .7 || !lowF(Q, d)) return false;
+  const r = { o, sp, S: Q, y0: P.pos.y, d, tc: b.tc }, [x, z] = rampZ(r), E = cabEnd(Q, d); if (z < E - .2 || Math.abs(x) > Q.hw + .15) return false; r.z0 = z; r.z1 = Math.min(E - .35, z - .9); v.rmp = r; v.vy = 0; v.fly = null; QS = QS.filter(t => t.s !== sp);
+  boom(.3, P.pos.x, P.pos.y + .4, P.pos.z, true, paintOf(o)); dent(o, Q, 0, 0, 0, 0, .07, true); o.sh = { t: clock, p: .1, r: 0 }; if (b.tc) { if (d > 0) { o.hit ??= { x: 0, z: 0, a: 0 }; o.hit.st = 1.6; } } else if (o !== K) o.out = true; return true;
 }
 function rampStep(v, S, h) {   // 올라가는 동안의 높이를 맡는다.  날아오른 뒤에는 false
-  const r = v.rmp, [x, z, y] = rampZ(r); if (r.up) { if (Math.abs(x) > r.S.hw + .8 || Math.abs(z) > r.S.hl + 1) v.rmp = null; return false; }
-  const u = clamp((r.z0 - z) / (r.z0 - r.z1), 0, 1), y1 = Math.max(P.pos.y, r.y0 + (y + r.S.h + .03 - r.y0) * u ** 1.1), bd = v.type === 'board'; r.rt = lerp(r.rt || 0, (y1 - P.pos.y) / h, .3); P.pos.y = y1; v.lift = 0;
-  if (u >= 1 || v.v < (bd ? .8 : 1.5) || Math.abs(x) > r.S.hw + .5 || z > r.z0 + .3) { r.up = 1; v.v = Math.max(v.v, 4.5); v.vy = bd ? clamp(r.rt, 6.8, 8) : clamp(r.rt, 5, 8); v.fly = { x: P.pos.x, z: P.pos.z, t: clock }; noise(.25, 500, .16); beep(300, .25, 'square', .03, 0, 760); } return true;
+  const r = v.rmp, [x, z, y] = rampZ(r), ov = r.d < 0 && r.tc ? r.o.v : 0; if (r.up) { if (Math.abs(x) > r.S.hw + .8 || Math.abs(z) > r.S.hl + 1) v.rmp = null; return false; }
+  const u = clamp((r.z0 - z) / (r.z0 - r.z1), 0, 1), y1 = Math.max(P.pos.y, r.y0 + (y + r.S.h + .03 - r.y0) * u ** 1.1), bd = v.type === 'board'; if (r.d < 0) v.v = Math.max(v.v, ov + 3); r.rt = lerp(r.rt || 0, (y1 - P.pos.y) / h, .3); P.pos.y = y1; v.lift = 0;
+  if (u >= 1 || v.v < (bd ? .8 : 1.5) || Math.abs(x) > r.S.hw + .5 || z > r.z0 + .3) { r.up = 1; v.v = Math.max(v.v, ov + (r.d < 0 ? 5 : 4.5)); v.vy = bd ? clamp(r.rt, 6.8, 8) : clamp(r.rt, r.d < 0 ? 6 : 5, 8); if (r.d < 0 && r.tc) { r.o.hit ??= { x: 0, z: 0, a: 0 }; r.o.hit.st = 1.2; } v.fly = { x: P.pos.x, z: P.pos.z, t: clock }; noise(.25, 500, .16); beep(300, .25, 'square', .03, 0, 760); } return true;
 }
 // 점프대에서 날았다 내려앉을 때.  o: 탈것 또는 P(카트)
 let bestJump = 0; function landed(o) { const f = o.fly, d = Math.hypot(P.pos.x - f.x, P.pos.z - f.z), t = clock - f.t; o.fly = null; if (t < .35) return; noise(.22, 240, .3); if (d < 9) return; const top = d > bestJump + .5; if (top) bestJump = d; say(`🚀 점프 ${d.toFixed(1)}m!` + (top ? ' 최고 기록' : '')); msgT = 2.2; [523, 659, 784].forEach((q, i) => beep(q, .12, 'triangle', .07, i * .07)); }

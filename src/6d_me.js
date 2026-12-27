@@ -33,6 +33,7 @@ try {   // 저장된 값은 모양이 맞는 것만 받아들인다
   const o = JSON.parse(localStorage.getItem(ME_KEY)); if (o && o.v === 1) { const num = (k, a, b) => { if (Number.isFinite(o[k])) ME[k] = Math.min(b, Math.max(a, o[k])); }, obj = k => { if (o[k] && typeof o[k] === 'object' && !Array.isArray(o[k])) Object.assign(ME[k], o[k]); };
     num('won', 0, 1e9); num('hp', 1, 100); num('en', 0, 120); num('paid', 0, 999); num('mail', 0, 999); for (const k of ['read', 'wear', 'pal', 'log', 'flag']) obj(k); for (const id in o.bag) if (ITEMS[id] && o.bag[id] > 0) ME.bag[id] = Math.min(999, o.bag[id] | 0); if (Array.isArray(o.star)) ME.star = o.star.filter(Number.isInteger); if (/^#[0-9a-f]{6}$/i.test(o.paint)) ME.paint = o.paint; }
 } catch { }
+if (!ME.flag.starter) { ME.flag.starter = 1; for (const [id, n] of [['bandage', 3], ['coldmed', 2]]) ME.bag[id] = (ME.bag[id] || 0) + n; BG.dirty = true; }   // 처음 지니는 내구도 회복 물건 (이미 하던 사람도 한 번 받는다)
 function saveMe() { if (BG.off) return; BG.dirty = false; BG.saveT = 3; try { localStorage.setItem(ME_KEY, JSON.stringify(ME)); } catch { } }
 addEventListener('pagehide', () => saveMe()); document.addEventListener('visibilitychange', () => { if (document.hidden) saveMe(); });
 // ---------------------------------------------------------------- 돈과 물건
@@ -131,8 +132,12 @@ function checkout() {
   const b = SH.basket, w = cartW(), n = b.length; if (!n) return; if (ME.won < w) { BG.note = `돈이 ${won(w - ME.won)} 모자라요 · 몇 개 빼 주세요`; beep(200, .2, 'square', .04, 0, 140); return drawBag(); }
   spend(w); for (const [id] of b) { addItem(id, ITEMS[id].n || 1); note('buy:' + id); } BG.last = b.at(-1)[0]; const eat = b.some(([id]) => SEAT[BG.q.k]?.includes(id)); b.length = 0; for (let i = 0; i < Math.min(8, n); i++) beep(1250, .07, 'square', .04, i * .16); closeBag(); say(`${n}개, ${won(w)} 계산했어요. ` + (eat ? '자리에 앉아서 드셔도 돼요!' : '가방에 넣었어요!')); msgT = 3.2;
 }
+// 단추를 누르는 순간 창이 뜨면, 손을 뗄 때의 클릭이 새 창에 떨어져 바로 닫히거나 물건이 눌린다.  그 창에서 누르기 시작한 클릭만 받는다 (detail 0은 키보드)
+let pdT = null; addEventListener('pointerdown', e => { pdT = e.target; }, { capture: true, passive: true });
+for (const id of ['bag', 'set', 'big']) el_(id).addEventListener('click', e => { if (e.detail && !el_(id).contains(pdT)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+const outTap = (e, el) => e.target === el && pdT === el;   // 바깥을 눌러 바깥에서 뗐다
 el_('bag').addEventListener('click', e => {
-  if (e.target === el_('bag')) return closeBag(); const b = e.target.closest('button'); if (!b || !BG.on) return; const D = b.dataset; let foc = null;
+  if (e.target === el_('bag')) { if (outTap(e, el_('bag'))) closeBag(); return; } const b = e.target.closest('button'); if (!b || !BG.on) return; const D = b.dataset; let foc = null;
   if (D.a === 'close') return closeBag(); if (D.a === 'pay') return checkout(); if (D.i) { BG.sel = D.i; BG.note = ''; foc = `[data-i="${D.i}"]`; } if (D.a === 'use') { BG.note = useItem(BG.sel); foc = '[data-a=use]'; } if (D.a === 'give' && BG.who) { BG.note = giveItem(BG.sel, BG.who); foc = '[data-a=give]'; }
   if (D.d) { const q = BG.list[D.d]; SH.basket.push([q[0], q[1]]); BG.note = ''; beep(500, .08, 'sine', .08, 0, 760); foc = `[data-d="${D.d}"]`; } if (D.m) { const q = BG.list[D.m], i = SH.basket.findIndex(o => o[0] === q[0] && o[1] === q[1]); if (i >= 0) SH.basket.splice(i, 1); BG.note = ''; beep(500, .08, 'sine', .08, 0, 340); foc = `[data-m="${D.m}"]`; }
   if (D.p) { const [, , , w, fn] = BG.list[D.p]; if (w && ME.won < w) { BG.note = `돈이 ${won(w - ME.won)} 모자라요`; return drawBag(); } closeBag(); if (w) spend(w); return fn(); }
