@@ -172,7 +172,7 @@ const pickId = (n, q) => setId(n, PEOPLE.filter(p => !p.n || p.n === n).map(p =>
 function addFolk(o) {
   const k = o.look ?? folkN * 11 % LOOK.length, m = new THREE.SkinnedMesh(LOOKG[k], toon('')), b = BP.map(() => new THREE.Bone()); for (let i = 1; i < 6; i++) { b[i].position.set(...BP[i]); b[0].add(b[i]); } m.add(b[0]); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(b)); m.boundingSphere = new THREE.Sphere(V3(0, .85, 0), 1.7); m.visible = false; scene.add(m);
   const n = { m, b, x: 0, y: -999, z: 0, yaw: LRC() * 6, on: false, spd: 1.1 + LRC() * .5, v: 0, ph: LRC() * 6, head: 0, wave: 0, stop: 0, hop: 0, dx: 0, dz: 0, sh: 0, talk: 0, next: 0, cross: null, t: LRC() * 3, ...o }; folkN++;
-  if (o.spot) { const p = newId(folkN - 1); p.look = k; if (o.size) p.size = o.size; else if (p.size < .9) p.size = 1; setId(n, p); } n.item = { pos: V3(0, -999, 0), label: () => jo(n.name, '과', '와') + ' 이야기하기', act: () => chat(n), r: 1.9, id: '주민' }; worldItems.push(n.item); folk.push(n); return n;
+  if (o.spot) { const p = newId(folkN - 1); p.look = k; if (o.size) p.size = o.size; else if (p.size < .9) p.size = 1; setId(n, p); } n.item = { pos: V3(0, -999, 0), label: () => n.req ? `${n.name}의 부탁 듣기` : jo(n.name, '과', '와') + ' 이야기하기', act: () => chat(n), r: 1.9, id: '주민' }; worldItems.push(n.item); folk.push(n); return n;
 }
 for (let i = 0; i < LIFE.walk; i++) addFolk({});
 // 명소에 머무는 주민 [x, z, 반경, 사람 수, 하는 말]
@@ -196,6 +196,7 @@ const LINES = [
   () => { const h = tod % 24; return h < 5 ? '이 시간까지 안 주무셨어요?' : h < 10 ? '좋은 아침이에요! 공기가 상쾌하죠?' : h < 16.5 ? '오늘 날씨 참 좋죠?' : h < 19.6 ? '노을이 정말 예뻐요. 바닷가에서 보면 최고예요' : '밤 산책은 조용해서 좋아요'; }, () => '길 건널 때는 차 조심하세요. 그래도 다들 잘 멈춰 줘요', () => '정류장 표지판에서 버스를 부르면 금방 와요', () => '구름 봉우리에 올라가면 섬이 한눈에 보여요', () => '배터리 충전하러 카페에 가는 길이에요', () => '미용실에서 새로 도색할까 고민 중이에요', () => '아까 카트 타고 지나가던 분 맞죠?',
 ];
 function chat(n) {
+  if (n.req && askReq(n)) return;
   note('talk'); n.stop = 4.6; n.wave = 1.1; beep(620, .09, 'triangle', .08, 0, 760); beep(780, .1, 'triangle', .07, .1, 640); beep(700, .12, 'triangle', .07, .21, 880);
   const k = n.talk++; speak(n, k === 0 ? n.say_ ? n.say_[0] : n.id.met ? `또 만났네요! ${n.no}번지 ${n.nm}.` : `안녕하세요! ${n.no}번지에 사는 ${n.nm}.` : n.say_ && k % 2 === 0 ? n.say_[(k / 2) % n.say_.length] : LINES[k === 1 ? 0 : (k + n.no) % LINES.length]()); n.id.met = true;
 }
@@ -350,7 +351,7 @@ function updBus() {
   [QS, QC] = keep; }
 const TRUCKS = vehs.filter(v => v.type === 'truck'); let truckT = 0;
 function updTrucks(dt) {
-  if ((truckT -= dt) > 0) return; truckT = 1; TRUCKS.forEach((v, i) => { const s = Math.floor(tod / 2) + 12 * (Math.floor(clock / 1440)); if (v.slot === s || v === P.veh || v.out) return; const h = v.home, d = hyp(h, P.pos), first = v.slot < 0; if (!first && d < 230 && (d < 60 || inView(h))) return; v.slot = s; const u = Math.sin((s * 7 + i * 3 + 1) * 12.9898) * 43758.5453, on = u - Math.floor(u) < .4 && !vehs.some(o => o !== v && !o.away && hyp(o.pos, h) < 4.5) && !(K.on && hyp(K, h) < 4.5) && d > 6;
+  if ((truckT -= dt) > 0) return; truckT = 1; TRUCKS.forEach((v, i) => { const s = Math.floor(tod / 2) + 12 * (Math.floor(clock / 1440)); if (v.slot === s || v === P.veh || v.out || jobVeh(v)) return; const h = v.home, d = hyp(h, P.pos), first = v.slot < 0; if (!first && d < 230 && (d < 60 || inView(h))) return; v.slot = s; const u = Math.sin((s * 7 + i * 3 + 1) * 12.9898) * 43758.5453, on = u - Math.floor(u) < .4 && !vehs.some(o => o !== v && !o.away && hyp(o.pos, h) < 4.5) && !(K.on && hyp(K, h) < 4.5) && d > 6;
     v.away = !on; v.space.cols = on ? v.cols : []; if (on) { v.pos.set(h.x, h.y, h.z); v.yaw = h.yaw; vsync(v); pose(v); } else v.item.pos.y = -999; });
 }
 // ---------------------------------------------------------------- 매 프레임
@@ -363,7 +364,7 @@ const dotPut = (im, x, y, z, q, w, l) => { const g = TY(x, z); if (Math.abs(y - 
 const dotQ = (x, y, z, yaw) => { if (Math.abs(TY(x, z) - y) < .25) _dn.set(TY(x - .3, z) - TY(x + .3, z), .6, TY(x, z - .3) - TY(x, z + .3)).normalize(); else _dn.copy(_dy); return _oq.setFromUnitVectors(_dy, _dn).multiply(_dq.setFromAxisAngle(_dy, yaw)); };
 const dotN = (n, w, l) => { if (!n.m.visible || hyp(n, camera.position) > 45) return; const j = clamp(1 - (n.m.position.y - n.y) * .6, .5, 1); dotPut(dots, n.x, n.y, n.z, dotQ(n.x, n.y, n.z, n.yaw), w * j, l * j); };
 updDots = () => {
-  dots.visible = pads.visible = !opt.shadow; if (opt.shadow) return; dots.count = pads.count = 0; for (const n of folk) dotN(n, .36 * n.size, .31 * n.size); for (const n of pets) dotN(n, .2, .38); for (const n of [...DRV, ...ACT]) if (n.on) dotN(n, .36 * n.size, .31 * n.size);
+  dots.visible = pads.visible = !opt.shadow; if (opt.shadow) return; dots.count = pads.count = 0; for (const n of folk) dotN(n, .36 * n.size, .31 * n.size); for (const n of pets) dotN(n, .2, .38); for (const n of [...DRV, ...ACT, ...CLI]) if (n.on) dotN(n, .36 * n.size, .31 * n.size);
   if (!P.veh && !P.kart && !P.swim && !P.sit?.bus) { const { x, y, z } = P.pos, f = P.ground ? y : floorAt(P.pos, .1, y + .1), j = clamp(1 - (y - f) * .25, .4, 1); dotPut(dots, x, f, z, dotQ(x, f, z, P.yaw), .38 * j, .33 * j); }
   for (const c of traffic) if (c.g.visible && hyp(c, camera.position) < 90) dotPut(pads, c.x, c.y, c.z, c.g.quaternion, c.S.hw * 1.08, c.S.hl * 1.04);
   for (const v of vehs) { if (!v.g.visible || v.S.boat || v.sink || hyp(v.pos, camera.position) > 90) continue; const p = v.g.position; if (!v.S.air) dotPut(pads, p.x, p.y, p.z, v.g.quaternion, v.S.hw * 1.08, v.S.hl * 1.04); else { const f = Math.max(TY(p.x, p.z), waterY(p.x, p.z)), y = p.y - f < 1 ? p.y : f, j = clamp(1 - (p.y - y) * .02, .4, 1); dotPut(dots, p.x, y, p.z, dotQ(p.x, y, p.z, v.yaw), 1.4 * j, 1.4 * j); } }

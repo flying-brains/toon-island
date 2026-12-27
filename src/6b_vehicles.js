@@ -326,7 +326,7 @@ const bodyOf = s => { if (s.rk) return { o: s.rk, S: RKS, x: s.x, z: s.z, yaw: 0
 function crash(A, B, n, cx, cz) {
   if (!A || !B) return false; const vel = (b, a) => b.v * (a ? Math.cos(b.yaw) : Math.sin(b.yaw)) + (b.o.k ? a ? b.o.k.z : b.o.k.x : 0), r = (vel(A, 0) - vel(B, 0)) * n.x + (vel(A, 1) - vel(B, 1)) * n.z; if (r > -.02) return true;
   const ma = massB(A.S), mb = massB(B.S), J = -r * (r < -1.5 ? 1.25 : 1) / (1 / ma + 1 / mb), hard = r < -1.5; kick(A, n.x * J / ma, n.z * J / ma, cx, cz, hard); kick(B, -n.x * J / mb, -n.z * J / mb, cx, cz, hard);
-  if (r < -2) boom(-r / 19, cx, (A.me ? P.pos.y : B.o.pos?.y ?? B.o.y) + .6, cz, A.me || B.me, paintOf(B.o === P ? K : B.o), n.x, n.z); return true;
+  if (r < -1.5) crookTouch(A, B); if (r < -2) boom(-r / 19, cx, (A.me ? P.pos.y : B.o.pos?.y ?? B.o.y) + .6, cz, A.me || B.me, paintOf(B.o === P ? K : B.o), n.x, n.z); return true;
 }
 const BAIL = 3.4;   // 주행 차가 이만큼(m/s) 넘게 튕기면 운전자가 내린다 (트럭·버스는 무거워서 덜 튕기므로 0.6배)
 function kick(b, dx, dz, cx, cz, hard) {
