@@ -85,7 +85,7 @@ const HPI = Math.PI / 2, tipB = S => S.tb ??= S.hw < .5 ? { w: .5, h: .6, g: 1.1
 const canUp = o => o === K || !!o.S?.ride;   // 사람 힘으로 세울 수 있는 것: 카트와 작은 탈것(바이크, 사륜 바이크 등).  더 큰 차는 뒤집히면 끝이다
 const rolled = o => !!o.tp && (o.tp.up !== undefined || Math.cos(o.tp.a) < .93), tipable = S => !S.boat && !S.air && !S.mech && !S.hover;   // 메카는 네 발로 버틴다
 function tipPush(o, S, w) { if (!tipable(S) || o.sink) return; const T = o.tp ??= { a: 0, w: 0, t: 0 }; if (T.up !== undefined) return; T.r = 0; T.t = 0; T.w = clamp(T.w + w, -7, 7); FX.busy = clock + 3; }
-function tipHit(o, S, side) { const b = tipB(S), w = -side * b.h * (o === K ? .85 : o === P.veh ? 1 : .78) / ((b.w * b.w + b.h * b.h) * 1.33); if (Math.abs(w) > .55) tipPush(o, S, w); }   // side: 옆으로 받은 속도 변화 (+x 쪽)
+function tipHit(o, S, side) { if (o.rmC > clock) return; const b = tipB(S), w = -side * b.h * (o === K ? .85 : o === P.veh ? 1 : .78) / ((b.w * b.w + b.h * b.h) * 1.33); if (Math.abs(w) > .55) tipPush(o, S, w); }   // side: 옆으로 받은 속도 변화 (+x 쪽)
 function tipStep(o, S, phi, ax, dt, me, air) {
   if (S.mech || S.hover) return; let T = o.tp; const b = tipB(S), gs = Math.sin(phi) * 9.8 + ax, gc = Math.cos(phi) * 9.8;
   if (!T) { if (S.hw < .5 || air || o.tpOk > clock || Math.abs(gs) * b.h * b.g < gc * b.w) return; T = o.tp = { a: 0, w: Math.sign(gs) * .4, t: 0 }; }
@@ -101,7 +101,7 @@ function tipStep(o, S, phi, ax, dt, me, air) {
     if (Math.abs(T.w) < (foot ? .7 : 1)) { if (foot) { o.tp = null; return; } T.w = 0; T.r = 1; T.t = 0; const up = canUp(o); if (!up) lostCar(o); if (me) tipMsg(o); return; }
   }
 }
-function tipMsg(o) { const up = canUp(o); if (up && o.hp === 0) return; say(up ? jo(o.S?.n || '카트', '이', '가') + ' 넘어졌어요 · ' + (touch ? '세우기 버튼을 누르세요' : 'Space로 바로 세우기') : '차가 뒤집혀서 더는 못 몰아요 · 내려서 다른 차를 타세요'); msgT = 4; }
+function tipMsg(o) { const up = canUp(o); if (up && o.hp === 0) return; say(up ? jo(o.S?.n || '카트', '이', '가') + ' 넘어졌어요' + (touch ? '' : ' · Space로 바로 세우기') : '차가 뒤집혀서 더는 못 몰아요 · 내려서 다른 차를 타세요'); msgT = 4; }
 const posO = o => o === K && P.kart && !P.veh || o === P.veh ? [P.pos.x, P.pos.y + .5, P.pos.z] : o.pos ? [o.pos.x, o.pos.y + .5, o.pos.z] : [o.x, o.y + .5, o.z];
 // 뒤집힌 큰 차: 플레이어 차는 고장(멀리 가면 원래 자리로), 주민 차는 그 자리에 버려진다(안 보는 사이 치운다)
 function lostCar(o) { if (!o.S.R || o.npc) { o.hp = 0; if (!NOENG.has(o.type)) smO = o; } else if (!o.wreck) { o.wreck = 1; o.call = null; freeRes(o); } }

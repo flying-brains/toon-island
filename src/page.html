@@ -13,6 +13,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 #room{position:fixed;left:16px;top:16px;padding:7px 16px;font-weight:800;font-size:18px}
 #keys{position:fixed;left:16px;bottom:16px;padding:10px 14px;font-size:13px;line-height:1.85}
 #keys b{display:inline-block;min-width:22px;text-align:center;background:#ffd45e;border:2px solid #23283a;border-radius:6px;padding:0 5px;font-size:12px;line-height:17px;margin-right:3px}
+#drv{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);padding:5px 12px;font-size:12px;font-weight:700;white-space:nowrap;border-width:2px;pointer-events:none;display:none}.drv #drv{display:block}.drv #keys{display:none}
+#drv b{display:inline-block;background:#ffd45e;border:2px solid #23283a;border-radius:6px;padding:0 5px;font-size:11px;line-height:15px;margin-right:3px}
 #prompt{position:fixed;left:0;top:0;padding:5px 12px 5px 6px;font-weight:700;font-size:15px;white-space:nowrap;pointer-events:none;display:none}
 #prompt b{display:inline-block;background:#ff7a3c;color:#fff;border-radius:6px;padding:1px 8px;margin-right:7px}
 #map{position:fixed;right:16px;top:16px;width:190px;height:auto;cursor:pointer;touch-action:none}
@@ -65,7 +67,7 @@ body.tt>:not(#c):not(#title):not(#set){display:none!important}
 <div class="row"><div>진동<small>부딪히면 폰이 떨려요 (되는 폰만)</small></div><span><button data-o="vib" data-v="0">끔</button><button data-o="vib" data-v="1">켬</button></span></div>
 <div class="row"><div>성능 표시<small>프레임 수와 해상도를 화면에 표시</small></div><span><button data-o="stat" data-v="0">끔</button><button data-o="stat" data-v="1">켬</button></span></div></div></div>
 <div id="msg" class="card"></div><div id="lap" class="card"></div>
-<div id="prompt" class="card"></div>
+<div id="prompt" class="card"></div><div id="drv" class="card"></div>
 <div id="keys" class="card">
 <b>W A S D</b>이동 &nbsp;<b>Shift</b>달리기 &nbsp;<b>Space</b>점프·탈것 기능<br>
 <b>E</b>상호작용 &nbsp;<b>마우스 드래그</b>시점 &nbsp;<b>휠</b>거리<br>
