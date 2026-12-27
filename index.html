@@ -3429,8 +3429,8 @@ const inMoveZone = e => touch && e.pointerType !== 'mouse' && e.clientX < Math.m
   const down = (e, el, float) => { if (id !== null) return; id = e.pointerId; el.setPointerCapture(id); const b = s.getBoundingClientRect(); R = b.width / 2; cx = b.left + R; cy = b.top + R; if (float) { const x = Math.max(R + 4, e.clientX), y = Math.min(innerHeight - R - 4, e.clientY); s.style.transform = `translate(${x - cx}px,${y - cy}px)`; cx = e.clientX; cy = e.clientY; } mv(e); };
   s.addEventListener('pointerdown', e => down(e, s)); canvas.addEventListener('pointerdown', e => { if (inMoveZone(e)) down(e, canvas, true); });
   for (const el of [s, canvas]) { el.addEventListener('pointermove', mv); for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, up); } }
-// 스틱으로 운전할 때의 가속: 위쪽 성분만 쓰면 옆으로 꺾을수록 느려진다.  위나 옆으로 밀면 민 만큼 앞으로, 뚜렷이 아래로 당겨야 후진.  메카는 옆으로만 밀면 제자리에서 돈다
-function stickGo(S, x, y) { if (S.air) return y; const l = Math.hypot(x, y), r = y / l; return r < (S.mech ? -.35 : .3) ? -l : S.mech || r > .5 ? y : 0; }
+// 스틱으로 운전할 때의 가속: 똑바로 위 100%, 45도 75%, 옆(90도) 50%로 각도에 비례해 줄고, 뚜렷이 아래로 당겨야 후진.  메카는 옆으로만 밀면 제자리에서 돈다
+function stickGo(S, x, y) { if (S.air) return y; const l = Math.hypot(x, y), r = y / l; return r < (S.mech ? -.35 : .3) ? -l * (1 - Math.acos(clamp(-r, -1, 1)) / Math.PI) : S.mech || r > .5 ? y : 0; }
 // 점프 버튼이 지금 하는 일
 function spcName() {
   if (P.sit) return P.sit.spn ? P.sit.spn() : P.sit.follow ? '내리기' : '일어나기'; const v = P.veh; if (!v) return P.kart && K.tp?.r ? '세우기' : '점프'; if (v.S.air) return '상승'; if (v.tp?.r && canUp(v)) return '세우기';
