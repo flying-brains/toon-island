@@ -103,7 +103,7 @@ function gather(p, d = 2.5) { QS = nearSpaces(p, d); QC = nearCirc(p); }
 function pushOut(p, r, y0, y1, step) {
   let hit = null; for (let k = 0; k < 3; k++) {
     for (const { s, cs } of QS) { let [x, z] = toL(s, p.x, p.z), mv = null; const a0 = y0 - s.y, a1 = y1 - s.y; for (const c of cs) { if (!c.on || c.y1 <= a0 + step || c.y0 >= a1 || c.jump || c.back && a0 > c.y1 - 1.25 || c.arc && a0 > c.y0 - .3) continue; const nx = clamp(x, c.x0, c.x1), nz = clamp(z, c.z0, c.z1), dx = x - nx, dz = z - nz, d2 = dx * dx + dz * dz; if (d2 >= r * r) continue; if (d2 > 1e-9) { const d = Math.sqrt(d2), q = (r - d) / d; x += dx * q; z += dz * q; mv = [dx / d, dz / d]; } else { const a = [[x - c.x0, -1, 0], [c.x1 - x, 1, 0], [z - c.z0, 0, -1], [c.z1 - z, 0, 1]].sort((u, v) => u[0] - v[0])[0]; x += a[1] * (a[0] + r); z += a[2] * (a[0] + r); mv = [a[1], a[2]]; } } if (mv) { [p.x, p.z] = toW(s, x, z); const X = mv[0] * s.sx; hit = V3(s.c * X + s.s * mv[1], 0, -s.s * X + s.c * mv[1]); hit.sp = s; } }
-    for (const c of QC) { if (c.y1 <= y0 + step || c.y0 >= y1) continue; const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz) || .001, R = r + c.r; if (d >= R) continue; p.x = c.x + dx / d * R; p.z = c.z + dz / d * R; hit = V3(dx / d, 0, dz / d); }
+    for (const c of QC) { if (c.off || c.y1 <= y0 + step || c.y0 >= y1) continue; const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz) || .001, R = r + c.r; if (d >= R) continue; p.x = c.x + dx / d * R; p.z = c.z + dz / d * R; hit = V3(dx / d, 0, dz / d); }
   } return hit;
 }
 const ground = (x, z) => { const w = waterY(x, z), g = TY(x, z); return Math.max(g, w - .62); };
