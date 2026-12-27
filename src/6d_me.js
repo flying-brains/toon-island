@@ -16,7 +16,7 @@ const ITEMS = {
   battery: ['🔋', '건전지', 3500, { en: 50, v: '끼우기', d: '몸에 바로 끼우는 비상 전력' }],
   bandage: ['🩹', '반창고', 1500, { hp: 18, v: '붙이기' }], coldmed: ['💊', '감기약', 3000, { hp: 38, v: '먹기' }], vitamin: ['💊', '비타민', 12000, { vit: 600, n: 2, v: '먹기', d: '10분 동안 에너지가 절반만 닳아요' }], mask: ['😷', '마스크', 1000, { wear: 'face', d: '먼지를 걸러서 달릴 때 에너지가 덜 닳아요' }], helmet: ['⛑️', '안전 헬멧', 25000, { wear: 'head', d: '충돌하거나 떨어질 때 덜 다쳐요' }],
   toothbrush: ['🪥', '칫솔', 2500, { brush: 1, n: 3, v: '양치하기', d: '다음에 먹는 음식의 효과가 1.5배가 돼요' }], shampoo: ['🧴', '샴푸', 6900, { shine: 300, n: 2, v: '몸 닦기', d: '5분 동안 몸이 매끈해서 덜 다쳐요' }], tissue: ['🧻', '휴지', 8900, { like: 1.6, d: '집들이 선물로 최고예요' }], soap: ['🧼', '향기 세제', 1000, { like: 1.6, d: '주민에게 선물하기 좋아요' }],
-  repairkit: ['🧰', '수리 상자', 9000, { kit: 1, v: '고치기', d: '타고 있거나 바로 옆에 있는 고장 난 차를 새것처럼 고쳐요' }], fuel: ['⛽', '휴대용 연료', 3500, { fuel: 60, v: '넣기', d: '1분 동안 카트와 차가 더 빨라져요' }], postcard: ['✉️', '그림엽서', 1000, { d: '우체국 앞 빨간 우체통에 넣으면 얼마 뒤 답장이 와요' }],
+  repairkit: ['🧰', '수리 상자', 9000, { kit: 1, v: '고치기', d: '타고 있거나 바로 옆에 있는 고장 난 차를 새것처럼 고쳐요' }], fuel: ['⛽', '휴대용 연료', 3500, { fuel: 60, v: '넣기', d: '1분 동안 차가 더 빨라져요' }], postcard: ['✉️', '그림엽서', 1000, { d: '우체국 앞 빨간 우체통에 넣으면 얼마 뒤 답장이 와요' }],
   robotbook: ['📘', '로봇의 여행', 13000, { book: '에너지 한도가 20 늘어요' }], cookbook: ['📗', '섬 요리책', 18000, { book: '요리할 때마다 2개씩 더 나와요' }], starbook: ['📙', '별자리 이야기', 15000, { book: '가장 가까운 별이 지도에 보여요' }], catbook: ['📕', '고양이 만화', 9000, { book: '동물을 쓰다듬으면 에너지가 차요' }], seabook: ['📘', '바다 백과', 22000, { book: '헤엄이 빨라지고 지치지 않아요' }], mystery: ['📓', '추리소설', 14500, { book: '알바비를 20% 더 받아요' }],
   tulip: ['💐', '튤립 한 다발', 9000, { like: 2 }], rose: ['🌹', '장미 한 송이', 3000, { like: 2 }], babybreath: ['🌼', '안개꽃', 5000, { like: 2 }], sunflower: ['🌻', '해바라기', 4000, { like: 2 }],
   toycat: ['🐱', '고양이 열쇠고리', 1000, { toy: 1 }], toydino: ['🦖', '작은 공룡', 1000, { toy: 1 }], toystar: ['🌟', '별 스티커', 1000, { toy: 1 }], toyorb: ['🔮', '반짝 구슬', 1000, { toy: 1 }],
@@ -27,11 +27,16 @@ const MENU = { bunsik: [['gimbap', 3000], 'ramen', 'tteok', 'sundae', 'donkatsu'
 // 가게 자리에 앉아 먹을 수 있는 것
 const SEAT = { bunsik: ['ramen', 'tteok', 'udon', 'donkatsu', 'sundae', 'gimbap'], cafe: ['strawcake', 'latte', 'americano'], pizza: ['pizza', 'chicken'], bakery: ['saltbread', 'croissant', 'donut', 'baguette', 'loaf', 'anbread', 'creambread', 'walnutpie'], conv: ['hotcup', 'dosirak', 'sandwich', 'gimbap', 'cupramen'] };
 const entry = e => Array.isArray(e) ? e : [e, ITEMS[e].won], TOYS = ['toycat', 'toydino', 'toystar', 'toyorb'], REPLY = ['jelly', 'choco', 'juice', 'bandage', 'donut', 'battery', 'toystar'], THANKS = ['apple', 'milk', 'coldmed', 'battery', 'strawcake'];
-const ME_KEY = 'toon-island-me', ME = { v: 1, won: 20000, hp: 100, en: 100, bag: {}, read: {}, wear: {}, pal: {}, log: {}, flag: {}, star: [], jobs: [], paint: null, mail: 0 };
+const ME_KEY = 'toon-island-me', ME = { v: 1, won: 20000, hp: 100, en: 100, bag: {}, read: {}, wear: {}, pal: {}, log: {}, flag: {}, star: [], jobs: [], up: {}, home: 0, cars: [], sq: {}, paint: null, mail: 0 };
 const BG = { on: '', sel: null, list: null, q: null, who: null, note: '', dirty: false, saveT: 0, off: false, tired: false, out: false, fast: 0, vit: 0, shine: 0, brush: false, petC: 0, last: null, wonT: '', hpT: -1, enT: -1, lowT: 0 }, el_ = id => document.getElementById(id);
+// 개조 단계(UPN = 최대).  내구도·에너지 최대치와 에너지가 닳는 빠르기가 여기서 나온다
+var UPN = { hp: 5, en: 5, leg: 5, eco: 5, pad: 5, jump: 3, fix: 3 };
+function upL(k) { return ME.up[k] || 0; }
+function hpMax() { return 100 + 20 * upL('hp'); }
+function enMax() { return 100 + 20 * upL('en') + (ME.read.robotbook ? 20 : 0); }
 try {   // 저장된 값은 모양이 맞는 것만 받아들인다
   const o = JSON.parse(localStorage.getItem(ME_KEY)); if (o && o.v === 1) { const num = (k, a, b) => { if (Number.isFinite(o[k])) ME[k] = Math.min(b, Math.max(a, o[k])); }, obj = k => { if (o[k] && typeof o[k] === 'object' && !Array.isArray(o[k])) Object.assign(ME[k], o[k]); };
-    num('won', 0, 1e9); num('hp', 1, 100); num('en', 0, 120); num('mail', 0, 999); for (const k of ['read', 'wear', 'pal', 'log', 'flag']) obj(k); for (const id in o.bag) if (ITEMS[id] && o.bag[id] > 0) ME.bag[id] = Math.min(999, o.bag[id] | 0); if (Array.isArray(o.star)) ME.star = o.star.filter(Number.isInteger); if (/^#[0-9a-f]{6}$/i.test(o.paint)) ME.paint = o.paint;
+    num('won', 0, 1e9); num('hp', 1, 200); num('en', 0, 220); num('home', 0, 9); num('mail', 0, 999); for (const k of ['read', 'wear', 'pal', 'log', 'flag']) obj(k); for (const k in UPN) if (Number.isInteger(o.up?.[k])) ME.up[k] = clamp(o.up[k], 0, UPN[k]); ME.hp = Math.min(ME.hp, hpMax()); ME.en = Math.min(ME.en, enMax()); if (Array.isArray(o.cars)) ME.cars = o.cars.filter(r => r && typeof r.k === 'string' && /^#[0-9a-f]{6}$/i.test(r.c)).map(r => ({ k: r.k, c: r.c })); if (o.sq && typeof o.sq === 'object') for (const k in o.sq) if (Array.isArray(o.sq[k]?.c)) ME.sq[k] = { c: o.sq[k].c.filter(Number.isInteger), d: o.sq[k].d ? 1 : 0 }; for (const id in o.bag) if (ITEMS[id] && o.bag[id] > 0) ME.bag[id] = Math.min(999, o.bag[id] | 0); if (Array.isArray(o.star)) ME.star = o.star.filter(Number.isInteger); if (/^#[0-9a-f]{6}$/i.test(o.paint)) ME.paint = o.paint;
     if (Array.isArray(o.jobs)) for (const m of o.jobs.slice(0, 40)) if (m && typeof m.t === 'string' && typeof m.i === 'string' && Number.isInteger(m.id) && Number.isFinite(m.pay) && (m.left === null || Number.isFinite(m.left)) && Array.isArray(m.steps) && m.steps[m.st] && m.steps.every(s => s && typeof s.a === 'string' && Number.isFinite(s.x) && Number.isFinite(s.z)) && !ME.jobs.some(q => q.id === m.id)) { if (m.k === 'fire' && m.state === 'on') { m.state = 'fail'; m.why = '자리를 비운 사이에 불이 꺼졌어요'; } ME.jobs.push(m); } }
 } catch { }
 if (!ME.flag.starter) { ME.flag.starter = 1; for (const [id, n] of [['bandage', 3], ['coldmed', 2]]) ME.bag[id] = (ME.bag[id] || 0) + n; BG.dirty = true; }   // 처음 지니는 내구도 회복 물건 (이미 하던 사람도 한 번 받는다)
@@ -39,35 +44,37 @@ function saveMe() { if (BG.off) return; BG.dirty = false; BG.saveT = 3; try { lo
 addEventListener('pagehide', () => saveMe()); document.addEventListener('visibilitychange', () => { if (document.hidden) saveMe(); });
 // ---------------------------------------------------------------- 돈과 물건
 const onNote = [], note = (k, n = 1) => { ME.log[k] = (ME.log[k] || 0) + n; BG.dirty = true; for (const f of onNote) f(k, n); };
-const enMax = () => ME.read.robotbook ? 120 : 100, has = id => ME.bag[id] || 0;
+const has = id => ME.bag[id] || 0;
 function addItem(id, n = 1) { ME.bag[id] = has(id) + n; note('get:' + id, n); if (ITEMS[id].toy && !ME.flag.toys && TOYS.every(has)) { ME.flag.toys = 1; say('🎉 뽑기 장난감 네 가지를 모두 모았어요!'); msgT = 4; } }
 function takeItem(id, n = 1) { if (has(id) < n) return false; if (!(ME.bag[id] -= n)) delete ME.bag[id]; BG.dirty = true; return true; }
 function pop(n) { const e = el_('mp'); e.textContent = (n > 0 ? '+' : '−') + won(Math.abs(n)); e.className = n > 0 ? 'up' : 'dn'; void e.offsetWidth; e.classList.add('go'); }
 function earn(n, why) { ME.won += n; note('earn', n); if (why) note('earn:' + why); pop(n); for (const [i, f] of [988, 1319].entries()) beep(f, .1, 'square', .04, .1 + i * .08); }
 function spend(n) { if (ME.won < n) { say(`돈이 모자라요 · ${won(n)} 필요 (지금 ${won(ME.won)})`); msgT = 2.8; beep(200, .2, 'square', .04, 0, 140); return false; } ME.won -= n; note('spend', n); pop(-n); return true; }
 // ---------------------------------------------------------------- 능력치
-function feed(q, k = 1) { if (BG.brush) { k *= 1.5; BG.brush = false; } if (q.en) ME.en = Math.min(enMax(), ME.en + q.en * k); if (q.hp) ME.hp = Math.min(100, ME.hp + q.hp * k); if (q.fast) BG.fast = Math.max(BG.fast, clock) + q.fast; BG.dirty = true; }
+function feed(q, k = 1) { if (BG.brush) { k *= 1.5; BG.brush = false; } if (q.en) ME.en = Math.min(enMax(), ME.en + q.en * k); if (q.hp) ME.hp = Math.min(hpMax(), ME.hp + q.hp * k); if (q.fast) BG.fast = Math.max(BG.fast, clock) + q.fast; BG.dirty = true; }
 function hurtMe(d) {
-  if (d < 1 || ME.hp <= 0) return; if (ME.wear.head === 'helmet') d *= .55; if (BG.shine > clock) d *= .6; ME.hp = Math.max(0, ME.hp - d); BG.dirty = true; const e = el_('me'); e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); if (ME.hp <= 0) BG.out = true;
+  if (d < 1 || ME.hp <= 0) return; if (ME.wear.head === 'helmet') d *= .55; if (BG.shine > clock) d *= .6; d *= 1 - .08 * upL('pad'); ME.hp = Math.max(0, ME.hp - d); BG.dirty = true; const e = el_('me'); e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); if (ME.hp <= 0) BG.out = true;
 }
 const crashMe = (S, dv) => hurtMe((dv - 7) * (S === KS ? 1.3 : S.ride ? 1.7 : .8)), fallMe = (v, wet) => { if (!wet && v > 11) hurtMe(Math.min(85, (v - 11) * 4.2)); };
 function faint() {   // 내구도가 다 닳으면 의원에서 깨어난다
   BG.out = false; closeBag(); const q = shops.find(o => o.k === 'clinic'), fee = Math.min(ME.won, 5000), [x, z] = toW(q, -3, -3.4); if (!P.veh) P.kart = false; P.fly = P.k = null; go(x, z, q.a, q.y + .1); P.kart = false; ME.hp = 60; ME.en = Math.max(ME.en, 50); if (fee) { ME.won -= fee; pop(-fee); } note('faint'); saveMe(); say('🏥 쓰러져서 포근의원으로 옮겨졌어요' + (fee ? ` · 치료비 ${won(fee)}` : '')); msgT = 4.5;
 }
-function rested() { ME.en = enMax(); ME.hp = Math.min(100, ME.hp + 40); note('sleep'); say('푹 쉬었어요 · 에너지 가득, 내구도 +40'); msgT = 3; }
+const tire = n => { ME.en = Math.max(0, ME.en - n * (1 - .1 * upL('eco'))); BG.dirty = true; };   // 한 번 힘쓰는 일
 function updMe(dt, run) {   // step 안에서 매 프레임
   if (BG.out) return faint(); const mv = P.speed > .6, sea = ME.read.seabook; let d = 0;
-  if (P.sit) { if (ME.en < 70) d = 1.2; if (P.sit.spa && ME.hp < 100) { ME.hp = Math.min(100, ME.hp + dt * 2); BG.dirty = true; } }
-  else if (P.veh || P.kart) { if (ME.en < 40) d = .2; } else if (P.swim) d = mv && !sea ? BG.tired ? .15 : -.3 : ME.en < 40 ? .5 : 0; else if (mv && run) d = ME.wear.face === 'mask' ? -.24 : -.3; else if (ME.en < 40) d = mv ? .15 : .7;
-  if (d < 0 && BG.vit > clock) d *= .5; if (d) { ME.en = clamp(ME.en + d * dt, 0, enMax()); BG.dirty = true; }
-  if (ME.en <= 0 && !BG.tired) { BG.tired = true; say('⚡ 에너지가 다 떨어졌어요 · 무언가 먹거나 앉아서 쉬세요'); msgT = 3.4; beep(330, .4, 'triangle', .06, 0, 160); } else if (BG.tired && ME.en > 12) BG.tired = false;
+  if (P.sit) { if (ME.en < 50 && !P.sit.follow) d = .8; if (P.sit.spa && ME.hp < hpMax()) { ME.hp = Math.min(hpMax(), ME.hp + dt * 2); BG.dirty = true; } }   // 다 채우려면 먹거나 내 집에서 잔다
+  else if (P.veh || P.kart) d = mv || Math.abs(P.veh?.th || 0) > .1 ? P.veh?.S.lite || P.veh?.oars ? -.11 : -.07 : 0;   // 발로 가는 탈것은 조금 더
+  else if (P.swim) d = BG.tired ? .15 : mv ? sea ? -.1 : -.3 : -.03; else if (mv) d = run ? ME.wear.face === 'mask' ? -.24 : -.3 : -.05; else if (ME.en < 20) d = .4;
+  if (upL('fix') && ME.hp < hpMax()) { ME.hp = Math.min(hpMax(), ME.hp + dt * .05 * upL('fix')); BG.dirty = true; }
+  if (d < 0) d *= (BG.vit > clock ? .5 : 1) * (1 - .1 * upL('eco')); if (d) { ME.en = clamp(ME.en + d * dt, 0, enMax()); BG.dirty = true; }
+  if (ME.en <= 0 && !BG.tired) { BG.tired = true; say('⚡ 에너지가 다 떨어졌어요 · 무언가 먹거나 내 집에서 자고 오세요'); msgT = 3.4; beep(330, .4, 'triangle', .06, 0, 160); } else if (BG.tired && ME.en > 12) BG.tired = false;
   if (ME.hp < 25 && BG.lowT < clock && msgT <= 0) { BG.lowT = clock + 90; say('🛡️ 내구도가 얼마 안 남았어요 · 약국이나 의원, 온천에 들러 보세요'); msgT = 3.4; }
   if (ME.mail > 0 && (BG.mailT = (BG.mailT ?? 200) - dt) < 0 && msgT <= 0) { BG.mailT = 200; ME.mail--; const q = ITEMS[REPLY[rint(REPLY.length)]]; addItem(q.id); say(`✉️ 육지에서 답장이 왔어요! ${q.i} ${jo(q.name, '이', '가')} 들어 있어요`); msgT = 4; }
   if (ME.read.starbook && (BG.starT = (BG.starT || 0) - dt) < 0) { BG.starT = 1; let b = null, e = 1e9; for (const o of stars) if (!o.got) { const h = Math.hypot(o.s.position.x - P.pos.x, o.s.position.z - P.pos.z); if (h < e) { e = h; b = o; } } starMk.on = !!b; if (b) { starMk.x = b.s.position.x; starMk.z = b.s.position.z; } }
   if ((BG.saveT -= dt) < 0 && BG.dirty) saveMe(); meHud();
 }
 const starMk = { x: 0, z: 0, i: '⭐', on: false };
-function meHud() { const w = won(ME.won), h = Math.ceil(ME.hp), e = Math.ceil(ME.en / enMax() * 100); if (w !== BG.wonT) el_('mw').textContent = BG.wonT = w; if (h !== BG.hpT) { BG.hpT = h; const q = el_('mh'); q.style.width = h + '%'; q.classList.toggle('low', h < 25); } if (e !== BG.enT) { BG.enT = e; const q = el_('mn'); q.style.width = e + '%'; q.classList.toggle('low', e < 15); } }
+function meHud() { const w = won(ME.won), h = Math.ceil(ME.hp / hpMax() * 100), e = Math.ceil(ME.en / enMax() * 100); if (w !== BG.wonT) el_('mw').textContent = BG.wonT = w; if (h !== BG.hpT) { BG.hpT = h; const q = el_('mh'); q.style.width = h + '%'; q.classList.toggle('low', h < 25); } if (e !== BG.enT) { BG.enT = e; const q = el_('mn'); q.style.width = e + '%'; q.classList.toggle('low', e < 15); } }
 // 쓰고 있는 것: 로봇 머리에 붙는다
 let wearG = null;
 function showWear() { wearG.helmet.visible = ME.wear.head === 'helmet'; wearG.mask.visible = ME.wear.face === 'mask'; crown.visible = got === stars.length && !wearG.helmet.visible; }
@@ -87,8 +94,8 @@ function useItem(id) {   // 돌려주는 글은 창 안에 보인다
   if (q.book) { if (ME.read[id]) return '이미 읽은 책이에요 · 주민에게 선물해 보세요'; ME.read[id] = 1; note('read:' + id); beep(660, .3, 'triangle', .07, 0, 990); return `다 읽었어요! ${q.book}`; }
   if (q.kit) { const o = kitCar(); if (!o) return '고칠 차가 없어요 · 고장 난 차 바로 옆에서 쓰세요'; if (o.tp && !canUp(o)) return '뒤집힌 큰 차는 고칠 수 없어요'; takeItem(id); repair(o); o.hp = 1; if (smO === o) smO = null; note('use:' + id); for (let i = 0; i < 4; i++) noise(.06, 2400, .14, 'bandpass', i * .13); return `🔧 ${jo(o === K ? '카트' : o.S.n, '을', '를')} 새것처럼 고쳤어요!`; }
   if (q.vit && BG.vit > clock) return '이미 비타민 기운이 넘쳐요'; if (q.brush && BG.brush) return '이가 이미 반짝반짝해요'; if (q.shine && BG.shine > clock) return '몸이 이미 매끈해요';
-  if (!q.vit && !q.brush && !q.shine && !q.fuel && !q.fast && (!q.en || ME.en >= enMax() - .5) && (!q.hp || ME.hp >= 99.5)) return q.en ? '배가 불러요' : '다친 곳이 없어요'; takeItem(id); note('use:' + id);
-  if (q.vit) BG.vit = clock + q.vit; if (q.brush) BG.brush = true; if (q.shine) BG.shine = clock + q.shine; if (q.fuel) { P.boost = Math.max(P.boost || 0, clock) + q.fuel; beep(300, .5, 'sine', .07, 0, 620); return '⚡ 1분 동안 카트와 차가 더 빨라져요'; }
+  if (!q.vit && !q.brush && !q.shine && !q.fuel && !q.fast && (!q.en || ME.en >= enMax() - .5) && (!q.hp || ME.hp >= hpMax() - .5)) return q.en ? '배가 불러요' : '다친 곳이 없어요'; takeItem(id); note('use:' + id);
+  if (q.vit) BG.vit = clock + q.vit; if (q.brush) BG.brush = true; if (q.shine) BG.shine = clock + q.shine; if (q.fuel) { P.boost = Math.max(P.boost || 0, clock) + q.fuel; beep(300, .5, 'sine', .07, 0, 620); return '⚡ 1분 동안 차가 더 빨라져요'; }
   const a = Math.round(ME.en), b = Math.round(ME.hp); if (q.en || q.hp || q.fast) feed(q); for (let i = 0; i < 3; i++) noise(.06, q.dr ? 700 : 1500, .09, 'bandpass', i * .14); const g = [Math.round(ME.en) - a, Math.round(ME.hp) - b]; return `${q.i} ` + ([g[0] > 0 && `에너지 +${g[0]}`, g[1] > 0 && `내구도 +${g[1]}`, q.fast && '발이 가벼워졌어요'].filter(Boolean).join(' · ') || (q.d || ''));
 }
 // ---------------------------------------------------------------- 선물: 호감도는 10마다 ♥ 하나 (최대 5).  하트가 늘 때마다 답례를 준다
@@ -105,7 +112,7 @@ const petted = () => { if (ME.read.catbook && BG.petC < clock) { BG.petC = clock
 function mailCard() { if (!takeItem('postcard')) { say('부칠 엽서가 없어요 · 우체국 창구에서 팔아요'); msgT = 2.6; return; } ME.mail = Math.min(9, ME.mail + 1); note('mail'); noise(.1, 700, .2); say('툭! 엽서가 육지로 출발했어요 ✉️'); }
 function hotWater() { if (!takeItem('cupramen')) return say('컵라면이 없어요 · 과자 진열대에 있어요'); addItem('hotcup'); noise(1.3, 1500, .1); say('쪼르륵… 뜨거운 컵라면이 됐어요! 앉아서 드세요'); msgT = 2.6; }
 function gacha() { if (!spend(1000)) return; const id = Math.random() < .2 ? null : TOYS[rint(4)]; for (let i = 0; i < 6; i++) beep(400 + i * 90, .06, 'square', .04, i * .07); say('또로록… ' + (id ? ITEMS[id].name + ' 당첨!' : '꽝! 다음 기회에')); if (id) addItem(id); }
-function doctor(free) { if (ME.hp >= 99.5) return free(); if (!spend(5000)) return; ME.hp = 100; note('doctor'); noise(.5, 2400, .08); say('나사를 꽉 조였어요! 내구도가 가득 찼어요'); msgT = 2.8; }
+function doctor(free) { if (ME.hp >= hpMax() - .5) return free(); if (!spend(5000)) return; ME.hp = hpMax(); note('doctor'); noise(.5, 2400, .08); say('나사를 꽉 조였어요! 내구도가 가득 찼어요'); msgT = 2.8; }
 function cookAt() { const L = Object.keys(ITEMS).filter(id => ITEMS[id].cook && has(id)); if (!L.length) { say('요리할 재료가 없어요 · 통통마트에서 쌀이나 만두를 사 오세요'); msgT = 2.8; return; } openPick('🍳 무엇을 요리할까요?', L.map(id => { const q = ITEMS[id], r = ITEMS[q.cook[0]], n = q.cook[1] + (ME.read.cookbook ? 2 : 0) + (has('oil') ? 2 : 0); return [q.i, `${q.name} → ${r.name} ${n}개`, itFx(r), 0, () => { takeItem(id); if (has('oil')) takeItem('oil'); addItem(r.id, n); note('cook'); noise(1.2, 3200, .1); say(`치이익— ${r.name} ${n}개를 만들었어요!`); msgT = 2.8; }]; })); }
 // ---------------------------------------------------------------- 창: bag 가방 / shelf 진열대 / till 카운터 / pick 고르기 / offer 알바 고르기 / job 임무와 길찾기.  떠 있는 동안 섬은 잠깐 멈춘다
 const cartN = () => SH.basket.length, cartW = () => SH.basket.reduce((s, q) => s + q[1], 0);
@@ -119,9 +126,9 @@ function drawBag() {
   const k = BG.on, box = el_('bag').firstElementChild, y = box.querySelector('.list')?.scrollTop || 0; let t, h;
   if (k === 'bag') {
     const L = Object.keys(ITEMS).filter(has); if (!has(BG.sel)) BG.sel = L[0] || null; const q = ITEMS[BG.sel], n = BG.who, vb = q && verb(q), fx = [BG.fast > clock && '👟 빠른 발', BG.vit > clock && '💊 비타민', BG.shine > clock && '✨ 매끈한 몸', BG.brush && '🪥 양치', P.boost > clock && '⚡ 연료'].filter(Boolean); t = '🎒 가방';
-    h = `<div class="st">${bar('🛡️', '내구도', ME.hp, 100, 'h')}${bar('⚡', '에너지', ME.en, enMax(), 'n')}</div>${fx.length ? `<small class="fx">${fx.join(' · ')}</small>` : ''}` + (q ? `<div class="two"><div class="list grid">${L.map(id => `<button data-i="${id}" class="${id === BG.sel ? 'on' : ''}" aria-label="${ITEMS[id].name} ${has(id)}개">${ITEMS[id].i}<em>${has(id)}</em>${Object.values(ME.wear).includes(id) ? '<s>✓</s>' : ''}</button>`).join('')}</div><div class="det"><b>${q.i} ${q.name}</b><p>${itFx(q)}</p><div class="act">${vb ? `<button data-a="use" class="go">${vb}</button>` : ''}${n ? `<button data-a="give">${n.name}에게 주기</button>` : ''}</div>${n ? '' : '<small>주민이나 동물 가까이에서 가방을 열면 줄 수 있어요</small>'}</div></div>` : '<p class="none">가방이 비어 있어요 · 가게에서 물건을 골라 카운터에서 계산해 보세요</p>');
-  } else if (k === 'pick') { t = BG.t; h = `<div class="list">${BG.list.map(([i, n, d, w], j) => `<div class="it"><span class="ic">${i}</span><div>${n}<small>${d}</small></div><button data-p="${j}" class="go">${w ? won(w) : '만들기'}</button></div>`).join('')}</div>`; }
-  else if (k === 'offer' || k === 'job') [t, h] = jobView(k);
+    h = `<div class="st">${bar('🛡️', '내구도', ME.hp, hpMax(), 'h')}${bar('⚡', '에너지', ME.en, enMax(), 'n')}</div>${fx.length ? `<small class="fx">${fx.join(' · ')}</small>` : ''}` + (q ? `<div class="two"><div class="list grid">${L.map(id => `<button data-i="${id}" class="${id === BG.sel ? 'on' : ''}" aria-label="${ITEMS[id].name} ${has(id)}개">${ITEMS[id].i}<em>${has(id)}</em>${Object.values(ME.wear).includes(id) ? '<s>✓</s>' : ''}</button>`).join('')}</div><div class="det"><b>${q.i} ${q.name}</b><p>${itFx(q)}</p><div class="act">${vb ? `<button data-a="use" class="go">${vb}</button>` : ''}${n ? `<button data-a="give">${n.name}에게 주기</button>` : ''}</div>${n ? '' : '<small>주민이나 동물 가까이에서 가방을 열면 줄 수 있어요</small>'}</div></div>` : '<p class="none">가방이 비어 있어요 · 가게에서 물건을 골라 카운터에서 계산해 보세요</p>');
+  } else if (k === 'pick') { t = BG.t; h = `<div class="list">${BG.list.map(([i, n, d, w, , b], j) => `<div class="it"><span class="ic">${i}</span><div>${n}<small>${d}</small></div><button data-p="${j}" class="go">${w ? won(w) : b || '만들기'}</button></div>`).join('')}</div>`; }
+  else if (k === 'offer' || k === 'job') [t, h] = jobView(k); else if (VIEW[k]) [t, h] = VIEW[k]();
   else {
     const till = k === 'till', cnt = e => SH.basket.filter(b => b[0] === e[0] && b[1] === e[1]).length; t = till ? `${BG.q.i} ${BG.q.n} 카운터` : '🧺 물건 고르기';
     h = `<div class="list">${BG.list.map((e, j) => { const q = ITEMS[e[0]], c = cnt(e); return `<div class="it"><span class="ic">${q.i}</span><div>${q.name}${q.n ? ` ${q.n}개` : ''} <b>${won(e[1])}</b><small>${itFx(q)}</small></div><span class="cnt"><button data-m="${j}" aria-label="${q.name} 빼기"${c ? '' : ' disabled'}>−</button><em>${c}</em><button data-d="${j}" aria-label="${q.name} 담기">+</button></span></div>`; }).join('')}</div><div class="sum"><span>${cartN() ? `${cartN()}개 · <b>${won(cartW())}</b>` : till ? '주문할 것을 골라 주세요' : '카운터에서 계산해요'}</span>${till ? `<button data-j="offer" class="jb">💼 알바</button><button data-a="pay" class="go"${cartN() ? '' : ' disabled'}>결제하기</button>` : '<button data-a="close" class="go">다 골랐어요</button>'}</div>`;
@@ -137,7 +144,7 @@ let pdT = null; addEventListener('pointerdown', e => { pdT = e.target; }, { capt
 for (const id of ['bag', 'set', 'big']) el_(id).addEventListener('click', e => { if (e.detail && !el_(id).contains(pdT)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 const outTap = (e, el) => e.target === el && pdT === el;   // 바깥을 눌러 바깥에서 뗐다
 el_('bag').addEventListener('click', e => {
-  if (e.target === el_('bag')) { if (outTap(e, el_('bag'))) closeBag(); return; } const b = e.target.closest('button'); if (!b || !BG.on) return; const D = b.dataset; let foc = null; if (D.j) return jobClick(D.j);
+  if (e.target === el_('bag')) { if (outTap(e, el_('bag'))) closeBag(); return; } const b = e.target.closest('button'); if (!b || !BG.on) return; const D = b.dataset; let foc = null; if (D.j) return jobClick(D.j); if (D.h) return homeClick(D.h);
   if (D.a === 'close') return closeBag(); if (D.a === 'pay') return checkout(); if (D.i) { BG.sel = D.i; BG.note = ''; foc = `[data-i="${D.i}"]`; } if (D.a === 'use') { BG.note = useItem(BG.sel); foc = '[data-a=use]'; } if (D.a === 'give' && BG.who) { BG.note = giveItem(BG.sel, BG.who); foc = '[data-a=give]'; }
   if (D.d) { const q = BG.list[D.d]; SH.basket.push([q[0], q[1]]); BG.note = ''; beep(500, .08, 'sine', .08, 0, 760); foc = `[data-d="${D.d}"]`; } if (D.m) { const q = BG.list[D.m], i = SH.basket.findIndex(o => o[0] === q[0] && o[1] === q[1]); if (i >= 0) SH.basket.splice(i, 1); BG.note = ''; beep(500, .08, 'sine', .08, 0, 340); foc = `[data-m="${D.m}"]`; }
   if (D.p) { const [, , , w, fn] = BG.list[D.p]; if (w && ME.won < w) { BG.note = `돈이 ${won(w - ME.won)} 모자라요`; return drawBag(); } closeBag(); if (w) spend(w); return fn(); }

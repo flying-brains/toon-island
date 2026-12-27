@@ -5,7 +5,8 @@
 // ME.jobs에 그대로 저장되므로 m에는 글자와 숫자만 담는다.  차·손님·불은 그때그때 찾는다
 var NG = null, NAV = null, JB = { src: null, tab: 'job', reqT: 25, near: {}, lastHp: 1, lastV: null, lastMe: 100, use: new Map(), nT: 0, txt: '', ang: 999, fire: 0 };
 const JMAX = 3, R500 = v => Math.round(v / 500) * 500, pickOne = L => L[rint(L.length)], onJobs = () => ME.jobs.filter(m => m.state === 'on'), stepOf = m => m.steps[m.st], mmss = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
-function jobBusy() { return onJobs().length > 0; }
+function jobBusy() { return onJobs().some(m => !m.sq || m.left !== null); }
+const partJobs = () => onJobs().filter(m => !m.sq);
 // ---------------------------------------------------------------- 길: 모든 도로를 8m마다 끊은 점으로 잇는다.  목적지 하나에서 모든 점까지를 한 번에 재 두면 길을 벗어나도 다시 계산할 것이 없다
 function navGraph() {
   if (NG) return NG; const N = [], add = (p, l) => { N.push({ x: p.x, z: p.z, l, e: [] }); return N.length - 1; }, join = (a, b, k = 1) => { const d = hyp(N[a], N[b]) * k; N[a].e.push([b, d]); N[b].e.push([a, d]); };
@@ -48,7 +49,7 @@ function goalOf(m) {
   if (s.need && !has(s.need)) { const q = shops.filter(q => q.k === 'conv' || q.k === 'mart').sort((a, b) => hyp(a, P.pos) - hyp(b, P.pos))[0]; return { ...shopPos(q), buy: 1 }; }
   return s.c && s.a === 'hand' ? { ...m.cl } : s;
 }
-const goText = m => { const s = stepOf(m), g = goalOf(m); return !s ? '' : g?.v ? `${g.n} 타기` : g?.buy ? `${ITEMS[s.need].i} ${ITEMS[s.need].name} 사기` : s.go; };
+const goText = m => { const s = stepOf(m), g = goalOf(m); return !s ? '' : g?.v ? `${g.n} 타기` : g?.buy ? `${ITEMS[s.need].i} ${ITEMS[s.need].name} 사기` : s.go + (s.nt && night < .5 ? ' (밤에만)' : ''); };
 // ---------------------------------------------------------------- 임무 만들기
 const job = (k, i, t, d, pay, left, steps, o = {}) => ({ k, i, t, d, pay: R500(pay), left: left && Math.round(left / 5) * 5, st: 0, steps, state: 'on', ...o });
 const hand = (p, l, go_, o = {}) => ({ a: 'hand', x: p.x, y: p.y, z: p.z, n: p.n, l, go: go_, ...o }), drive = (p, n, go_, o = {}) => ({ a: 'drive', x: p.x, y: p.y ?? TY(p.x, p.z), z: p.z, r: 7, n, go: go_, ...o });
@@ -171,21 +172,21 @@ function cliStep(dt) {
     const b = { bd: 1, k, n: p.n, i: p.i, x: o.x + Math.sin(a) * .9, z: o.z + Math.cos(a) * .9, y: o.y + .95, g }; BD.push(b); worldItems.push({ pos: V3(o.x + Math.sin(a) * .15, o.y + 1, o.z + Math.cos(a) * .15), label: () => '알바 게시판 보기', act: () => openOffers(b), r: 2, id: '알바 게시판' }); marks.push({ i: '💼', x: o.x, z: o.z }); } [QS, QC] = keep; }
 // ---------------------------------------------------------------- 표시: 목적지의 노란 기둥과 화살, 등에 진 짐, 건네는 자리
 const pilM = basic({ color: '#ffd45e', transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide }, false), pil = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 28, 1, true).translate(0, .5, 0), pilM), pin = part(() => { addGeo(new THREE.ConeGeometry(.42, .8, 4).rotateX(Math.PI), new THREE.Matrix4().makeTranslation(0, .4, 0), '#ffb52e'); cb('#ffb52e', 0, .8, 0, .3, .5, .3); }), pack = part(() => { cb('#d9ae78', 0, .42, -.365, .4, .34, .24); cb('#fff3d6', 0, .42, -.365, .08, .345, .246); }); pil.visible = pin.visible = pack.visible = false; scene.add(pil, pin); bot.add(pack);
-const SLOT = Array.from({ length: JMAX }, () => { const o = { m: null }; o.it = { pos: V3(0, -999, 0), label: () => o.m ? stepOf(o.m)?.l || '' : '', act: () => o.m && handOver(o.m), r: 2.3, tall: 1.7, pri: .4, id: '임무' }; worldItems.push(o.it); return o; });
+const SLOT = Array.from({ length: JMAX + 12 }, () => { const o = { m: null }; o.it = { pos: V3(0, -999, 0), label: () => o.m ? stepOf(o.m)?.l || '' : '', act: () => o.m && handOver(o.m), r: 2.3, tall: 1.7, pri: .4, id: '임무' }; worldItems.push(o.it); return o; });
 // ---------------------------------------------------------------- 진행
 const jsay = (t, s = 3.4) => { say(t); msgT = s; }, dropNav = m => { if (NAV?.job === m.id) { const o = onJobs().find(q => q !== m); navTo(o || null); } };
 function accept(b, i) {
-  const L = b.folk ? [b.folk.req?.m] : b.jo, m = L[i]; if (!m) return; if (onJobs().length >= JMAX) { BG.note = `임무는 한 번에 ${JMAX}개까지 맡을 수 있어요`; return drawBag(); }
+  const L = b.folk ? [b.folk.req?.m] : b.jo, m = L[i]; if (!m) return; if (partJobs().length >= JMAX) { BG.note = `임무는 한 번에 ${JMAX}개까지 맡을 수 있어요`; return drawBag(); }
   const ks = m.steps.map(s => s.veh).filter(Boolean); if (ks.some(k => !vehReady(k)) || ks.length && onJobs().some(o => o.steps.some(s => ks.includes(s.veh)))) { BG.note = '지금은 그 차를 쓸 수 없어요 · 다른 일을 골라 주세요'; return drawBag(); }
   if (m.k === 'fire') { let ok = !EVT.fire && vehReady('fire'); for (let k = 0; ok && k < 12 && !EVT.fire; k++) fireStart(1); if (!EVT.fire) { BG.note = '지금은 출동할 불이 없어요'; return drawBag(); } EVT.fire.job = 1; EVT.fire.come = 1e9; JB.fire = 1; }
   if (m.cl && b.folk) { const n = b.folk; Object.assign(m.cl, { x: n.x, y: n.y, z: n.z, yaw: n.yaw }); if (stepOf(m).c) Object.assign(stepOf(m), { x: n.x, y: n.y, z: n.z }); offFolk(n); } if (b.folk) { b.folk.req = null; const j = REQ.indexOf(b.folk); if (j >= 0) REQ.splice(j, 1); b.folk.stop = 0; } else L.splice(i, 1);
   m.id = 1 + Math.max(0, ...ME.jobs.map(o => o.id)); ME.jobs.push(m); for (const k of ks) { const v = vehOf(k); if (v?.away) truckOn(v); } note('job'); navTo(m); closeBag(); jsay(`${m.i} ${goText(m)}`); beep(660, .12, 'triangle', .08, 0, 880); beep(880, .18, 'triangle', .08, .12, 1180); saveMe();
 }
 function done(m, s) {
-  JB.use.delete(m.id); ME.jobs.splice(ME.jobs.indexOf(m), 1); const w = R500(m.pay * (ME.read.mystery ? 1.2 : 1)); earn(w, 'job'); note('done:' + m.k); if (m.pal) ME.pal[m.pal] = Math.min(60, (ME.pal[m.pal] || 0) + 6); jsay(`✅ ${m.t} 완료! +${won(w)}` + (s.say && s.a === 'hand' && !s.c ? ` “${s.say}”` : ''), 4); [523, 659, 784, 1047].forEach((f, i) => beep(f, .14, 'triangle', .08, i * .08)); dropNav(m); saveMe();
+  if (m.sq) return sideDone(m); JB.use.delete(m.id); ME.jobs.splice(ME.jobs.indexOf(m), 1); const w = R500(m.pay * (ME.read.mystery ? 1.2 : 1)); earn(w, 'job'); note('done:' + m.k); if (m.pal) ME.pal[m.pal] = Math.min(60, (ME.pal[m.pal] || 0) + 6); jsay(`✅ ${m.t} 완료! +${won(w)}` + (s.say && s.a === 'hand' && !s.c ? ` “${s.say}”` : ''), 4); [523, 659, 784, 1047].forEach((f, i) => beep(f, .14, 'triangle', .08, i * .08)); dropNav(m); saveMe();
 }
-function fail(m, why) { if (m.state !== 'on') return; m.state = 'fail'; m.why = why; JB.use.delete(m.id); if (m.k === 'fire' && EVT.fire) EVT.fire.job = 0; if (m.in) { m.in = 0; const c = P.veh || P.kart; if (c && m.cl) dropOff(m); } note('fail'); jsay(`❌ 임무 실패 · ${why}`, 4); beep(300, .25, 'square', .05, 0, 200); beep(200, .4, 'square', .05, .25, 110); dropNav(m); saveMe(); }
-function next(m) { const s = stepOf(m); m.st++; if (m.st >= m.steps.length) return done(m, s); jsay(s.say && !s.c || s.say && s.a !== 'hand' ? s.say : `${m.i} ${goText(m)}`); beep(784, .1, 'triangle', .08, 0, 988); JB.nT = 0; saveMe(); }
+function fail(m, why) { if (m.state !== 'on') return; m.state = 'fail'; m.why = why; JB.use.delete(m.id); if (m.k === 'fire' && EVT.fire) EVT.fire.job = 0; if (m.in) { m.in = 0; const c = P.veh || P.kart; if (c && m.cl) dropOff(m); } note('fail'); jsay(`❌ 임무 실패 · ${why}`, 4); beep(300, .25, 'square', .05, 0, 200); beep(200, .4, 'square', .05, .25, 110); dropNav(m); if (m.sq) ME.jobs.splice(ME.jobs.indexOf(m), 1); saveMe(); }
+function next(m) { const s = stepOf(m); m.st++; tire(1); if (m.st >= m.steps.length) return done(m, s); if (stepOf(m).tm) m.left = stepOf(m).tm; jsay(s.say && !s.c || s.say && s.a !== 'hand' ? s.say : `${m.i} ${goText(m)}`); beep(784, .1, 'triangle', .08, 0, 988); JB.nT = 0; saveMe(); }
 function handOver(m) {
   const s = stepOf(m); if (!s) return; if (s.need && !takeItem(s.need)) return jsay(`${jo(ITEMS[s.need].name, '이', '가')} 필요해요 · 편의점이나 마트에서 팔아요`); P.reach = 1; const n = s.c && CLI.find(n => n.on && n.job === m.id); if (n) { n.stop = 4; n.wave = 1.5; } next(m); if (n && s.say) speak(n, s.say, 4);
 }
@@ -205,7 +206,7 @@ function jobStep(dt) {
     if (m.fr !== undefined && hit > .004 && (m.in || stepOf(m).box)) { m.fr = Math.max(0, m.fr - hit); if (m.fr <= 0) { fail(m, m.cl ? '손님이 겁을 먹고 내렸어요' : '배달하던 물건이 망가졌어요'); continue; } if (!(JB.frT > clock)) { JB.frT = clock + 4; jsay(m.cl ? `😨 손님이 깜짝 놀랐어요 (${Math.round(m.fr * 100)}%)` : `📦 물건이 흔들렸어요 (${Math.round(m.fr * 100)}%)`, 2.2); } }
     if (!carLost(m)) checkStep(m, dt);
   }
-  const H = onJobs().filter(m => stepOf(m)?.a === 'hand' && !stepOf(m).c); SLOT.forEach((o, i) => { o.m = H[i] || null; const s = o.m && stepOf(o.m); if (s) o.it.pos.set(s.x, s.y, s.z); else o.it.pos.y = -999; });
+  const H = onJobs().filter(m => stepOf(m)?.a === 'hand' && !stepOf(m).c && !(stepOf(m).nt && night < .5)); SLOT.forEach((o, i) => { o.m = H[i] || null; const s = o.m && stepOf(o.m); if (s) o.it.pos.set(s.x, s.y, s.z); else o.it.pos.y = -999; });
   cliStep(dt); pack.visible = !P.veh && !P.kart && !P.swim && onJobs().some(m => stepOf(m)?.box); navStep(dt);
 }
 // ---------------------------------------------------------------- 안내: 화면 위 화살표와 지도 위의 길
@@ -225,14 +226,14 @@ function navMap(g, X, w) {   // 지도에 길과 깃발.  X는 섬 좌표를 그
 }
 // ---------------------------------------------------------------- 창
 function openOffers(b) { JB.src = b; openBag('offer'); if (HELLO[b.k] && !b.bd) { BG.note = HELLO[b.k]; drawBag(); } }
-function openJobs(tab) { if (TTL.on || BG.on) return; JB.tab = tab || (jobBusy() || ME.jobs.length ? 'job' : 'nav'); openBag('job'); }
+function openJobs(tab) { if (TTL.on || BG.on) return; JB.tab = tab || (ME.jobs.some(m => !m.sq) ? 'job' : ME.jobs.length ? 'side' : 'nav'); openBag('job'); }
 const btn = (j, t, c = '', dis) => `<button data-j="${j}" class="${c}"${dis ? ' disabled' : ''}>${t}</button>`, distT = p => { const d = hyp(p, P.pos); return `${where8(p.x, p.z)}쪽 ${d < 1000 ? Math.round(d / 10) * 10 + 'm' : (d / 1000).toFixed(1) + 'km'}`; };
 const payT = m => `<b>${won(R500(m.pay * (ME.read.mystery ? 1.2 : 1)))}</b>` + (m.left !== null ? ` · ⏱ ${mmss(m.left)}` : '');
 function navList() { const L = []; for (const k of NAV0) { const q = shops.filter(q => q.k === k).sort((a, b) => hyp(a, P.pos) - hyp(b, P.pos))[0]; if (q) L.push([q.i, q.n, shopPos(q)]); } const M = [...shops.filter(q => !NAV0.includes(q.k)).map(q => [q.i, q.n, shopPos(q)]), ...PLACES.filter(p => !p.hid).map(p => [p.i, p.n, { x: p.x, z: p.z }])].sort((a, b) => hyp(a[2], P.pos) - hyp(b[2], P.pos)); return JB.L = [...L, ...M]; }
 function jobView(k) {
-  if (k === 'offer') { const b = JB.src, L = b.folk ? [b.folk.req?.m].filter(Boolean) : offersFor(b), full = onJobs().length >= JMAX; return [`${b.i} ${b.folk ? b.n + ' 님의 부탁' : b.n + ' 알바'}`, `<div class="list">${L.map((m, i) => `<div class="it"><span class="ic">${m.i}</span><div>${m.t}<small>${m.d}</small><small class="py">${payT(m)}</small></div>${btn('take:' + i, '맡기', 'go', full)}</div>`).join('') || '<p class="none">지금은 맡길 일이 없어요 · 조금 뒤에 다시 와 주세요</p>'}</div>` + (b.folk ? '' : `<small>⏳ 새 일거리는 약 ${Math.max(1, Math.ceil((OFT - clock + b.joT) / 60))}분 뒤에 들어와요</small>`) + (full ? `<small>임무는 한 번에 ${JMAX}개까지예요</small>` : '')]; }
-  const n = ME.jobs.length, tabs = `<div class="tabs" role="tablist">${btn('tab:job', `임무 ${n || ''}`, JB.tab === 'job' ? 'on' : '')}${btn('tab:nav', '길찾기', JB.tab === 'nav' ? 'on' : '')}</div>`; let h;
-  if (JB.tab === 'job') h = ME.jobs.map(m => m.state === 'fail' ? `<div class="it bad"><span class="ic">${m.i}</span><div>${m.t} <i class="fl">실패</i><small>${m.why}</small></div>${btn('del:' + m.id, '삭제')}</div>` : `<div class="it"><span class="ic">${m.i}</span><div>${m.t}<small>${m.q} · 지금 할 일: ${goText(m)}${m.steps.length > 1 ? ` (${m.st + 1}/${m.steps.length})` : ''}</small><small class="py">${payT(m)}</small></div>${NAV?.job === m.id ? '<span class="nw">안내 중</span>' : btn('go:' + m.id, '안내', 'go')}${btn('quit:' + m.id, JB.quit === m.id ? '정말?' : '포기')}</div>`).join('') || '<p class="none">맡은 임무가 없어요 · 가게 카운터나 💼 알바 게시판, ❗ 표시가 뜬 주민에게 물어보세요</p>';
+  if (k === 'offer') { const b = JB.src, L = b.folk ? [b.folk.req?.m].filter(Boolean) : offersFor(b), full = partJobs().length >= JMAX; return [`${b.i} ${b.folk ? b.n + ' 님의 부탁' : b.n + ' 알바'}`, `<div class="list">${L.map((m, i) => `<div class="it"><span class="ic">${m.i}</span><div>${m.t}<small>${m.d}</small><small class="py">${payT(m)}</small></div>${btn('take:' + i, '맡기', 'go', full)}</div>`).join('') || '<p class="none">지금은 맡길 일이 없어요 · 조금 뒤에 다시 와 주세요</p>'}</div>` + (b.folk ? '' : `<small>⏳ 새 일거리는 약 ${Math.max(1, Math.ceil((OFT - clock + b.joT) / 60))}분 뒤에 들어와요</small>`) + (full ? `<small>임무는 한 번에 ${JMAX}개까지예요</small>` : '')]; }
+  const PJ = ME.jobs.filter(m => !m.sq), n = PJ.length, tabs = `<div class="tabs" role="tablist">${btn('tab:job', `임무 ${n || ''}`, JB.tab === 'job' ? 'on' : '')}${btn('tab:side', '사이드 퀘스트', JB.tab === 'side' ? 'on' : '')}${btn('tab:home', '집·탈것', JB.tab === 'home' ? 'on' : '')}${btn('tab:nav', '길찾기', JB.tab === 'nav' ? 'on' : '')}</div>`; let h;
+  if (JB.tab === 'side') h = sideTab(); else if (JB.tab === 'home') h = homeTab(); else if (JB.tab === 'job') h = PJ.map(m => m.state === 'fail' ? `<div class="it bad"><span class="ic">${m.i}</span><div>${m.t} <i class="fl">실패</i><small>${m.why}</small></div>${btn('del:' + m.id, '삭제')}</div>` : `<div class="it"><span class="ic">${m.i}</span><div>${m.t}<small>${m.q} · 지금 할 일: ${goText(m)}${m.steps.length > 1 ? ` (${m.st + 1}/${m.steps.length})` : ''}</small><small class="py">${payT(m)}</small></div>${NAV?.job === m.id ? '<span class="nw">안내 중</span>' : btn('go:' + m.id, '안내', 'go')}${btn('quit:' + m.id, JB.quit === m.id ? '정말?' : '포기')}</div>`).join('') || '<p class="none">맡은 임무가 없어요 · 가게 카운터나 💼 알바 게시판, ❗ 표시가 뜬 주민에게 물어보세요</p>';
   else { const J = onJobs(); h = (NAV ? `<div class="it"><span class="ic">🧭</span><div>${NAV.job !== undefined ? goText(ME.jobs.find(m => m.id === NAV.job)) : NAV.n}<small>안내하고 있어요</small></div>${btn('off', '안내 끝')}</div>` : '') + J.map(m => { const g = goalOf(m); return g ? `<div class="it"><span class="ic">${m.i}</span><div>${g.n}<small>임무 · ${m.t} · ${distT(g)}</small></div>${btn('go:' + m.id, '안내', 'go', NAV?.job === m.id)}</div>` : ''; }).join('') + navList().map(([i, n, p], j) => `<div class="it"><span class="ic">${i}</span><div>${n}<small>${distT(p)}</small></div>${btn('to:' + j, '안내', 'go')}</div>`).join(''); }
   return ['🧭 임무 · 길찾기', tabs + `<div class="list">${h}</div>`];
 }
