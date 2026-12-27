@@ -57,7 +57,7 @@ function updLab(dt) {
   const at_ = (px, pz, e) => Math.abs(px - LAB.x) < 5.2 && Math.abs(pz - LAB.z - D) < e, S = P.veh?.S, want = (inn || S?.mech) && !S?.air && Math.abs(x) < 11 && Math.abs(z - D) < 12 && P.pos.y < LAB.y + 5.5;
   const busy = GT.open && (at_(P.pos.x, P.pos.z, (S ? S.hl : P.kart ? 1 : .2) + .75) || vehs.some(v => v !== P.veh && !v.away && !v.held && at_(v.pos.x, v.pos.z, v.S.hl + .6)) || [...LOOSE].some(v => !v.held && at_(v.pos.x, v.pos.z, v.S.hl + .6))), open = want || busy;
   if (open !== GT.open) { GT.open = open; gateS.cols[0].on = !open; noise(.6, 500, .1); beep(open ? 220 : 330, .4, 'sawtooth', .025, 0, open ? 330 : 200); if (open && !S && GT.hp === 1 && clock > GT.say) { GT.say = clock + 20; say('문이 저절로 열려요 · 나가면 다시 잠겨요'); msgT = 3; } }
-  if (GT.k !== +open) { GT.k = ease1(GT.k, +open, dt, 2.4); for (const l of GT.leaf) { l.g.position.x = l.x + l.s * 4.5 * sm(0, 1, GT.k); l.g.position.z = D - .75 * sm(0, .15, GT.k); } }
+  const kk = +(open || !!GT.st); if (GT.k !== kk) { GT.k = ease1(GT.k, kk, dt, 2.4); for (const l of GT.leaf) { l.g.position.x = l.x + l.s * 4.5 * sm(0, 1, GT.k); l.g.position.z = D - .75 * sm(0, .15, GT.k); } }
 }
 // ---------------------------------------------------------------- 실험용 차 두 대 (던져 보라고 놓아 둔 것)
 { const m0 = matSet; matSet = 'w'; for (const [k, c, x, z] of [['pickup', '#6fb7e0', -19.5, 1], ['mini', '#ff9db0', -19.5, 7]]) addVeh('car', mkCar(k, c, 0), LAB.x + x, LAB.y, LAB.z + z, HPI, { S: CARS[k], kind: k, c }); matSet = m0; }

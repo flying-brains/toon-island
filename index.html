@@ -2113,7 +2113,7 @@ nearLM(700, -740, -690, .71, g0 => {
   for (let i = 0; i < 7; i++) { const a = 2.4 + i * .32; rock(Math.cos(a) * 24, 0, Math.sin(a) * 24, .9, .7, .8, i); }
 });
 function showStars(on) {   // 별자리: 카메라를 따라다니는 큰 구 위의 점과 선
-  starMap ??= (() => { const C = [['로봇자리', 0, .75, [[-9, 12], [9, 12], [9, -1], [-9, -1], [0, 12], [0, 19], [-14, -5], [14, -5], [-14, -20], [14, -20]], [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [6, 7], [6, 8], [7, 9], [8, 9]]], ['고양이자리', 1.05, .6, [[-11, 14], [-6, 7], [6, 7], [11, 14], [11, -2], [0, -9], [-11, -2]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0]]], ['카트자리', 2.1, .72, [[-18, 4], [-6, 4], [-2, 12], [8, 12], [12, 4], [18, 3], [18, -5], [10, -7], [-10, -7], [-18, -5]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 0]]], ['고래자리', 3.15, .55, [[-20, 0], [-8, 9], [8, 8], [18, 0], [26, 9], [28, -3], [6, -8], [-12, -8]], [[0, 1], [1, 2], [2, 3], [3, 4], [3, 5], [3, 6], [6, 7], [7, 0]]], ['왕관자리', 4.2, .78, [[-14, -6], [-16, 9], [-7, 1], [0, 13], [7, 1], [16, 9], [14, -6]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0]]], ['돛단배자리', 5.25, .6, [[0, 18], [0, -5], [13, -4], [-10, -4], [-16, -8], [16, -8], [10, -15], [-10, -15]], [[0, 1], [0, 2], [2, 1], [0, 3], [4, 5], [5, 6], [6, 7], [7, 4]]]], g = new THREE.Group();
+  starMap ??= (() => { const C = [['로봇자리', 0, .75, [[-9, 12], [9, 12], [9, -1], [-9, -1], [0, 12], [0, 19], [-14, -5], [14, -5], [-14, -20], [14, -20], [-5, 5], [-2.5, 5], [0, 5], [2.5, 5], [5, 5]], [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [6, 7], [6, 8], [7, 9], [8, 9]]], ['고양이자리', 1.05, .6, [[-11, 14], [-6, 7], [6, 7], [11, 14], [11, -2], [0, -9], [-11, -2]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0]]], ['카트자리', 2.1, .72, [[-18, 4], [-6, 4], [-2, 12], [8, 12], [12, 4], [18, 3], [18, -5], [10, -7], [-10, -7], [-18, -5]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 0]]], ['고래자리', 3.15, .55, [[-20, 0], [-8, 9], [8, 8], [18, 0], [26, 9], [28, -3], [6, -8], [-12, -8]], [[0, 1], [1, 2], [2, 3], [3, 4], [3, 5], [3, 6], [6, 7], [7, 0]]], ['왕관자리', 4.2, .78, [[-14, -6], [-16, 9], [-7, 1], [0, 13], [7, 1], [16, 9], [14, -6]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0]]], ['돛단배자리', 5.25, .6, [[0, 18], [0, -5], [13, -4], [-10, -4], [-16, -8], [16, -8], [10, -15], [-10, -15]], [[0, 1], [0, 2], [2, 1], [0, 3], [4, 5], [5, 6], [6, 7], [7, 4]]]], g = new THREE.Group();
     const at2 = (a, e, u, v, r = 700) => { const f = V3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)), s = V3(-Math.cos(a), 0, Math.sin(a)), w = f.clone().cross(s).negate(); if (w.y < 0) w.negate(); return f.multiplyScalar(r).addScaledVector(s, u * 7).addScaledVector(w, v * 7); }, off = m => { m.frustumCulled = false; };
     g.add(lit(basic({ color: '#7f9bff', transparent: true, opacity: .6, depthWrite: false }, false), () => { for (const [, a, e, p, l] of C) for (const [i, j] of l) beam('#fff', at2(a, e, ...p[i]), at2(a, e, ...p[j]), 1.1); })); g.add(lit(basic({ color: '#fff6c8' }, false), () => blobN(8, () => { for (const [, a, e, p] of C) p.forEach((q, i) => { const v = at2(a, e, ...q); blob('#fff', v.x, v.y, v.z, i % 3 ? 4 : 5.6); }); })));
     for (const [n, a, e, p] of C) { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const k = c.getContext('2d'); k.font = '800 38px "Malgun Gothic","Apple SD Gothic Neo",sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillStyle = '#cfd9ff'; k.fillText(n, 128, 34); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(150, 37), basic({ map: t, transparent: true, depthWrite: false }, false)); m.position.copy(at2(a, e, 0, Math.min(...p.map(q => q[1])) - 7)); m.lookAt(0, 0, 0); g.add(m); }
@@ -2675,7 +2675,7 @@ function updLab(dt) {
   const at_ = (px, pz, e) => Math.abs(px - LAB.x) < 5.2 && Math.abs(pz - LAB.z - D) < e, S = P.veh?.S, want = (inn || S?.mech) && !S?.air && Math.abs(x) < 11 && Math.abs(z - D) < 12 && P.pos.y < LAB.y + 5.5;
   const busy = GT.open && (at_(P.pos.x, P.pos.z, (S ? S.hl : P.kart ? 1 : .2) + .75) || vehs.some(v => v !== P.veh && !v.away && !v.held && at_(v.pos.x, v.pos.z, v.S.hl + .6)) || [...LOOSE].some(v => !v.held && at_(v.pos.x, v.pos.z, v.S.hl + .6))), open = want || busy;
   if (open !== GT.open) { GT.open = open; gateS.cols[0].on = !open; noise(.6, 500, .1); beep(open ? 220 : 330, .4, 'sawtooth', .025, 0, open ? 330 : 200); if (open && !S && GT.hp === 1 && clock > GT.say) { GT.say = clock + 20; say('문이 저절로 열려요 · 나가면 다시 잠겨요'); msgT = 3; } }
-  if (GT.k !== +open) { GT.k = ease1(GT.k, +open, dt, 2.4); for (const l of GT.leaf) { l.g.position.x = l.x + l.s * 4.5 * sm(0, 1, GT.k); l.g.position.z = D - .75 * sm(0, .15, GT.k); } }
+  const kk = +(open || !!GT.st); if (GT.k !== kk) { GT.k = ease1(GT.k, kk, dt, 2.4); for (const l of GT.leaf) { l.g.position.x = l.x + l.s * 4.5 * sm(0, 1, GT.k); l.g.position.z = D - .75 * sm(0, .15, GT.k); } }
 }
 // ---------------------------------------------------------------- 실험용 차 두 대 (던져 보라고 놓아 둔 것)
 { const m0 = matSet; matSet = 'w'; for (const [k, c, x, z] of [['pickup', '#6fb7e0', -19.5, 1], ['mini', '#ff9db0', -19.5, 7]]) addVeh('car', mkCar(k, c, 0), LAB.x + x, LAB.y, LAB.z + z, HPI, { S: CARS[k], kind: k, c }); matSet = m0; }
@@ -4323,8 +4323,8 @@ const roadBy = (p, R = 95) => { const e = laneNear(p, 45); if (e) return { x: e[
 function navTo(m) { NAV = m && { job: m.id, F: null }; if (m) JB.free = 0; JB.nT = 0; }
 const ro = w => { const c = (w.charCodeAt(w.length - 1) - 0xac00) % 28; return w + (c > 0 && c !== 8 ? '으로' : '로'); };
 const vehKey = { tractor: '트랙터', dump: '덤프트럭', boat: '모터보트', police: '경찰차', amb: '구급차', fire: '소방차' };
-function vehOf(k) {   // truck:번호 = 그 가게 앞 트럭, story = 이야기에서 빌린 차, 나머지 = 타고 있거나 가장 가까운 그 종류의 차
-  if (k === 'story') return stCar();   if (k.startsWith('truck:')) return TRUCKS.find(v => v.q === shops[+k.slice(6)]); if (P.veh?.type === k) return P.veh; const L = vehs.filter(v => v.type === k).sort((a, b) => hyp(a.pos, P.pos) - hyp(b.pos, P.pos)); return L.find(v => !broke(v)) || L[0];
+function vehOf(k) {   // truck:번호 = 그 가게 앞 트럭, story·sdig·tuned = 이야기에 나오는 차 (stVeh), 나머지 = 타고 있거나 가장 가까운 그 종류의 차
+  const q = stVeh(k); if (q) return q;   if (k.startsWith('truck:')) return TRUCKS.find(v => v.q === shops[+k.slice(6)]); if (P.veh?.type === k) return P.veh; const L = vehs.filter(v => v.type === k).sort((a, b) => hyp(a.pos, P.pos) - hyp(b.pos, P.pos)); return L.find(v => !broke(v)) || L[0];
 }
 const broke = v => v.hp === 0 || !!v.sink || v.flat > .1 || !!v.cube || !!v.tp?.r && !canUp(v), homeFree = v => !vehs.some(o => o !== v && !o.away && hyp(o.pos, v.home) < 4.5) && !(K.on && hyp(K, v.home) < 4.5) && hyp(P.pos, v.home) > 3.4;
 const vehReady = k => { const v = vehOf(k); return !!v && !broke(v) && !v.held && !v.tp && (!v.away || homeFree(v)); };
@@ -4341,6 +4341,7 @@ const seatOk = v => !!v && !v.S.ride && !v.S.boat && !v.S.air && !v.S.mech && !v
 // 임무가 지금 가리키는 곳
 function goalOf(m) {
   const s = stepOf(m); if (!s) return null; if (s.a === 'fire') { const v = vehOf('fire'), F = EVT.fire; return P.veh === v || !v || v.held ? F && { x: F.x, z: F.z, y: F.y, n: '불난 건물' } : { x: v.pos.x, y: v.pos.y, z: v.pos.z, n: '소방차', v: 1 }; }
+  if (s.lab && !(s.veh && vehOf(s.veh) === P.veh)) { const g = labGoal(); if (g) return g; }
   if (s.veh) { const v = vehOf(s.veh); if (v && v !== P.veh) return { x: v.pos.x, y: v.pos.y, z: v.pos.z, n: v.S.n, v: 1 }; }
   if (s.need && !has(s.need)) { const q = shops.filter(q => q.k === 'conv' || q.k === 'mart').sort((a, b) => hyp(a, P.pos) - hyp(b, P.pos))[0]; return { ...shopPos(q), buy: 1 }; }
   return s.c && s.a === 'hand' ? { ...m.cl } : s;
@@ -4510,7 +4511,7 @@ const navEl = $('nav'), navA = navEl.querySelector('svg'), navT = navEl.querySel
 function navStep(dt) {
   let m = NAV?.job !== undefined ? ME.jobs.find(m => m.id === NAV.job && m.state === 'on') : null; if (NAV && NAV.job !== undefined && !m) NAV = null; if (!NAV && !JB.free && (m = onJobs()[0])) navTo(m);
   const g = m ? goalOf(m) : NAV; if ((JB.nT -= dt) < 0) { JB.nT = .25;
-    if (g) { if (!NAV.F || Math.hypot(NAV.F.x - g.x, NAV.F.z - g.z) > 12) NAV.F = navField(g); const v = P.veh, d0 = hyp(g, P.pos), free = v?.S.boat || v?.S.air || P.swim || P.pos.y - TY(P.pos.x, P.pos.z) > 25, [i, d] = enter(NAV.F, P.pos, 1.6); let L = []; if (free || d0 < 28 || d0 * (v || P.kart ? 2 : 1.45) < d) NAV.d = d0; else { for (let k = i; k >= 0; k = NAV.F.B[k]) L.push(NG[k]); NAV.d = d - hyp(NG[i], P.pos) * .6; }
+    if (g) { const mv = m && !g.v && stepOf(m)?.mv; if (!NAV.F || !mv && Math.hypot(NAV.F.x - g.x, NAV.F.z - g.z) > 12) NAV.F = navField(g); const v = P.veh, d0 = hyp(g, P.pos), free = mv || v?.S.boat || v?.S.air || P.swim || P.pos.y - TY(P.pos.x, P.pos.z) > 25, [i, d] = enter(NAV.F, P.pos, 1.6); let L = []; if (free || d0 < 28 || d0 * (v || P.kart ? 2 : 1.45) < d) NAV.d = d0; else { for (let k = i; k >= 0; k = NAV.F.B[k]) L.push(NG[k]); NAV.d = d - hyp(NG[i], P.pos) * .6; }
       L.push(g); NAV.L = L; const look_ = 13 + P.speed * .7; let a = P.pos, s = 0, t = g; for (const q of L) { const e = a === P.pos ? 0 : hyp(a, q); if (s + e >= look_) { const k = (look_ - s) / e; t = { x: lerp(a.x, q.x, k), z: lerp(a.z, q.z, k) }; break; } s += e; a = q; t = q; } if (L.length === 1) t = g; NAV.t = t; if (!m && d0 < (v || P.kart ? 16 : 9)) { jsay(`🏁 ${NAV.n}에 도착했어요`, 2.4); beep(880, .16, 'triangle', .07, 0, 1180); NAV = null; } }
     const T = NAV ? [m ? goText(m) : NAV.n, `${NAV.d < 1000 ? Math.max(0, Math.round(NAV.d / 5) * 5) + 'm' : (NAV.d / 1000).toFixed(1) + 'km'}` + (m ? (m.left !== null ? ` · ⏱ ${mmss(m.left)}` : '') + (m.fr !== undefined && (m.in || stepOf(m)?.box) ? ` · ${m.cl ? '🙂' : '📦'} ${Math.round(m.fr * 100)}%` : '') : '')] : ['임무 · 길찾기', ''], key = T.join('|') + (m && m.left !== null && m.left < 30); if (key !== JB.txt) { JB.txt = key; navT.textContent = T[0]; navS.textContent = T[1]; navEl.classList.toggle('on', !!NAV); navEl.classList.toggle('hot', !!m && m.left !== null && m.left < 30); } }
   if (NAV?.t) { const x = NAV.t.x - P.pos.x, z = NAV.t.z - P.pos.z, f = camera.getWorldDirection(_f), a = Math.round(-wrapA(Math.atan2(x, z) - Math.atan2(f.x, f.z)) * 180 / Math.PI / 3) * 3; if (a !== JB.ang) { JB.ang = a; navA.style.transform = `perspective(110px) rotateX(38deg) rotate(${a}deg)`; } }
@@ -4693,27 +4694,27 @@ for (let i = 0; i < 4; i++) LINES.push(() => { const L = SQK.filter(k => !ME.sq[
 // 팔려고 내놓은 집 앞의 푯말
 HM.forEach((m, j) => { if (!j) return; const h = houses[m.i], [x, z] = toW(h, h.p.xL + 1.5, 10.9); m.sign = LM(x, z, h.a, (g, s) => { for (const q of [-.62, .62]) cb('#8a5a3a', q, -.4, 0, .1, 1.9, .1); cb('#fffdf5', 0, .62, 0, 1.5, .96, .08); panel(['🏠 집 팝니다', `차고 ${m.slots}칸`], '#fffdf5', '#b8431a', 0, 1.1, .045, 1.42, .88); col(-.7, -.2, -.08, .7, 1.6, .08); m.cols = cols; m.it = item(V3(0, 1, .3), () => `${m.n} 살펴보기`, () => openHouse(j), { r: 2.6, id: '집 팝니다' }); }); m.y = m.it.pos.y; });
 // ---------------------------------------------------------------- 이야기를 꺼내는 사람: 가게 주인은 알바를 알아볼 때, 명소의 주민은 가까이 가면 먼저 말을 건다
-const taleOn = k => !ME.sq[k]?.d && !ME.sq[k]?.c.includes(0), taleShop = k => { const s = SQ[k].by.s; return s && shops.find(q => q.k === s[0] && (q.v || 0) === (s[1] || 0)); };
+const byOf = k => (SQ[k] || STP[k]).by, taleOn = k => !!SQ[k] && !ME.sq[k]?.d && !ME.sq[k]?.c.includes(0), taleShop = k => { const s = SQ[k].by.s; return s && shops.find(q => q.k === s[0] && (q.v || 0) === (s[1] || 0)); };
 for (const k of SQK) SQ[k].by.q = taleShop(k);
 function taleOf(b) { const k = b && !b.folk && SQK.find(k => taleOn(k) && (b.bd ? SQ[k].by.bd === b.k : SQ[k].by.q === b)); return k ? SQ[k] : null; }
 function openTale(q, b) { HS.tale = { q, b }; if (b) HS.told = b; beep(620, .09, 'triangle', .08, 0, 760); beep(780, .1, 'triangle', .07, .1, 640); openBag('tale'); }
 function askTale(b) { const q = !b.bd && HS.told !== b && taleOf(b); if (!q) return false; openTale(q, b); return true; }   // 가게에 들어와 처음 말을 걸면 이야기부터 꺼낸다
 function taleRow(b) { const q = taleOf(b); return q ? `<div class="it"><span class="ic">${q.i}</span><div>${q.by.n}의 부탁<small>${q.by.hi}</small><small class="py">📜 사이드 퀘스트 · <b>${won(q.won)}</b></small></div>${hb('tale:' + q.id, '이야기 듣기', 'go')}</div>` : ''; }
 const talks = k => !!k && (stWho() === k || taleOn(k));   // 부탁이 있거나 메인 스토리에서 만날 차례
-HS.g = (() => { addFolk({ look: 0 }); const n = folk.pop(); n.on = false; n.k = null; n.item.pri = .45; n.item.r = 2.8; n.item.label = () => talks(n.k) ? jo(n.name, '과', '와') + ' 이야기하기' : n.name + '에게 인사하기'; n.item.act = () => { n.stop = 5; n.wave = 1.2; n.hi = 1; if (stWho() === n.k) return stMeet(n); if (taleOn(n.k)) openTale(SQ[n.k], null); else speak(n, SQ[n.k].by.bye || '부탁해요!'); }; return n; })();
+HS.g = (() => { addFolk({ look: 0 }); const n = folk.pop(); n.on = false; n.k = null; n.item.pri = .45; n.item.r = 2.8; n.item.label = () => talks(n.k) ? jo(n.name, '과', '와') + ' 이야기하기' : n.name + '에게 인사하기'; n.item.act = () => { n.stop = 5; n.wave = 1.2; n.hi = 1; if (stWho() === n.k) return stMeet(n); if (taleOn(n.k)) openTale(SQ[n.k], null); else speak(n, byOf(n.k).bye || '부탁해요!'); }; return n; })();
 HS.bang = [0, 1].map(() => { const g = REQG[0].clone(); g.visible = false; scene.add(g); return g; });
 marks.push({ i: '❗', get on() { return HS.g.on && talks(HS.g.k); }, get x() { return HS.g.x; }, get z() { return HS.g.z; } }, { i: '❗', get on() { return !!HS.sh; }, get x() { return HS.sh?.p[0]; }, get z() { return HS.sh?.p[1]; } });
 const offGive = n => { n.on = n.m.visible = false; n.y = n.item.pos.y = -999; n.k = null; };
 function giveStep(dt) {
   const n = HS.g; if ((HS.gt = (HS.gt || 0) - dt) < 0) {
-    HS.gt = .4; const w = stWho(), near = w && hyp(SQ[w].by, P.pos) < 105; if (n.on) { const d = hyp(n, P.pos); if (d > 125 || !talks(n.k) && d > 40 && !inView(n) || near && n.k !== w) offGive(n); }
-    if (!n.on) { let e = 105, b = null; for (const k of SQK) { const y = SQ[k].by; if (y.q || !(near ? k === w : talks(k))) continue; const d = hyp(y, P.pos); if (d < e) { e = d; b = k; } } if (b) { const y = SQ[b].by; setId(n, { name: y.n, no: 0, look: y.look, size: 1.04, n: null, t: 0, met: true }); Object.assign(n, { on: true, k: b, x: y.x, z: y.z, y: TY(y.x, y.z), hi: 0, yaw: Math.atan2(P.pos.x - y.x, P.pos.z - y.z), want: undefined, v: 0, stuck: 0, hop: 0, wave: 0, gasp: 0, stop: 0, talk: 0 }); } }
+    HS.gt = .4; const w = stWho(), near = w && hyp(byOf(w), P.pos) < 105; if (n.on) { const d = hyp(n, P.pos); if (d > 125 || !talks(n.k) && d > 40 && !inView(n) || near && n.k !== w) offGive(n); }
+    if (!n.on) { let e = 105, b = null; for (const k of [...SQK, ...Object.keys(STP)]) { const y = byOf(k); if (y.q || !(near ? k === w : talks(k))) continue; const d = hyp(y, P.pos); if (d < e) { e = d; b = k; } } if (b) { const y = byOf(b); setId(n, { name: y.n, no: 0, look: y.look, size: 1.04, n: null, t: 0, met: true }); Object.assign(n, { on: true, k: b, x: y.x, z: y.z, y: TY(y.x, y.z), hi: 0, yaw: Math.atan2(P.pos.x - y.x, P.pos.z - y.z), want: undefined, v: 0, stuck: 0, hop: 0, wave: 0, gasp: 0, stop: 0, talk: 0 }); } }
     let e = 130, s = null; for (const k of SQK) { const q = SQ[k].by.q; if (!q || !taleOn(k)) continue; const d = hyp(q, P.pos); if (d < e) { e = d; const [x, z] = toW(q, 0, 3.4); s = { q, k, p: [x, z] }; } } HS.sh = s;
     if (SH.cur !== HS.in) { HS.in = SH.cur; HS.told = null; const q = SH.cur && !P.veh && taleOf(SH.cur); if (q) { jsay(`${q.i} ${q.by.n}: “${q.by.hi}”`, 4); beep(700, .12, 'sine', .07, 0, 900); } }
   }
   const [a, b] = HS.bang; a.visible = b.visible = false;
   if (n.on) {   // 가까이 온 사람에게 두세 걸음 다가와 말을 건다.  이야기가 끝나면 제자리로 돌아간다
-    const keep = [QS, QC], y = SQ[n.k].by, d = hyp(n, P.pos), h = Math.hypot(n.x - y.x, n.z - y.z), on = talks(n.k), foot = !P.veh && !P.kart && !P.sit; n.stop = Math.max(0, n.stop - dt); if (on && !n.hi && d < 13 && !BG.on) { n.hi = 1; n.wave = 1.6; n.go = 6; speak(n, stWho() === n.k ? stBeat().hi : y.hi, 4.5); beep(660, .1, 'triangle', .07, 0, 880); }
+    const keep = [QS, QC], y = byOf(n.k), d = hyp(n, P.pos), h = Math.hypot(n.x - y.x, n.z - y.z), on = talks(n.k), foot = !P.veh && !P.kart && !P.sit; n.stop = Math.max(0, n.stop - dt); if (on && !n.hi && d < 13 && !BG.on) { n.hi = 1; n.wave = 1.6; n.go = 6; speak(n, stWho() === n.k ? stBeat().hi : y.hi, 4.5); beep(660, .1, 'triangle', .07, 0, 880); }
     n.go = Math.max(0, (n.go || 0) - dt); const to = n.go > 0 && foot && d > 2.1 && h < 5 ? [P.pos.x, P.pos.z] : n.go <= 0 && d > 4 && h > .7 ? [y.x, y.z] : null; if (!to && d < 6) n.stop = Math.max(n.stop, .2); footStep(n, to, 1.5, dt); [QS, QC] = keep;
     if (on && n.m.visible && !(bubN === n && bubT > 0)) { a.visible = true; a.position.set(n.x, n.y + (n.top + .3) * n.size + Math.abs(Math.sin(clock * 3)) * .1, n.z); a.rotation.y = clock * 2; }
   }
@@ -4731,7 +4732,7 @@ Object.assign(window.demo, { taleOn, taleOf, openTale, askTale, HS, HM, CPRI, SQ
 // ==== 8g_story.js ====
 // ================================================================ 메인 스토리 「별에서 온 배달부」
 // 진행은 ME.flag에 숫자로 저장한다: stc 장(0부터), sts 그 장의 몇 번째 대목, mem 찾은 기억 조각 수.  대목마다 단계 하나짜리 임무(sq 'main')를 만들어 길 안내와 표시를 그대로 쓴다
-// 대목 b = { s 단계를 만드는 함수, who 말을 걸 사람(SQ의 이름), hi 그 사람이 부르는 말, talk 나눌 이야기, end 단계를 마친 뒤의 이야기, at 이야기하며 볼 곳, on 시작할 때, chk(dt) 참이면 끝, skip 참이면 건너뛴다 }
+// 대목 b = { s 단계를 만드는 함수, who 말을 걸 사람(SQ의 이름), hi 그 사람이 부르는 말, talk 나눌 이야기, end 단계를 마친 뒤의 이야기, at 이야기하며 볼 곳, on 시작할 때, chk(dt, 임무) 참이면 끝, skip 참이면 건너뛴다 }.  장의 act는 그 장부터 시작하는 막
 var ST = { on: false, re: 0, t: 0, u: 0, hit: 0, bt: 0, car: null, mg: null, n: 0 }, DL = null;
 const WHO = { me: ['🤖', '나'], fisher: ['🎣', '늙은 어부'], doc: ['🩺', '포근의원 의사'], tuner: ['🔩', '개조실 주인'], mech: ['🔧', '서킷 정비사'], letter: ['✉️', '오두막에 놓인 편지'], sys: ['📟', '가슴에서 나는 소리'], mem: ['✨', '되살아난 기억'], voice: ['💫', '누군가의 목소리'], ufo: ['🛸', '하늘의 목소리'], car: ['🏎️', '파란 번개'] };
 const memN = () => clamp(ME.flag.mem | 0, 0, 5), stBeat = () => STORY[ME.flag.stc | 0]?.b[ME.flag.sts | 0], stJob = () => ME.jobs.find(m => m.sq === 'main'), roomAt = (k, x, z) => { const q = shops.find(q => q.k === k), w = toW(q, x, z); return { x: w[0], z: w[1], y: q.y + 1.1 }; };
@@ -4822,17 +4823,17 @@ function ufoScene() {
 function stTalk(L, f, o = {}) { DL = { L: [...L], i: 0, f, o, w: 5, k: null }; }
 function dlgCam() {
   const o = DL.o, foot = !P.veh && !P.kart && !P.sit; if (!DL.k) { DL.k = [cam.yaw, cam.pitch, cam.zoom]; let c = o.cam; const y0 = P.yaw;
-    if (!c && foot && !o.mem) { const room = a => { let d = .9; while (d < 3.4 && clearAt(P.pos.x + Math.sin(a) * d, P.pos.z + Math.cos(a) * d, P.pos.y, .2, 1.4, 1)) d += .4; return Math.min(d, rayHit(V3(P.pos.x, P.pos.y + 1.3, P.pos.z), V3(Math.sin(a), .1, Math.cos(a)), 3.4, .2)); }; if (o.at) P.yaw = Math.atan2(o.at.x - P.pos.x, o.at.z - P.pos.z); const L = (o.at ? [.62, -.62, 1.15, -1.15, 1.6, -1.6].map(a => Math.PI + a) : [.5, -.5, 1, -1]).map(a => P.yaw + a), D = L.map(room), j = D.findIndex(d => d > 3.2); c = [L[j < 0 ? D.indexOf(Math.max(...D)) : j], .1, 3.3]; if (o.at) DL.k[0] = P.yaw + Math.PI; else P.yaw = y0; } DL.c = c; }
-  if (DL.c) { cam.fpv = cam.cut = false; [cam.yaw, cam.pitch, cam.zoom] = DL.c; } if (foot) P.speed = 0; if (!o.mem && !o.cam) { const w = innerWidth, h = innerHeight; camera.setViewOffset(w, h, 0, Math.min(h * .22, 84), w, h); }   // 창에 가리지 않게 그림을 위로 민다
+    if (!c && foot && !o.mem) { const room = a => { let d = .9; while (d < 3.4 && clearAt(P.pos.x + Math.sin(a) * d, P.pos.z + Math.cos(a) * d, P.pos.y, .2, 1.4, 1)) d += .4; return Math.min(d, rayHit(V3(P.pos.x, P.pos.y + 1.3, P.pos.z), V3(Math.sin(a), .1, Math.cos(a)), 3.4, .2)); }; if (o.at) P.yaw = Math.atan2(o.at.x - P.pos.x, o.at.z - P.pos.z); const L = (o.at ? [.62, -.62, 1.15, -1.15, 1.6, -1.6].map(a => Math.PI + a) : [.5, -.5, 1, -1]).map(a => P.yaw + a), D = L.map(room), j = D.findIndex(d => d > 3.2); c = [L[j < 0 ? D.indexOf(Math.max(...D)) : j], o.pt ?? .1, 3.3]; if (o.at) DL.k[0] = P.yaw + Math.PI; else P.yaw = y0; } DL.c = c; }
+  if (DL.c) { cam.fpv = cam.cut = false; [cam.yaw, cam.pitch, cam.zoom] = DL.c; } if (foot) P.speed = 0; if (!o.mm && !o.cam) { const w = innerWidth, h = innerHeight; camera.setViewOffset(w, h, 0, Math.min(h * .22, 84), w, h); }   // 창에 가리지 않게 그림을 위로 민다
 }
 VIEW.dlg = () => {
   const q = DL.L[DL.i]; if (q.ask) return ['', `<div class="dl"><span class="fc">🤖</span><div><b>나</b><div class="ak">${q.ask.map((a, j) => `<button data-s="${j}">${a[0]}</button>`).join('')}</div></div></div>`];
   const [i, n] = WHO[q[0]]; return ['', `<div class="dl"><span class="fc">${i}</span><div><b>${n}</b><p>${q[1]}</p></div></div><div class="df"><button data-s="skip">건너뛰기</button><button data-s="next" class="go">${DL.i < DL.L.length - 1 ? '다음 ▸' : '확인'}</button></div>`];
 };
-const dlgOn = on => { document.body.classList.toggle('dl', on); el_('bag').classList.toggle('dlg', on); el_('bag').classList.toggle('mem', on && !!DL?.o.mem); }, dlgBeep = () => { const q = DL.L[DL.i], w = q?.[0]; if (!w) return; const f = { me: 720, fisher: 260, mech: 210, doc: 520, tuner: 460, sys: 1250, mem: 620, voice: 390, letter: 330, ufo: 900 }[w] || 0; if (f) for (let i = 0; i < 3; i++) beep(f * (1 + (i * 7 % 3) * .09), .07, w === 'ufo' ? 'sine' : 'triangle', .045, i * .075); };
+const dlgOn = on => { document.body.classList.toggle('dl', on); el_('bag').classList.toggle('dlg', on); dlgMem(on); }, dlgMem = on => { const o = DL?.o, w = on && DL?.L[DL.i]?.[0]; if (o?.mem && (w === 'mem' || w === 'voice')) o.mm = 1; el_('bag').classList.toggle('mem', !!on && !!o?.mm); }, dlgBeep = () => { const q = DL.L[DL.i], w = q?.[0]; if (!w) return; const f = { me: 720, fisher: 260, mech: 210, doc: 520, tuner: 460, sys: 1250, prof: 300, capy: 560, black: 190, sign: 330, chief: 235, mem: 620, voice: 390, letter: 330, ufo: 900 }[w] || 0; if (f) for (let i = 0; i < 3; i++) beep(f * (1 + (i * 7 % 3) * .09), .07, w === 'ufo' ? 'sine' : 'triangle', .045, i * .075); };
 function dlgEnd() { const { f, k } = DL; dlgOn(false); camera.clearViewOffset(); if (k) [cam.yaw, cam.pitch, cam.zoom] = k; DL = null; if (BG.on === 'dlg') closeBag(); f?.(); }
 function dlgNext(a) {
-  const q = DL.L[DL.i]; if (q.ask) { const c = q.ask[+a]; if (!c) return; DL.L.splice(DL.i + 1, 0, ...c[1]); } else if (a === 'skip') return dlgEnd(); if (++DL.i >= DL.L.length) return dlgEnd(); drawBag(); dlgBeep(); el_('bag').querySelector('[data-s=next]')?.focus({ preventScroll: true });
+  const q = DL.L[DL.i]; if (q.ask) { const c = q.ask[+a]; if (!c) return; DL.L.splice(DL.i + 1, 0, ...c[1]); c[2]?.(); } else if (a === 'skip') return dlgEnd(); if (++DL.i >= DL.L.length) return dlgEnd(); dlgMem(true); drawBag(); dlgBeep(); el_('bag').querySelector('[data-s=next]')?.focus({ preventScroll: true });
 }
 el_('bag').addEventListener('click', e => { if (BG.on !== 'dlg') return; e.stopImmediatePropagation(); dlgNext(e.target.closest('[data-s]')?.dataset.s); }, true);
 addEventListener('keydown', e => { if (BG.on !== 'dlg') return; e.stopImmediatePropagation(); if (e.ctrlKey || e.metaKey || e.altKey) return; const f = document.activeElement?.closest?.('#bag [data-s]'), c = e.code; if ((c === 'Enter' || c === 'Space') && f) return; if (/^(Key|Digit|Space|Enter|Esc|Arrow)/.test(c)) e.preventDefault(); if (e.repeat) return; if (c === 'Escape') dlgNext('skip'); else if (/^Digit[12]$/.test(c)) dlgNext(c.at(-1) - 1); else if (c === 'KeyE' || c === 'Enter' || c === 'Space') dlgNext(); }, true);
@@ -4842,29 +4843,33 @@ function chapCard(a, b) { chapEl.innerHTML = `<small>${a}</small><b>${b}</b>`; c
 // ---------------------------------------------------------------- 진행
 function stEnter() {   // 지금 대목을 시작한다 (불러왔을 때와 실패한 뒤에도)
   const o = stJob(), b = stBeat(); if (o) ME.jobs.splice(ME.jobs.indexOf(o), 1); ST.t = ST.hit = ST.bt = ST.h = 0; if (!b) return; if (b.skip?.()) return stTell(b);
-  b.on?.(); const m = { ...job('side', '📖', STORY[ME.flag.stc | 0].n, '', 0, null, [b.s()]), sq: 'main', q: '메인 스토리', id: 1 + Math.max(0, ...ME.jobs.map(o => o.id)) }; ME.jobs.push(m); if (HS.g.k === b.who) HS.g.hi = 0; if (NAV?.job === undefined || !ME.jobs.some(q => q.id === NAV.job)) navTo(m); jsay(`📖 ${goText(m)}`, 4); saveMe();
+  b.on?.(); const m = { ...job('side', '📖', STORY[ME.flag.stc | 0].n, '', 0, null, [b.s()]), sq: 'main', q: '메인 스토리', id: 1 + Math.max(0, ...ME.jobs.map(o => o.id)) }; ME.jobs.push(m); if (HS.g.k === b.who) HS.g.hi = 0; if (NAV?.job === undefined || !ME.jobs.some(q => q.id === NAV.job)) navTo(m); jsay(ST.say || `📖 ${goText(m)}`, 4); ST.say = 0; saveMe();
 }
-const stTell = b => { const L = typeof b.end === 'function' ? b.end() : b.end; L ? stTalk(L, stNext, { at: b.at?.(), mem: b.mem }) : stNext(); };
+const stTell = b => { const L = typeof b.end === 'function' ? b.end() : b.end; L ? stTalk(L, stNext, { at: b.at?.(), mem: b.mem, pt: b.pt }) : stNext(); };
 function storyDone(m) {   // 대목 하나를 마쳤다
   const b = stBeat(); ME.jobs.splice(ME.jobs.indexOf(m), 1); JB.use.delete(m.id); dropNav(m); if (!b) return; if (b.mem) { ME.flag.mem = Math.max(memN(), b.mem); memShow(); [784, 988, 1175, 1568, 1976].forEach((f, i) => beep(f, .3, 'sine', .07, i * .09)); note('st:mem'); } stTell(b);
 }
-function storyFail() { ST.re = clock + 4; }
-function stMeet(n) { const b = stBeat(); n.stop = 9; stTalk(b.talk, () => { const m = stJob(); if (m) storyDone(m); }, { at: n }); }
+function storyFail() { ST.re = clock + 4; if (ST.bk) { ST.lost = P.veh?.kind === 'tuned' && ST.bk.st === 1; } }
+const chapNo = c => { let a = ''; if (STORY[c].act) a = `제${STORY[c].act}막 · `; return `${a}제${c + 1}장`; };
+function stMeet(n) { const b = stBeat(); n.stop = 9; stTalk(typeof b.talk === 'function' ? b.talk() : b.talk, () => { const m = stJob(); if (m) storyDone(m); }, { at: n }); }
 function stNext() {
   const c = ME.flag.stc | 0, q = STORY[c]; ME.flag.stc = c; ME.flag.sts = (ME.flag.sts | 0) + 1; if (ME.flag.sts < q.b.length) return stEnter(); ME.flag.stc = c + 1; ME.flag.sts = 0; note('st:ch'); earn(q.won, 'story'); saveMe();
-  if (STORY[c + 1]) { chapCard(`제${c + 2}장`, STORY[c + 1].n); stEnter(); } else { chapCard('제1막 끝', '다음 이야기 · 로봇자리'); ST.on = false; jsay('📖 1막을 마쳤어요! 다음 이야기를 준비하고 있어요', 5); }
+  if (STORY[c + 1]) { chapCard(chapNo(c + 1), STORY[c + 1].n); stEnter(); } else { chapCard('제2막 끝', '다음 이야기 · 빛기둥 속으로'); ST.on = false; jsay('📖 2막을 마쳤어요! 다음 이야기를 준비하고 있어요', 5); }
 }
 onNote.push(k => { if (k.startsWith('done:') && ST.on && stBeat()?.skip) { ST.hit = 1; ST.t = 0; } });
 function storyStep(dt) {
   if (TTL.on || TTL.sw > 0) return; if (DL) { if (BG.on === 'dlg') return; if (DL.op) return dlgEnd(); if (BG.on) return; dlgCam(); if (DL.w-- > 0) return; DL.op = 1; redraw = true; openBag('dlg'); if (BG.on === 'dlg') { dlgOn(true); dlgBeep(); el_('bag').querySelector('[data-s=next]')?.focus({ preventScroll: true }); } return; }
-  const b = stBeat(); if (!ST.on) { if (b && ME.flag.hut && msgT <= 0 && !BG.on) { ST.on = true; if (!(ME.flag.stc | 0) && !(ME.flag.sts | 0)) chapCard('제1장', STORY[0].n); stEnter(); } return; }
-  if (ST.re) { if (clock > ST.re) { ST.re = 0; stEnter(); } return; } const m = stJob(); if (!m || !b) return; if (b.mem) return memStep(m, b, dt); if (b.chk?.(dt)) storyDone(m);
+  if (ST.bk) blkStep(dt); if ((ST.ti = (ST.ti || 0) - dt) < 0) { ST.ti = 2; tidyCars(); }
+  const b = stBeat(); if (!ST.on) { if (b && ME.flag.hut && msgT <= 0 && !BG.on) { ST.on = true; if (!(ME.flag.sts | 0)) chapCard(chapNo(ME.flag.stc | 0), STORY[ME.flag.stc | 0].n); stEnter(); } return; }
+  if (ST.re) { if (clock > ST.re) { ST.re = 0; stEnter(); } return; } const m = stJob(); if (!m || !b) return; if (b.mem && !b.chk) return memStep(m, b, dt);
+  const s = stepOf(m); if (s.veh && s.a === 'st') { const v = vehOf(s.veh); if (broke(v)) return fail(m, `${jo(v.S.n, '이', '가')} 망가졌어요`); if (v === P.veh) useCar(m, v); } if (b.chk?.(dt, m)) storyDone(m);
 }
+function stPing(d, dt) { if (d < 240 && (ST.bt -= dt) < 0) { ST.bt = clamp(d / 42, .2, 3.4); beep(1320, .05, 'sine', .045); if (d < 60) beep(1760, .04, 'sine', .03, .07); } }
 function memStep(m, b, dt) {   // 기억 조각: 가까울수록 신호음이 빨라지고, 몸이 닿으면 얻는다
-  const s = stepOf(m), d = Math.hypot(s.x - P.pos.x, s.oy - P.pos.y - .6, s.z - P.pos.z), g = propOf('mem'); if (g.visible) g.rotation.y += dt * 1.8; if (d < 45 && !ST.h && msgT <= 0) { ST.h = 1; jsay(b.hint, 5); } if (d < 240 && (ST.bt -= dt) < 0) { ST.bt = clamp(d / 42, .2, 3.4); beep(1320, .05, 'sine', .045); if (d < 60) beep(1760, .04, 'sine', .03, .07); } if (d < 1.7) storyDone(m);
+  const s = stepOf(m), d = Math.hypot(s.x - P.pos.x, s.oy - P.pos.y - .6, s.z - P.pos.z), g = propOf('mem'); if (g.visible) g.rotation.y += dt * 1.8; if (b.hint && d < 45 && !ST.h && msgT <= 0) { ST.h = 1; jsay(b.hint, 5); } stPing(d, dt); if (d < 1.7) storyDone(m);
 }
 function storyTab() {
-  const c = ME.flag.stc | 0, m = stJob(), n = memN(), q = STORY[c]; return (q ? `<div class="it"><span class="ic">📖</span><div>제${c + 1}장 ${q.n}<small>${m ? '지금 할 일: ' + goText(m) : '이야기가 이어지는 중이에요'}</small></div>${m ? NAV?.job === m.id ? '<span class="nw">안내 중</span>' : btn('go:' + m.id, '안내', 'go') : ''}</div>` : '<p class="none sm">📖 1막을 마쳤어요 · 다음 이야기를 준비하고 있어요</p>')
+  const c = ME.flag.stc | 0, m = stJob(), n = memN(), q = STORY[c]; return (q ? `<div class="it"><span class="ic">📖</span><div>제${c + 1}장 ${q.n}<small>${m ? '지금 할 일: ' + goText(m) : '이야기가 이어지는 중이에요'}</small></div>${m ? NAV?.job === m.id ? '<span class="nw">안내 중</span>' : btn('go:' + m.id, '안내', 'go') : ''}</div>` : '<p class="none sm">📖 2막을 마쳤어요 · 다음 이야기를 준비하고 있어요</p>')
     + rowH('✨', `기억 조각 ${'★'.repeat(n)}${'☆'.repeat(5 - n)}`, n ? '가슴의 별 모양 빈칸을 하나씩 채우고 있어요' : '가슴에 별 모양 빈칸이 다섯 개 있어요', '') + `<div class="hd2">지난 이야기</div>` + (STORY.slice(0, c).map((q, i) => rowH('📕', `제${i + 1}장 ${q.n}`, q.re, '')).join('') || '<p class="none sm">아직 없어요</p>');
 }
 // ---------------------------------------------------------------- 물건과 가슴의 별
@@ -4876,6 +4881,134 @@ function memShow() { const n = memN(), m0 = matSet, on = '#ffd45e', off = '#8a90
 memShow(); const stGoal = () => { const m = stJob(); return m && goalOf(m); }; marks.push({ i: '📖', get on() { return !!stGoal(); }, get x() { return stGoal()?.x; }, get z() { return stGoal()?.z; } });
 { const base = updLife; updLife = dt => { base(dt); storyStep(dt); }; }
 Object.assign(window.demo, { ST, STORY, stBeat, stJob, stEnter, stNext, stWho, storyTab, stCar, stTalk, dlgNext, memShow, chapCard }); Object.defineProperties(window.demo, { DL: { get: () => DL }, UFO: { get: () => UF } });
+
+// ==== 8h_story2.js ====
+// ================================================================ 메인 스토리 2막 「별을 쫓아서」 (4~7장).  대목의 모양과 진행은 8g_story.js
+// 대목에 더 쓰는 것: lab 연구소 담 안에서 하는 일 (밖에 있으면 들어가는 길을 안내한다)
+Object.assign(WHO, { prof: ['🔭', '천문대 박사'], capy: ['♨️', '카피바라'], black: ['🕶️', '검은 차 운전사'], sign: ['🪧', '담에 걸린 팻말'], chief: ['🥼', '연구소 소장'] });
+var STP = { chief: { by: { n: '연구소 소장', look: 18, x: LAB.x + 5.5, z: LAB.z - 4, hi: '', bye: '나는 뻥튀기가 아니라네. 진짜로 봤다니까!' } } };   // 이야기에만 나오는 사람
+const DIGP = { x: CRATER.x, z: CRATER.z - 5.2 }, BLKP = { x: LAB.x + 14, z: LAB.z + 7 }, MEMA = [LAB.x + 5, LAB.z + 3], MEMB = [LAB.x - 5, LAB.z + 9], TUNP = { x: TUNE.x - 7.5, z: TUNE.z };
+const itemAt = id => { for (const L of [worldItems, ...spaces.map(s => s.items || [])]) for (const t of L) if (t.id === id) return t.pos; return null; }, seeItem = (id, go_, o) => { const p = itemAt(id); return see(p.x, p.z, go_, { y: p.y - .4, ...o }); };
+// ---------------------------------------------------------------- 이야기에서 쓰는 차
+const inVeh = (v, f) => { if (v === P.veh && broke(v)) { exitVeh(); if (P.veh) go(P.pos.x, P.pos.z, P.yaw); } if (v === P.veh) { repair(v); v.hp = 1; } else { if (v.held) { const m = vehs.find(m => m.arm?.o === v); if (m) mechFree(m); v.held = false; } f?.(); homeVeh(v); } };
+function stDig() { if (ST.dig) return ST.dig; const v = addWork('digger', CRATER.x, CRATER.z - 17.5, 0); v.story = 1; return ST.dig = v; }   // 박사가 빌려 놓은 굴삭기
+function stBlk() {   // 연구소 마당에 세워 둔 검은 차
+  if (ST.blk) return ST.blk; const m0 = matSet, l = limbo(96); matSet = 'w'; const v = addVeh('car', mkCar('sport', '#2f3342', 0), l.x, l.y, l.z, 0, { S: { ...CARS.sport, n: '소장의 검은 차' }, kind: 'sport', c: '#2f3342' }); matSet = m0; v.story = 1; v.item.label = () => '검은 차 살펴보기'; v.item.act = () => { beep(1320, .05, 'sine', .05); beep(1760, .05, 'sine', .04, .1); jsay('🔒 문이 잠겨 있어요 · 트렁크에서 삑삑 소리가 나요', 3); }; return ST.blk = v;
+}
+const blkHome = () => { const v = stBlk(); inVeh(v, () => { v.home = { ...BLKP, y: LAB.y + .1, yaw: HPI }; }); }, blkPut = () => { if (!ST.bk && hyp(stBlk().pos, BLKP) > 20) blkHome(); };
+function stVeh(k) { return k === 'story' ? stCar() : k === 'sdig' ? P.veh?.type === 'digger' ? P.veh : stDig() : k === 'tuned' ? vehs.find(v => v.kind === 'tuned') : null; }
+function tidyCars() {   // 볼일이 끝난 차는 안 보이는 사이에 치운다
+  for (const [v, c0, c1] of [[ST.dig, 3, 3], [ST.blk, 5, 6]]) { const c = ME.flag.stc | 0; if (v && v.home.x < 3000 && (c < c0 || c > c1) && v !== P.veh && !v.held && hyp(v.pos, P.pos) > 70 && !inView(v.pos)) { v.home = limbo(96 + c0); homeVeh(v); } }
+}
+// ---------------------------------------------------------------- 별자리 보기, 땅 파기
+const RBT = V3(0, Math.sin(.75), Math.cos(.75));
+function starChk(dt) {   // 망원경으로 로봇자리를 화면 가운데에 둔다.  오래 못 찾으면 저절로 그쪽을 본다
+  if (!P.sit?.star) { ST.t = ST.u = 0; return false; } if (todGo !== null || night < .5) return false; ST.t += dt; if (ST.t > 3.6 && !ST.h) { ST.h = 1; jsay('🔭 로봇 모양 별자리를 찾아 가운데에 두세요', 5); }
+  if (ST.t > 13) { const k = 1 - Math.exp(-dt * 1.6); cam.yaw += wrapA(Math.PI - cam.yaw) * k; cam.pitch = lerp(cam.pitch, -.75, k); } if (camera.getWorldDirection(_f).dot(RBT) > .955) ST.u += dt; else ST.u = 0; return ST.u > 1.3;
+}
+function digChk() {   // 삽이 표시된 곳을 두 번 떠내면 나온다
+  const v = P.veh; if (v?.type !== 'digger') return false; const w = v.wt || 0, a = ST.w || 0; ST.w = w; if (a < 2.9 && w >= 2.9) { const q = { x: v.pos.x + Math.sin(v.yaw) * 4.7, z: v.pos.z + Math.cos(v.yaw) * 4.7 }; ST.ok = hyp(q, DIGP) < 4; if (!ST.ok) jsay('여기가 아니에요 · 표시된 곳을 바로 앞에 두고 파 보세요', 3); }
+  if (a < 5.3 && w >= 5.3 && ST.ok) { ST.ok = 0; if (++ST.dn > 1) return true; jsay('🥫 낡은 깡통이 나왔어요 · 조금 더 깊이!', 3.4); beep(420, .1, 'square', .05); beep(300, .14, 'square', .05, .1); } return false;
+}
+// ---------------------------------------------------------------- 검은 차: 도둑이 타던 수상한 스포츠카(EV.crook)를 이야기 길 위로 몬다
+// 길 = 숲길 옆 풀밭 → 도로 → 연구소 진입로 → 정문 → 마당.  ST.bk = { st: 0 기다린다, 1 달아난다, 2 담 안에 들어갔다 }
+let blkL = null; function blkLine() {
+  if (blkL) return blkL; const Q = { x: -760, z: -341 }, W = LAB.way.pts, W0 = W[0]; let l = null; for (const e of LP) if (e[0] !== l && hyp(e[2], Q) < 14) { const d = nearS(e[0], W0) - nearS(e[0], Q); if (d > 100 && d < 1000) l = e[0]; }
+  const s0 = nearS(l, Q), s1 = nearS(l, W0) - 10, at_ = s => { const q = samp(l, s, {}); return { p: { x: q.x, y: q.y, z: q.z }, d: [Math.sin(q.yaw), Math.cos(q.yaw)] }; }, a = at_(s0 + 24), b = at_(s1), p0 = { x: Q.x - 9, z: Q.z }, w = i => ({ x: W[i].x, y: TY(W[i].x, W[i].z) + .12, z: W[i].z }), g = z => ({ x: LAB.x, y: LAB.y + .1, z: LAB.z + z }), V = [], pts = [], add = (L, v) => { for (const [i, q] of L.entries()) { pts.push(q); V.push(typeof v === 'number' ? v : v(i)); } };
+  p0.y = TY(p0.x, p0.z) + .05; add(link(p0, ...a.d, a.p, ...a.d), 11); const n0 = l.c.findIndex(c => c > s0 + 25), n1 = l.c.findIndex(c => c > s1 - 1); add(l.p.slice(n0, n1).map(p => ({ x: p.x, y: p.y, z: p.z })), i => Math.max(12, l.v?.[n0 + i] ?? 12)); add(link(b.p, ...b.d, w(5), ...dirAt(W, 5)), 6); add(W.slice(6).map((_, i) => w(i + 6)), 7); add(link(g(24), 0, -1, g(17), 0, -1, 1), 7); add(link(g(16), 0, -1, { x: BLKP.x, y: LAB.y + .1, z: BLKP.z }, 1, 0, 1), 5);
+  const e = pts.at(-1), stub = mkLine([e, { x: e.x + 200, y: e.y, z: e.z }], { next: [] }); stub.next.push(stub); return blkL = mkLine(pts, { v: V, next: [stub] });
+}
+function blkGo(st = 0) { ST.bk = { st, t: 0, far: 0 }; }
+function blkOff() { const c = EV.crook; if (ST.bk && c.on && c.r[0] === blkL) offCar(c); c.vmax = 18.5; ST.bk = null; GT.st = 0; }
+function blkStep(dt) {
+  const B = ST.bk, c = EV.crook, l = blkLine(), v = P.veh; if (v?.kind === 'tuned' && B.st < 2 && v.hp < .6) v.hp = .6;   // 쫓는 동안에는 부딪혀도 버틴다
+  EVT.at.chase = Math.max(EVT.at.chase, clock + 40);
+  if (!c.on || !c.r.includes(l)) { if (B.st) return B.gone = 1; if (hyp(l.p[0], P.pos) > 210) return; if (EVT.chase) chaseEnd(); if (c.loose) endLoose(c.loose); evPut(c, [l], .1, 0); c.siren = false; c.halt = true; c.goal = { l, s: l.L - .4 }; c.stopT = 0; return; }
+  c.wreck = c.bail = 0; if (c.tp?.r) { if ((B.up = (B.up || 0) + dt) > 1.4) { const s = c.s; B.up = 0; evPut(c, [l], s, 0); c.siren = false; c.goal = { l, s: l.L - .4 }; c.halt = !B.st; } } const d = hyp(c, P.pos); c.halt = !B.st; c.vmax = d < 26 ? 20.5 : d < 55 ? 18 : d < 100 ? 14.5 : 10;
+  const z = c.z - LAB.z - LAB.hd, x = Math.abs(c.x - LAB.x); GT.st = +(B.st === 1 && x < 8 && z < 26 && z > -5); if (B.st === 1 && x < 20 && z < -5) { B.st = 2; B.t = 0; } if (B.st === 2 && ((B.t += dt) > 9 || c.left < 1.6 && c.v < .3)) { blkOff(); blkHome(); }
+}
+function chaseChk(m, dt) {
+  const B = ST.bk, c = EV.crook, s = stepOf(m), v = P.veh; if (!B) return false; if (B.gone) { fail(m, '검은 차를 놓쳤어요'); return false; } if (B.st === 2) return B.t > 1.6; if (c.on) { s.x = c.x; s.z = c.z; s.y = c.y; } const d = hyp(c, P.pos);
+  if (!B.st) { if (v?.kind === 'tuned' && !ST.h) { ST.h = 1; jsay('📝 운전대의 쪽지: “열쇠는 꽂아 뒀음. 제발 누가 좀 태워 줘.”', 4); } if (c.on && v?.kind === 'tuned' && d < 42) { B.st = 1; m.left = 85; s.go = '검은 차 놓치지 않기'; JB.nT = 0; noise(.8, 700, .2, 'bandpass'); beep(170, .7, 'sawtooth', .05, 0, 420); jsay('💨 검은 차가 달아나요!', 2.6); } return false; }
+  B.far = d > 180 ? B.far + dt : 0; if (B.far > 2.5) fail(m, '검은 차를 놓쳤어요'); return false;
+}
+// ---------------------------------------------------------------- 연구소: 담 밖에 있으면 고른 방법(ME.flag.way 1 불도저, 2 열기구)으로 안내한다
+const inYard = () => labIn(P.pos.x, P.pos.z) && P.pos.y < LAB.y + 7;
+function labGoal() {
+  if (inYard()) return null; const v = P.veh, S = v?.S, gate = { x: LAB.x, y: LAB.y, z: LAB.z + LAB.hd + 1, n: '연구소 정문' }; if (S?.air && !S.heli) return { x: LAB.x, y: LAB.y, z: LAB.z + 4, n: '연구소 마당' }; if (S?.work || S?.mech || GT.br) return gate;
+  const q = ME.flag.way === 2 ? vehOf('air') : vehs.filter(o => o.type === 'dozer' && !broke(o) && !o.away).sort((a, b) => hyp(a.pos, LAB) - hyp(b.pos, LAB))[0]; return q ? { x: q.pos.x, y: q.pos.y, z: q.pos.z, n: q.S.n, v: 1 } : gate;
+}
+function throwChk(m, dt) {   // 메카가 던진 검은 차가 땅에 떨어지면 트렁크가 열린다
+  const v = stBlk(), s = stepOf(m), g = P.veh?.arm?.o === v ? '검은 차를 멀리 던지기' : '메카로 검은 차 집기'; if (s.go !== g) { s.go = g; JB.nT = 0; } if (!v.held && !ST.u && (v.sink || v.flat > .4 || hyp(v.pos, LAB) > 70)) blkHome(); if (!v.held && !v.thr) { s.x = v.pos.x; s.z = v.pos.z; s.y = v.pos.y; }
+  if (v.thr) ST.u = 1; if (ST.u && !v.held && (v.thr?.n || !v.thr)) { if (!ST.t) { beep(150, .2, 'square', .06, 0, 90); for (let i = 0; i < 5; i++) beep(1400 + i * 180, .06, 'sine', .05, .1 + i * .07); } ST.t += dt; } return ST.t > 1.3;
+}
+// ---------------------------------------------------------------- 이야기
+STORY.push(
+  { n: '로봇자리', act: 2, won: 40000, re: '천문대 박사는 내 가슴의 빈칸이 로봇자리와 똑같다고 했다. 운석 구덩이에서 파낸 두 번째 조각을 온천에서 씻자, 누군가 나를 “막내야” 하고 불렀다.', b: [
+    { who: 'star', s: talkTo('star'), hi: '자, 자네! 그 가슴! 꼼짝 말고 거기 있게!', talk: () => [
+      ['prof', '별 모양 빈칸이 다섯 개… 자네, 혹시 하늘에서 왔나?'],
+      ...(ME.sq.star?.d ? [['prof', '지난번에는 별 조각을 가져오더니, 이번에는 통째로 왔구먼!']] : []),
+      ['me', '저도 몰라요. UFO가 차를 가져갔고, 저는 빚이 오억 원이에요.'],
+      { ask: [['UFO를 보신 적 있어요?', [['prof', '사십 년을 기다렸는데 한 번도 못 봤네. 꼭 내가 화장실에 간 사이에 지나간다더군.']]], ['오억 원만 빌려주세요!', [['prof', '이 망원경이 왜 이렇게 낡았는지 아나? 돈이 없어서라네.']]]] },
+      ['prof', '일단 큰 망원경으로 로봇자리를 보게. 보면 깜짝 놀랄 걸세!']] },
+    { s: () => seeItem('천문대 망원경', '큰 망원경으로 로봇자리 찾기', { n: '큰 망원경' }), chk: starChk, end: [
+      ['prof', '보이나? 가슴에 나란히 뜬 작은 별 다섯 개! 자네랑 판박이일세.'],
+      ['me', '정말이네… 그럼 저는 별자리예요?'],
+      ['prof', '별자리는 알바를 안 하지. 자네는 저쪽 어딘가에서 온 게 분명해.'],
+      ['prof', '자네가 나타난 그날 밤, 저 아래 구덩이에도 뭔가 떨어졌네. 땅속 깊이 박혀서 맨손으로는 어림없지.'],
+      ['sys', '삑. 삑. 「운석 구덩이 방향. 큰 삽을 준비하십시오.」'],
+      ['prof', '그래서 굴삭기를 빌려 놨네. 빌린 사람 이름은… 자네로 적었어.']] },
+    { on: () => { ST.dn = ST.w = ST.ok = 0; const v = stDig(); inVeh(v, () => { v.home = { x: CRATER.x, z: CRATER.z - 17.5, y: TY(CRATER.x, CRATER.z - 17.5), yaw: 0 }; }); v.wt = 0; digAt(v, 0); }, s: () => see(DIGP.x, DIGP.z, '굴삭기로 표시된 곳 파기', { veh: 'sdig', o: 'mound', n: '운석 구덩이' }), chk: digChk, end: [
+      ['sys', '삑삑삑삑!'], ['me', '나왔다! 별 모양… 인데 진흙 범벅이네.'],
+      ['sys', '「세척이 필요합니다. 가까운 온천을 추천합니다. 본인도 같이 씻으십시오.」'], ['me', '…지금 나한테 냄새난다고 한 거야?']] },
+    { mem: 2, s: () => seeItem('온천', '솔숲 온천에 들어가 조각 씻기', { n: '솔숲 온천' }), chk: dt => { if (!P.sit?.spa) { ST.t = 0; return false; } return (ST.t += dt) > 2.6; }, end: [
+      ['me', '아~ 따뜻하다. 조각도 뽀득뽀득…'], ['capy', '…뀨.'],
+      ['mem', '둥근 창밖으로 별이 흐른다. 식탁 위에는 접시가 둥둥 떠다닌다.'],
+      ['voice', '“밥 먹을 때는 중력 좀 켜라니까! 국이 또 천장에 붙었잖니.”'],
+      ['mem', '까르르 웃는 작은 목소리. 그건… 내 목소리다.'],
+      ['voice', '“막내야, 어디 가면 꼭 말하고 가야 한다. 길을 잃으면 데리러 갈게.”'],
+      ['me', '막내…? 나한테 가족이 있었어?']] },
+  ] },
+  { n: '검은 차', won: 40000, re: '세 번째 조각을 검은 차가 먼저 주워 달아났다. 숲속 창고의 튜닝카로 뒤쫓았지만, 검은 차는 높은 담 안으로 사라졌다.', b: [
+    { on: () => blkGo(), s: () => { const p = blkLine().p[0]; return see(p.x, p.z, '서쪽 숲길에서 세 번째 조각 신호 찾기', { n: '조각 신호' }); }, chk: dt => { const p = blkLine().p[0], d = hyp(p, P.pos); stPing(d, dt); return d < 17 && EV.crook.on && P.speed < 6; }, at: () => blkLine().p[0], pt: -.07, end: [
+      ['me', '신호가 여기서… 어? 저 검은 차 안에서 나는데?'],
+      ['black', '“소장님, 목표물을 주웠습니다. 별 모양입니다. 예쁩니다.”'], ['me', '저기요! 그거 제 거예요!'],
+      ['black', '“…들켰습니다. 이럴 때는 도망가라고 배웠습니다.”'], ['me', '그걸 왜 다 말하고 있는데요?'],
+      ['sys', '「뒤쪽 숲속 낡은 창고에서 빠른 차가 감지됩니다.」']] },
+    { on: () => { const v = stVeh('tuned'); const L = ST.lost && (P.veh || !P.kart && !P.sit); blkOff(); ST.lost = 0; if (L) { go(TUNP.x, TUNP.z, HPI); ST.say = '📖 검은 차가 다시 숲길에 나타났어요 · 창고 앞에서 다시 출발!'; } if (v !== P.veh || broke(v)) inVeh(v); if (L) enterVeh(v); blkGo(); }, s: () => { const p = blkLine().p[0]; return see(p.x, p.z, '검은 차에 다가가기', { veh: 'tuned', mv: 1, n: '검은 차' }); }, chk: (dt, m) => chaseChk(m, dt), end: [
+      ['me', '담 안으로 들어가 버렸어! 저렇게 높은 담은 처음 봐.'], ['sys', '「세 번째 조각, 담 안쪽. 네 번째 조각도 담 안쪽.」'], ['me', '누가 내 기억을 모으고 있는 거야?']] },
+  ] },
+  { n: '담 너머', won: 50000, re: '검은 차를 쫓아 비밀 연구소의 담을 넘었다. 연구소 소장이 내 가슴의 별 모양 빈칸을 알아보았다.', b: [
+    { on: blkPut, s: () => see(LAB.x, LAB.z + LAB.hd + 9, '높은 담 앞 정문 살펴보기', { n: '정문' }), chk: () => inYard() || Math.hypot(P.pos.x - LAB.x, P.pos.z - LAB.z - LAB.hd - 8) < 11 && P.speed < 4, at: () => ({ x: LAB.x, z: LAB.z + LAB.hd }), end: () => inYard() ? null : [
+      ['sign', '“접근 금지. 아무것도 없습니다. 진짜로.”'], ['me', '이렇게까지 말하면 뭔가 있다는 뜻이잖아.'],
+      ['sys', '「문 두께 30센티미터. 두드려도 소용없습니다. 들어가는 방법은 두 가지입니다.」'],
+      { ask: [['🚜 불도저로 문을 부순다', [['sys', '「마침 길목에 불도저가 서 있습니다. 누가 세워 두었는지는 묻지 마십시오.」']], () => { ME.flag.way = 1; }], ['🎈 열기구로 담을 넘는다', [['sys', '「구름 놀이공원에 열기구가 있습니다. 조금 멀지만 경치가 좋습니다.」'], ['me', '하늘에는 문이 없으니까!']], () => { ME.flag.way = 2; }]] }] },
+    { lab: 1, on: blkPut, s: () => see(LAB.x, LAB.z + 6, '높은 담 안으로 들어가기', { lab: 1, n: '연구소 마당' }), chk: dt => { if (P.veh) ST.by = P.veh.S.air ? 2 : 1; return inYard() && P.pos.y < LAB.y + 2.5 && P.speed < 5 && !(P.veh?.S.air) && (ST.t += dt) > .7; }, end: () => [
+      ...(GT.br ? [['chief', '누구냐! 문은 여는 거지, 부수는 게 아니야!'], ['me', '초인종이 없어서요.'], ['chief', '…그건 내 잘못이군.']] : ST.by === 2 ? [['me', '사뿐히 내렸어. 완벽한 잠입이야.'], ['chief', '다 보였네. 그렇게 크고 알록달록한 걸로 어떻게 몰래 들어오나?'], ['me', '……']] : [['chief', '누구냐! 대체 어디로 들어온 거지?'], ['me', '그러게요. 저도 신기해요.']]),
+      ['chief', '잠깐, 그 가슴의 별 모양 빈칸… 이리 와 보게!']] },
+  ] },
+  { n: '소장의 비밀', won: 60000, re: '소장은 어릴 때 본 UFO를 증명하려고 메카를 만들었다. 되찾은 조각 두 개가 마지막 밤을 보여 주었다. 나는 그 UFO에서 떨어졌고, 저 위에는 내 가족이 있다.', b: [
+    { on: blkPut, who: 'chief', lab: 1, s: () => see(STP.chief.by.x, STP.chief.by.z, '연구소 소장과 이야기하기', { lab: 1, n: '연구소 소장' }), hi: '이쪽일세! 겁먹지 말고!', talk: [
+      ['chief', '나는 이 연구소의 소장이네. 자네가 찾는 조각은 내가 두 개 가지고 있지.'], ['me', '돌려주세요! 그건 제 기억이에요.'],
+      ['chief', '여덟 살 때 나는 하늘에서 UFO를 봤네. 온 동네에 말했지만 아무도 안 믿었어. 그날부터 내 별명은 ‘뻥튀기’였지.'],
+      { ask: [['저는 믿어요', [['chief', '……'], ['chief', '흠, 눈에 먼지가 들어갔군. 이 연구소는 청소가 문제야.']]], ['뻥튀기 소장님…?', [['chief', '그렇게 부르지 말게. 사십 년째 아프네.']]]] },
+      ['chief', '그래서 저 메카를 만들었네. UFO를 붙잡아서 모두에게 보여 줄 거야. 그런데 문제가 하나 생겼어.'], ['chief', '…메카 면허 시험에 서른두 번 떨어졌네.'],
+      ['chief', '자네가 시험 운전을 해 주면 조각을 돌려주지. 조각은 저 검은 차 트렁크에 있네.'], ['me', '트렁크 열쇠는요?'], ['chief', '트렁크 안에 있지.'], ['me', '…메카로 열어 볼게요.']] },
+    { lab: 1, on: () => { ST.u = 0; const v = vehOf('mech'); if (v !== P.veh && (broke(v) || v.away || hyp(v.pos, LAB) > 45) || broke(v)) inVeh(v); if (!ST.bk) blkHome(); }, s: () => see(BLKP.x, BLKP.z, '메카로 검은 차 집기', { lab: 1, veh: 'mech', n: '검은 차' }), chk: (dt, m) => throwChk(m, dt), end: [
+      ['chief', '내 차아아아!'], ['me', '트렁크가 열렸어요!'], ['chief', '…실험 12일차에도 이랬는데. 놀라운 성능이군.'], ['sys', '삑삑! 「조각 두 개가 마당에 떨어졌습니다.」']] },
+    { mem: 3, lab: 1, s: () => see(...MEMA, '마당에서 세 번째 기억 조각 줍기', { lab: 1, y: LAB.y + .5, oy: LAB.y + .95, o: 'mem', n: '기억 조각' }), end: [
+      ['mem', '창 아래로 작은 섬이 보인다. 반짝이는 것들이 줄지어 달린다.'], ['voice', '“저 섬에는 네모난 것들이 사나 봐. 바퀴가 네 개나 있네!”'],
+      ['mem', '나는 더 잘 보고 싶어서 문에 몸을 기댄다.'], ['voice', '“막내야, 그 문 고장 났다니까. 어서 떨어…”'], ['me', '…떨어?']] },
+    { mem: 4, lab: 1, s: () => see(...MEMB, '마당에서 네 번째 기억 조각 줍기', { lab: 1, y: LAB.y + .5, oy: LAB.y + .95, o: 'mem', n: '기억 조각' }), end: [
+      ['mem', '덜컹. 문이 열리고, 별이 빙글빙글 돈다.'], ['voice', '“막내야—!”'], ['mem', '점점 작아지는 둥근 불빛. 노란 등과 분홍 등이 번갈아 깜빡인다.'],
+      ['me', '생각났어. 나는 저 UFO에서 떨어졌어.'], ['me', '저건 도둑이 아니야. 우리 집이야!']] },
+    { who: 'chief', lab: 1, s: () => see(STP.chief.by.x, STP.chief.by.z, '소장에게 사실을 말하기', { lab: 1, n: '연구소 소장' }), hi: '자네, 표정이 왜 그런가?', talk: [
+      ['me', '소장님, UFO를 잡으면 안 돼요. 저기에 우리 가족이 타고 있어요!'], ['chief', '가족? 그럼 자네가… 외계인?'], ['chief', '사십 년 만에 나를 믿어 준 사람이 하필 외계인이라니.'],
+      ['me', '그럼 안 잡으실 거죠?'], ['chief', '……'], ['chief', '미안하네. 딱 한 번만, 증거만 남기면 돼. 메카는 자동 운전으로 바꾸면 되고.'], ['me', '자동 운전이요? 그게 더 무서운데요!'],
+      ['sys', '삑… 삑… 「다섯 번째 조각 신호. 방향은… 위쪽입니다.」'], ['me', '위? 하늘이잖아. 소장님보다 먼저 UFO를 만나야 해!']] },
+  ] },
+);
+Object.assign(window.demo, { stVeh, stDig, stBlk, blkLine, blkGo, blkOff, blkHome, labGoal, inYard, DIGP, BLKP, STP, itemAt });
 
 // ==== 9_sound.js ====
 // ================================================================ 소리: 파일 없이 WebAudio로 만든다

@@ -1,6 +1,6 @@
 // ================================================================ 메인 스토리 「별에서 온 배달부」
 // 진행은 ME.flag에 숫자로 저장한다: stc 장(0부터), sts 그 장의 몇 번째 대목, mem 찾은 기억 조각 수.  대목마다 단계 하나짜리 임무(sq 'main')를 만들어 길 안내와 표시를 그대로 쓴다
-// 대목 b = { s 단계를 만드는 함수, who 말을 걸 사람(SQ의 이름), hi 그 사람이 부르는 말, talk 나눌 이야기, end 단계를 마친 뒤의 이야기, at 이야기하며 볼 곳, on 시작할 때, chk(dt) 참이면 끝, skip 참이면 건너뛴다 }
+// 대목 b = { s 단계를 만드는 함수, who 말을 걸 사람(SQ의 이름), hi 그 사람이 부르는 말, talk 나눌 이야기, end 단계를 마친 뒤의 이야기, at 이야기하며 볼 곳, on 시작할 때, chk(dt, 임무) 참이면 끝, skip 참이면 건너뛴다 }.  장의 act는 그 장부터 시작하는 막
 var ST = { on: false, re: 0, t: 0, u: 0, hit: 0, bt: 0, car: null, mg: null, n: 0 }, DL = null;
 const WHO = { me: ['🤖', '나'], fisher: ['🎣', '늙은 어부'], doc: ['🩺', '포근의원 의사'], tuner: ['🔩', '개조실 주인'], mech: ['🔧', '서킷 정비사'], letter: ['✉️', '오두막에 놓인 편지'], sys: ['📟', '가슴에서 나는 소리'], mem: ['✨', '되살아난 기억'], voice: ['💫', '누군가의 목소리'], ufo: ['🛸', '하늘의 목소리'], car: ['🏎️', '파란 번개'] };
 const memN = () => clamp(ME.flag.mem | 0, 0, 5), stBeat = () => STORY[ME.flag.stc | 0]?.b[ME.flag.sts | 0], stJob = () => ME.jobs.find(m => m.sq === 'main'), roomAt = (k, x, z) => { const q = shops.find(q => q.k === k), w = toW(q, x, z); return { x: w[0], z: w[1], y: q.y + 1.1 }; };
@@ -91,17 +91,17 @@ function ufoScene() {
 function stTalk(L, f, o = {}) { DL = { L: [...L], i: 0, f, o, w: 5, k: null }; }
 function dlgCam() {
   const o = DL.o, foot = !P.veh && !P.kart && !P.sit; if (!DL.k) { DL.k = [cam.yaw, cam.pitch, cam.zoom]; let c = o.cam; const y0 = P.yaw;
-    if (!c && foot && !o.mem) { const room = a => { let d = .9; while (d < 3.4 && clearAt(P.pos.x + Math.sin(a) * d, P.pos.z + Math.cos(a) * d, P.pos.y, .2, 1.4, 1)) d += .4; return Math.min(d, rayHit(V3(P.pos.x, P.pos.y + 1.3, P.pos.z), V3(Math.sin(a), .1, Math.cos(a)), 3.4, .2)); }; if (o.at) P.yaw = Math.atan2(o.at.x - P.pos.x, o.at.z - P.pos.z); const L = (o.at ? [.62, -.62, 1.15, -1.15, 1.6, -1.6].map(a => Math.PI + a) : [.5, -.5, 1, -1]).map(a => P.yaw + a), D = L.map(room), j = D.findIndex(d => d > 3.2); c = [L[j < 0 ? D.indexOf(Math.max(...D)) : j], .1, 3.3]; if (o.at) DL.k[0] = P.yaw + Math.PI; else P.yaw = y0; } DL.c = c; }
-  if (DL.c) { cam.fpv = cam.cut = false; [cam.yaw, cam.pitch, cam.zoom] = DL.c; } if (foot) P.speed = 0; if (!o.mem && !o.cam) { const w = innerWidth, h = innerHeight; camera.setViewOffset(w, h, 0, Math.min(h * .22, 84), w, h); }   // 창에 가리지 않게 그림을 위로 민다
+    if (!c && foot && !o.mem) { const room = a => { let d = .9; while (d < 3.4 && clearAt(P.pos.x + Math.sin(a) * d, P.pos.z + Math.cos(a) * d, P.pos.y, .2, 1.4, 1)) d += .4; return Math.min(d, rayHit(V3(P.pos.x, P.pos.y + 1.3, P.pos.z), V3(Math.sin(a), .1, Math.cos(a)), 3.4, .2)); }; if (o.at) P.yaw = Math.atan2(o.at.x - P.pos.x, o.at.z - P.pos.z); const L = (o.at ? [.62, -.62, 1.15, -1.15, 1.6, -1.6].map(a => Math.PI + a) : [.5, -.5, 1, -1]).map(a => P.yaw + a), D = L.map(room), j = D.findIndex(d => d > 3.2); c = [L[j < 0 ? D.indexOf(Math.max(...D)) : j], o.pt ?? .1, 3.3]; if (o.at) DL.k[0] = P.yaw + Math.PI; else P.yaw = y0; } DL.c = c; }
+  if (DL.c) { cam.fpv = cam.cut = false; [cam.yaw, cam.pitch, cam.zoom] = DL.c; } if (foot) P.speed = 0; if (!o.mm && !o.cam) { const w = innerWidth, h = innerHeight; camera.setViewOffset(w, h, 0, Math.min(h * .22, 84), w, h); }   // 창에 가리지 않게 그림을 위로 민다
 }
 VIEW.dlg = () => {
   const q = DL.L[DL.i]; if (q.ask) return ['', `<div class="dl"><span class="fc">🤖</span><div><b>나</b><div class="ak">${q.ask.map((a, j) => `<button data-s="${j}">${a[0]}</button>`).join('')}</div></div></div>`];
   const [i, n] = WHO[q[0]]; return ['', `<div class="dl"><span class="fc">${i}</span><div><b>${n}</b><p>${q[1]}</p></div></div><div class="df"><button data-s="skip">건너뛰기</button><button data-s="next" class="go">${DL.i < DL.L.length - 1 ? '다음 ▸' : '확인'}</button></div>`];
 };
-const dlgOn = on => { document.body.classList.toggle('dl', on); el_('bag').classList.toggle('dlg', on); el_('bag').classList.toggle('mem', on && !!DL?.o.mem); }, dlgBeep = () => { const q = DL.L[DL.i], w = q?.[0]; if (!w) return; const f = { me: 720, fisher: 260, mech: 210, doc: 520, tuner: 460, sys: 1250, mem: 620, voice: 390, letter: 330, ufo: 900 }[w] || 0; if (f) for (let i = 0; i < 3; i++) beep(f * (1 + (i * 7 % 3) * .09), .07, w === 'ufo' ? 'sine' : 'triangle', .045, i * .075); };
+const dlgOn = on => { document.body.classList.toggle('dl', on); el_('bag').classList.toggle('dlg', on); dlgMem(on); }, dlgMem = on => { const o = DL?.o, w = on && DL?.L[DL.i]?.[0]; if (o?.mem && (w === 'mem' || w === 'voice')) o.mm = 1; el_('bag').classList.toggle('mem', !!on && !!o?.mm); }, dlgBeep = () => { const q = DL.L[DL.i], w = q?.[0]; if (!w) return; const f = { me: 720, fisher: 260, mech: 210, doc: 520, tuner: 460, sys: 1250, prof: 300, capy: 560, black: 190, sign: 330, chief: 235, mem: 620, voice: 390, letter: 330, ufo: 900 }[w] || 0; if (f) for (let i = 0; i < 3; i++) beep(f * (1 + (i * 7 % 3) * .09), .07, w === 'ufo' ? 'sine' : 'triangle', .045, i * .075); };
 function dlgEnd() { const { f, k } = DL; dlgOn(false); camera.clearViewOffset(); if (k) [cam.yaw, cam.pitch, cam.zoom] = k; DL = null; if (BG.on === 'dlg') closeBag(); f?.(); }
 function dlgNext(a) {
-  const q = DL.L[DL.i]; if (q.ask) { const c = q.ask[+a]; if (!c) return; DL.L.splice(DL.i + 1, 0, ...c[1]); } else if (a === 'skip') return dlgEnd(); if (++DL.i >= DL.L.length) return dlgEnd(); drawBag(); dlgBeep(); el_('bag').querySelector('[data-s=next]')?.focus({ preventScroll: true });
+  const q = DL.L[DL.i]; if (q.ask) { const c = q.ask[+a]; if (!c) return; DL.L.splice(DL.i + 1, 0, ...c[1]); c[2]?.(); } else if (a === 'skip') return dlgEnd(); if (++DL.i >= DL.L.length) return dlgEnd(); dlgMem(true); drawBag(); dlgBeep(); el_('bag').querySelector('[data-s=next]')?.focus({ preventScroll: true });
 }
 el_('bag').addEventListener('click', e => { if (BG.on !== 'dlg') return; e.stopImmediatePropagation(); dlgNext(e.target.closest('[data-s]')?.dataset.s); }, true);
 addEventListener('keydown', e => { if (BG.on !== 'dlg') return; e.stopImmediatePropagation(); if (e.ctrlKey || e.metaKey || e.altKey) return; const f = document.activeElement?.closest?.('#bag [data-s]'), c = e.code; if ((c === 'Enter' || c === 'Space') && f) return; if (/^(Key|Digit|Space|Enter|Esc|Arrow)/.test(c)) e.preventDefault(); if (e.repeat) return; if (c === 'Escape') dlgNext('skip'); else if (/^Digit[12]$/.test(c)) dlgNext(c.at(-1) - 1); else if (c === 'KeyE' || c === 'Enter' || c === 'Space') dlgNext(); }, true);
@@ -111,29 +111,33 @@ function chapCard(a, b) { chapEl.innerHTML = `<small>${a}</small><b>${b}</b>`; c
 // ---------------------------------------------------------------- 진행
 function stEnter() {   // 지금 대목을 시작한다 (불러왔을 때와 실패한 뒤에도)
   const o = stJob(), b = stBeat(); if (o) ME.jobs.splice(ME.jobs.indexOf(o), 1); ST.t = ST.hit = ST.bt = ST.h = 0; if (!b) return; if (b.skip?.()) return stTell(b);
-  b.on?.(); const m = { ...job('side', '📖', STORY[ME.flag.stc | 0].n, '', 0, null, [b.s()]), sq: 'main', q: '메인 스토리', id: 1 + Math.max(0, ...ME.jobs.map(o => o.id)) }; ME.jobs.push(m); if (HS.g.k === b.who) HS.g.hi = 0; if (NAV?.job === undefined || !ME.jobs.some(q => q.id === NAV.job)) navTo(m); jsay(`📖 ${goText(m)}`, 4); saveMe();
+  b.on?.(); const m = { ...job('side', '📖', STORY[ME.flag.stc | 0].n, '', 0, null, [b.s()]), sq: 'main', q: '메인 스토리', id: 1 + Math.max(0, ...ME.jobs.map(o => o.id)) }; ME.jobs.push(m); if (HS.g.k === b.who) HS.g.hi = 0; if (NAV?.job === undefined || !ME.jobs.some(q => q.id === NAV.job)) navTo(m); jsay(ST.say || `📖 ${goText(m)}`, 4); ST.say = 0; saveMe();
 }
-const stTell = b => { const L = typeof b.end === 'function' ? b.end() : b.end; L ? stTalk(L, stNext, { at: b.at?.(), mem: b.mem }) : stNext(); };
+const stTell = b => { const L = typeof b.end === 'function' ? b.end() : b.end; L ? stTalk(L, stNext, { at: b.at?.(), mem: b.mem, pt: b.pt }) : stNext(); };
 function storyDone(m) {   // 대목 하나를 마쳤다
   const b = stBeat(); ME.jobs.splice(ME.jobs.indexOf(m), 1); JB.use.delete(m.id); dropNav(m); if (!b) return; if (b.mem) { ME.flag.mem = Math.max(memN(), b.mem); memShow(); [784, 988, 1175, 1568, 1976].forEach((f, i) => beep(f, .3, 'sine', .07, i * .09)); note('st:mem'); } stTell(b);
 }
-function storyFail() { ST.re = clock + 4; }
-function stMeet(n) { const b = stBeat(); n.stop = 9; stTalk(b.talk, () => { const m = stJob(); if (m) storyDone(m); }, { at: n }); }
+function storyFail() { ST.re = clock + 4; if (ST.bk) { ST.lost = P.veh?.kind === 'tuned' && ST.bk.st === 1; } }
+const chapNo = c => { let a = ''; if (STORY[c].act) a = `제${STORY[c].act}막 · `; return `${a}제${c + 1}장`; };
+function stMeet(n) { const b = stBeat(); n.stop = 9; stTalk(typeof b.talk === 'function' ? b.talk() : b.talk, () => { const m = stJob(); if (m) storyDone(m); }, { at: n }); }
 function stNext() {
   const c = ME.flag.stc | 0, q = STORY[c]; ME.flag.stc = c; ME.flag.sts = (ME.flag.sts | 0) + 1; if (ME.flag.sts < q.b.length) return stEnter(); ME.flag.stc = c + 1; ME.flag.sts = 0; note('st:ch'); earn(q.won, 'story'); saveMe();
-  if (STORY[c + 1]) { chapCard(`제${c + 2}장`, STORY[c + 1].n); stEnter(); } else { chapCard('제1막 끝', '다음 이야기 · 로봇자리'); ST.on = false; jsay('📖 1막을 마쳤어요! 다음 이야기를 준비하고 있어요', 5); }
+  if (STORY[c + 1]) { chapCard(chapNo(c + 1), STORY[c + 1].n); stEnter(); } else { chapCard('제2막 끝', '다음 이야기 · 빛기둥 속으로'); ST.on = false; jsay('📖 2막을 마쳤어요! 다음 이야기를 준비하고 있어요', 5); }
 }
 onNote.push(k => { if (k.startsWith('done:') && ST.on && stBeat()?.skip) { ST.hit = 1; ST.t = 0; } });
 function storyStep(dt) {
   if (TTL.on || TTL.sw > 0) return; if (DL) { if (BG.on === 'dlg') return; if (DL.op) return dlgEnd(); if (BG.on) return; dlgCam(); if (DL.w-- > 0) return; DL.op = 1; redraw = true; openBag('dlg'); if (BG.on === 'dlg') { dlgOn(true); dlgBeep(); el_('bag').querySelector('[data-s=next]')?.focus({ preventScroll: true }); } return; }
-  const b = stBeat(); if (!ST.on) { if (b && ME.flag.hut && msgT <= 0 && !BG.on) { ST.on = true; if (!(ME.flag.stc | 0) && !(ME.flag.sts | 0)) chapCard('제1장', STORY[0].n); stEnter(); } return; }
-  if (ST.re) { if (clock > ST.re) { ST.re = 0; stEnter(); } return; } const m = stJob(); if (!m || !b) return; if (b.mem) return memStep(m, b, dt); if (b.chk?.(dt)) storyDone(m);
+  if (ST.bk) blkStep(dt); if ((ST.ti = (ST.ti || 0) - dt) < 0) { ST.ti = 2; tidyCars(); }
+  const b = stBeat(); if (!ST.on) { if (b && ME.flag.hut && msgT <= 0 && !BG.on) { ST.on = true; if (!(ME.flag.sts | 0)) chapCard(chapNo(ME.flag.stc | 0), STORY[ME.flag.stc | 0].n); stEnter(); } return; }
+  if (ST.re) { if (clock > ST.re) { ST.re = 0; stEnter(); } return; } const m = stJob(); if (!m || !b) return; if (b.mem && !b.chk) return memStep(m, b, dt);
+  const s = stepOf(m); if (s.veh && s.a === 'st') { const v = vehOf(s.veh); if (broke(v)) return fail(m, `${jo(v.S.n, '이', '가')} 망가졌어요`); if (v === P.veh) useCar(m, v); } if (b.chk?.(dt, m)) storyDone(m);
 }
+function stPing(d, dt) { if (d < 240 && (ST.bt -= dt) < 0) { ST.bt = clamp(d / 42, .2, 3.4); beep(1320, .05, 'sine', .045); if (d < 60) beep(1760, .04, 'sine', .03, .07); } }
 function memStep(m, b, dt) {   // 기억 조각: 가까울수록 신호음이 빨라지고, 몸이 닿으면 얻는다
-  const s = stepOf(m), d = Math.hypot(s.x - P.pos.x, s.oy - P.pos.y - .6, s.z - P.pos.z), g = propOf('mem'); if (g.visible) g.rotation.y += dt * 1.8; if (d < 45 && !ST.h && msgT <= 0) { ST.h = 1; jsay(b.hint, 5); } if (d < 240 && (ST.bt -= dt) < 0) { ST.bt = clamp(d / 42, .2, 3.4); beep(1320, .05, 'sine', .045); if (d < 60) beep(1760, .04, 'sine', .03, .07); } if (d < 1.7) storyDone(m);
+  const s = stepOf(m), d = Math.hypot(s.x - P.pos.x, s.oy - P.pos.y - .6, s.z - P.pos.z), g = propOf('mem'); if (g.visible) g.rotation.y += dt * 1.8; if (b.hint && d < 45 && !ST.h && msgT <= 0) { ST.h = 1; jsay(b.hint, 5); } stPing(d, dt); if (d < 1.7) storyDone(m);
 }
 function storyTab() {
-  const c = ME.flag.stc | 0, m = stJob(), n = memN(), q = STORY[c]; return (q ? `<div class="it"><span class="ic">📖</span><div>제${c + 1}장 ${q.n}<small>${m ? '지금 할 일: ' + goText(m) : '이야기가 이어지는 중이에요'}</small></div>${m ? NAV?.job === m.id ? '<span class="nw">안내 중</span>' : btn('go:' + m.id, '안내', 'go') : ''}</div>` : '<p class="none sm">📖 1막을 마쳤어요 · 다음 이야기를 준비하고 있어요</p>')
+  const c = ME.flag.stc | 0, m = stJob(), n = memN(), q = STORY[c]; return (q ? `<div class="it"><span class="ic">📖</span><div>제${c + 1}장 ${q.n}<small>${m ? '지금 할 일: ' + goText(m) : '이야기가 이어지는 중이에요'}</small></div>${m ? NAV?.job === m.id ? '<span class="nw">안내 중</span>' : btn('go:' + m.id, '안내', 'go') : ''}</div>` : '<p class="none sm">📖 2막을 마쳤어요 · 다음 이야기를 준비하고 있어요</p>')
     + rowH('✨', `기억 조각 ${'★'.repeat(n)}${'☆'.repeat(5 - n)}`, n ? '가슴의 별 모양 빈칸을 하나씩 채우고 있어요' : '가슴에 별 모양 빈칸이 다섯 개 있어요', '') + `<div class="hd2">지난 이야기</div>` + (STORY.slice(0, c).map((q, i) => rowH('📕', `제${i + 1}장 ${q.n}`, q.re, '')).join('') || '<p class="none sm">아직 없어요</p>');
 }
 // ---------------------------------------------------------------- 물건과 가슴의 별

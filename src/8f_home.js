@@ -142,27 +142,27 @@ for (let i = 0; i < 4; i++) LINES.push(() => { const L = SQK.filter(k => !ME.sq[
 // 팔려고 내놓은 집 앞의 푯말
 HM.forEach((m, j) => { if (!j) return; const h = houses[m.i], [x, z] = toW(h, h.p.xL + 1.5, 10.9); m.sign = LM(x, z, h.a, (g, s) => { for (const q of [-.62, .62]) cb('#8a5a3a', q, -.4, 0, .1, 1.9, .1); cb('#fffdf5', 0, .62, 0, 1.5, .96, .08); panel(['🏠 집 팝니다', `차고 ${m.slots}칸`], '#fffdf5', '#b8431a', 0, 1.1, .045, 1.42, .88); col(-.7, -.2, -.08, .7, 1.6, .08); m.cols = cols; m.it = item(V3(0, 1, .3), () => `${m.n} 살펴보기`, () => openHouse(j), { r: 2.6, id: '집 팝니다' }); }); m.y = m.it.pos.y; });
 // ---------------------------------------------------------------- 이야기를 꺼내는 사람: 가게 주인은 알바를 알아볼 때, 명소의 주민은 가까이 가면 먼저 말을 건다
-const taleOn = k => !ME.sq[k]?.d && !ME.sq[k]?.c.includes(0), taleShop = k => { const s = SQ[k].by.s; return s && shops.find(q => q.k === s[0] && (q.v || 0) === (s[1] || 0)); };
+const byOf = k => (SQ[k] || STP[k]).by, taleOn = k => !!SQ[k] && !ME.sq[k]?.d && !ME.sq[k]?.c.includes(0), taleShop = k => { const s = SQ[k].by.s; return s && shops.find(q => q.k === s[0] && (q.v || 0) === (s[1] || 0)); };
 for (const k of SQK) SQ[k].by.q = taleShop(k);
 function taleOf(b) { const k = b && !b.folk && SQK.find(k => taleOn(k) && (b.bd ? SQ[k].by.bd === b.k : SQ[k].by.q === b)); return k ? SQ[k] : null; }
 function openTale(q, b) { HS.tale = { q, b }; if (b) HS.told = b; beep(620, .09, 'triangle', .08, 0, 760); beep(780, .1, 'triangle', .07, .1, 640); openBag('tale'); }
 function askTale(b) { const q = !b.bd && HS.told !== b && taleOf(b); if (!q) return false; openTale(q, b); return true; }   // 가게에 들어와 처음 말을 걸면 이야기부터 꺼낸다
 function taleRow(b) { const q = taleOf(b); return q ? `<div class="it"><span class="ic">${q.i}</span><div>${q.by.n}의 부탁<small>${q.by.hi}</small><small class="py">📜 사이드 퀘스트 · <b>${won(q.won)}</b></small></div>${hb('tale:' + q.id, '이야기 듣기', 'go')}</div>` : ''; }
 const talks = k => !!k && (stWho() === k || taleOn(k));   // 부탁이 있거나 메인 스토리에서 만날 차례
-HS.g = (() => { addFolk({ look: 0 }); const n = folk.pop(); n.on = false; n.k = null; n.item.pri = .45; n.item.r = 2.8; n.item.label = () => talks(n.k) ? jo(n.name, '과', '와') + ' 이야기하기' : n.name + '에게 인사하기'; n.item.act = () => { n.stop = 5; n.wave = 1.2; n.hi = 1; if (stWho() === n.k) return stMeet(n); if (taleOn(n.k)) openTale(SQ[n.k], null); else speak(n, SQ[n.k].by.bye || '부탁해요!'); }; return n; })();
+HS.g = (() => { addFolk({ look: 0 }); const n = folk.pop(); n.on = false; n.k = null; n.item.pri = .45; n.item.r = 2.8; n.item.label = () => talks(n.k) ? jo(n.name, '과', '와') + ' 이야기하기' : n.name + '에게 인사하기'; n.item.act = () => { n.stop = 5; n.wave = 1.2; n.hi = 1; if (stWho() === n.k) return stMeet(n); if (taleOn(n.k)) openTale(SQ[n.k], null); else speak(n, byOf(n.k).bye || '부탁해요!'); }; return n; })();
 HS.bang = [0, 1].map(() => { const g = REQG[0].clone(); g.visible = false; scene.add(g); return g; });
 marks.push({ i: '❗', get on() { return HS.g.on && talks(HS.g.k); }, get x() { return HS.g.x; }, get z() { return HS.g.z; } }, { i: '❗', get on() { return !!HS.sh; }, get x() { return HS.sh?.p[0]; }, get z() { return HS.sh?.p[1]; } });
 const offGive = n => { n.on = n.m.visible = false; n.y = n.item.pos.y = -999; n.k = null; };
 function giveStep(dt) {
   const n = HS.g; if ((HS.gt = (HS.gt || 0) - dt) < 0) {
-    HS.gt = .4; const w = stWho(), near = w && hyp(SQ[w].by, P.pos) < 105; if (n.on) { const d = hyp(n, P.pos); if (d > 125 || !talks(n.k) && d > 40 && !inView(n) || near && n.k !== w) offGive(n); }
-    if (!n.on) { let e = 105, b = null; for (const k of SQK) { const y = SQ[k].by; if (y.q || !(near ? k === w : talks(k))) continue; const d = hyp(y, P.pos); if (d < e) { e = d; b = k; } } if (b) { const y = SQ[b].by; setId(n, { name: y.n, no: 0, look: y.look, size: 1.04, n: null, t: 0, met: true }); Object.assign(n, { on: true, k: b, x: y.x, z: y.z, y: TY(y.x, y.z), hi: 0, yaw: Math.atan2(P.pos.x - y.x, P.pos.z - y.z), want: undefined, v: 0, stuck: 0, hop: 0, wave: 0, gasp: 0, stop: 0, talk: 0 }); } }
+    HS.gt = .4; const w = stWho(), near = w && hyp(byOf(w), P.pos) < 105; if (n.on) { const d = hyp(n, P.pos); if (d > 125 || !talks(n.k) && d > 40 && !inView(n) || near && n.k !== w) offGive(n); }
+    if (!n.on) { let e = 105, b = null; for (const k of [...SQK, ...Object.keys(STP)]) { const y = byOf(k); if (y.q || !(near ? k === w : talks(k))) continue; const d = hyp(y, P.pos); if (d < e) { e = d; b = k; } } if (b) { const y = byOf(b); setId(n, { name: y.n, no: 0, look: y.look, size: 1.04, n: null, t: 0, met: true }); Object.assign(n, { on: true, k: b, x: y.x, z: y.z, y: TY(y.x, y.z), hi: 0, yaw: Math.atan2(P.pos.x - y.x, P.pos.z - y.z), want: undefined, v: 0, stuck: 0, hop: 0, wave: 0, gasp: 0, stop: 0, talk: 0 }); } }
     let e = 130, s = null; for (const k of SQK) { const q = SQ[k].by.q; if (!q || !taleOn(k)) continue; const d = hyp(q, P.pos); if (d < e) { e = d; const [x, z] = toW(q, 0, 3.4); s = { q, k, p: [x, z] }; } } HS.sh = s;
     if (SH.cur !== HS.in) { HS.in = SH.cur; HS.told = null; const q = SH.cur && !P.veh && taleOf(SH.cur); if (q) { jsay(`${q.i} ${q.by.n}: “${q.by.hi}”`, 4); beep(700, .12, 'sine', .07, 0, 900); } }
   }
   const [a, b] = HS.bang; a.visible = b.visible = false;
   if (n.on) {   // 가까이 온 사람에게 두세 걸음 다가와 말을 건다.  이야기가 끝나면 제자리로 돌아간다
-    const keep = [QS, QC], y = SQ[n.k].by, d = hyp(n, P.pos), h = Math.hypot(n.x - y.x, n.z - y.z), on = talks(n.k), foot = !P.veh && !P.kart && !P.sit; n.stop = Math.max(0, n.stop - dt); if (on && !n.hi && d < 13 && !BG.on) { n.hi = 1; n.wave = 1.6; n.go = 6; speak(n, stWho() === n.k ? stBeat().hi : y.hi, 4.5); beep(660, .1, 'triangle', .07, 0, 880); }
+    const keep = [QS, QC], y = byOf(n.k), d = hyp(n, P.pos), h = Math.hypot(n.x - y.x, n.z - y.z), on = talks(n.k), foot = !P.veh && !P.kart && !P.sit; n.stop = Math.max(0, n.stop - dt); if (on && !n.hi && d < 13 && !BG.on) { n.hi = 1; n.wave = 1.6; n.go = 6; speak(n, stWho() === n.k ? stBeat().hi : y.hi, 4.5); beep(660, .1, 'triangle', .07, 0, 880); }
     n.go = Math.max(0, (n.go || 0) - dt); const to = n.go > 0 && foot && d > 2.1 && h < 5 ? [P.pos.x, P.pos.z] : n.go <= 0 && d > 4 && h > .7 ? [y.x, y.z] : null; if (!to && d < 6) n.stop = Math.max(n.stop, .2); footStep(n, to, 1.5, dt); [QS, QC] = keep;
     if (on && n.m.visible && !(bubN === n && bubT > 0)) { a.visible = true; a.position.set(n.x, n.y + (n.top + .3) * n.size + Math.abs(Math.sin(clock * 3)) * .1, n.z); a.rotation.y = clock * 2; }
   }

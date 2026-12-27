@@ -27,8 +27,8 @@ const roadBy = (p, R = 95) => { const e = laneNear(p, 45); if (e) return { x: e[
 function navTo(m) { NAV = m && { job: m.id, F: null }; if (m) JB.free = 0; JB.nT = 0; }
 const ro = w => { const c = (w.charCodeAt(w.length - 1) - 0xac00) % 28; return w + (c > 0 && c !== 8 ? '으로' : '로'); };
 const vehKey = { tractor: '트랙터', dump: '덤프트럭', boat: '모터보트', police: '경찰차', amb: '구급차', fire: '소방차' };
-function vehOf(k) {   // truck:번호 = 그 가게 앞 트럭, story = 이야기에서 빌린 차, 나머지 = 타고 있거나 가장 가까운 그 종류의 차
-  if (k === 'story') return stCar();   if (k.startsWith('truck:')) return TRUCKS.find(v => v.q === shops[+k.slice(6)]); if (P.veh?.type === k) return P.veh; const L = vehs.filter(v => v.type === k).sort((a, b) => hyp(a.pos, P.pos) - hyp(b.pos, P.pos)); return L.find(v => !broke(v)) || L[0];
+function vehOf(k) {   // truck:번호 = 그 가게 앞 트럭, story·sdig·tuned = 이야기에 나오는 차 (stVeh), 나머지 = 타고 있거나 가장 가까운 그 종류의 차
+  const q = stVeh(k); if (q) return q;   if (k.startsWith('truck:')) return TRUCKS.find(v => v.q === shops[+k.slice(6)]); if (P.veh?.type === k) return P.veh; const L = vehs.filter(v => v.type === k).sort((a, b) => hyp(a.pos, P.pos) - hyp(b.pos, P.pos)); return L.find(v => !broke(v)) || L[0];
 }
 const broke = v => v.hp === 0 || !!v.sink || v.flat > .1 || !!v.cube || !!v.tp?.r && !canUp(v), homeFree = v => !vehs.some(o => o !== v && !o.away && hyp(o.pos, v.home) < 4.5) && !(K.on && hyp(K, v.home) < 4.5) && hyp(P.pos, v.home) > 3.4;
 const vehReady = k => { const v = vehOf(k); return !!v && !broke(v) && !v.held && !v.tp && (!v.away || homeFree(v)); };
@@ -45,6 +45,7 @@ const seatOk = v => !!v && !v.S.ride && !v.S.boat && !v.S.air && !v.S.mech && !v
 // 임무가 지금 가리키는 곳
 function goalOf(m) {
   const s = stepOf(m); if (!s) return null; if (s.a === 'fire') { const v = vehOf('fire'), F = EVT.fire; return P.veh === v || !v || v.held ? F && { x: F.x, z: F.z, y: F.y, n: '불난 건물' } : { x: v.pos.x, y: v.pos.y, z: v.pos.z, n: '소방차', v: 1 }; }
+  if (s.lab && !(s.veh && vehOf(s.veh) === P.veh)) { const g = labGoal(); if (g) return g; }
   if (s.veh) { const v = vehOf(s.veh); if (v && v !== P.veh) return { x: v.pos.x, y: v.pos.y, z: v.pos.z, n: v.S.n, v: 1 }; }
   if (s.need && !has(s.need)) { const q = shops.filter(q => q.k === 'conv' || q.k === 'mart').sort((a, b) => hyp(a, P.pos) - hyp(b, P.pos))[0]; return { ...shopPos(q), buy: 1 }; }
   return s.c && s.a === 'hand' ? { ...m.cl } : s;
@@ -214,7 +215,7 @@ const navEl = $('nav'), navA = navEl.querySelector('svg'), navT = navEl.querySel
 function navStep(dt) {
   let m = NAV?.job !== undefined ? ME.jobs.find(m => m.id === NAV.job && m.state === 'on') : null; if (NAV && NAV.job !== undefined && !m) NAV = null; if (!NAV && !JB.free && (m = onJobs()[0])) navTo(m);
   const g = m ? goalOf(m) : NAV; if ((JB.nT -= dt) < 0) { JB.nT = .25;
-    if (g) { if (!NAV.F || Math.hypot(NAV.F.x - g.x, NAV.F.z - g.z) > 12) NAV.F = navField(g); const v = P.veh, d0 = hyp(g, P.pos), free = v?.S.boat || v?.S.air || P.swim || P.pos.y - TY(P.pos.x, P.pos.z) > 25, [i, d] = enter(NAV.F, P.pos, 1.6); let L = []; if (free || d0 < 28 || d0 * (v || P.kart ? 2 : 1.45) < d) NAV.d = d0; else { for (let k = i; k >= 0; k = NAV.F.B[k]) L.push(NG[k]); NAV.d = d - hyp(NG[i], P.pos) * .6; }
+    if (g) { const mv = m && !g.v && stepOf(m)?.mv; if (!NAV.F || !mv && Math.hypot(NAV.F.x - g.x, NAV.F.z - g.z) > 12) NAV.F = navField(g); const v = P.veh, d0 = hyp(g, P.pos), free = mv || v?.S.boat || v?.S.air || P.swim || P.pos.y - TY(P.pos.x, P.pos.z) > 25, [i, d] = enter(NAV.F, P.pos, 1.6); let L = []; if (free || d0 < 28 || d0 * (v || P.kart ? 2 : 1.45) < d) NAV.d = d0; else { for (let k = i; k >= 0; k = NAV.F.B[k]) L.push(NG[k]); NAV.d = d - hyp(NG[i], P.pos) * .6; }
       L.push(g); NAV.L = L; const look_ = 13 + P.speed * .7; let a = P.pos, s = 0, t = g; for (const q of L) { const e = a === P.pos ? 0 : hyp(a, q); if (s + e >= look_) { const k = (look_ - s) / e; t = { x: lerp(a.x, q.x, k), z: lerp(a.z, q.z, k) }; break; } s += e; a = q; t = q; } if (L.length === 1) t = g; NAV.t = t; if (!m && d0 < (v || P.kart ? 16 : 9)) { jsay(`🏁 ${NAV.n}에 도착했어요`, 2.4); beep(880, .16, 'triangle', .07, 0, 1180); NAV = null; } }
     const T = NAV ? [m ? goText(m) : NAV.n, `${NAV.d < 1000 ? Math.max(0, Math.round(NAV.d / 5) * 5) + 'm' : (NAV.d / 1000).toFixed(1) + 'km'}` + (m ? (m.left !== null ? ` · ⏱ ${mmss(m.left)}` : '') + (m.fr !== undefined && (m.in || stepOf(m)?.box) ? ` · ${m.cl ? '🙂' : '📦'} ${Math.round(m.fr * 100)}%` : '') : '')] : ['임무 · 길찾기', ''], key = T.join('|') + (m && m.left !== null && m.left < 30); if (key !== JB.txt) { JB.txt = key; navT.textContent = T[0]; navS.textContent = T[1]; navEl.classList.toggle('on', !!NAV); navEl.classList.toggle('hot', !!m && m.left !== null && m.left < 30); } }
   if (NAV?.t) { const x = NAV.t.x - P.pos.x, z = NAV.t.z - P.pos.z, f = camera.getWorldDirection(_f), a = Math.round(-wrapA(Math.atan2(x, z) - Math.atan2(f.x, f.z)) * 180 / Math.PI / 3) * 3; if (a !== JB.ang) { JB.ang = a; navA.style.transform = `perspective(110px) rotateX(38deg) rotate(${a}deg)`; } }
