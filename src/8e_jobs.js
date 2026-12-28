@@ -45,7 +45,7 @@ const seatOk = v => !!v && !v.S.ride && !v.S.boat && !v.S.air && !v.S.mech && !v
 // 임무가 지금 가리키는 곳
 function goalOf(m) {
   const s = stepOf(m); if (!s) return null; { const g = jcGoal(m, s); if (g) return g; } if (s.a === 'fire') { const v = vehOf('fire'), F = EVT.fire; return P.veh === v || !v || v.held ? F && { x: F.x, z: F.z, y: F.y, n: '불난 건물' } : { x: v.pos.x, y: v.pos.y, z: v.pos.z, n: '소방차', v: 1 }; }
-  { const g = cargoGoal(m, s); if (g) return g; }
+  { const g = cargoGoal(m, s) || fvGoal(m, s); if (g) return g; }
   if (s.lab && !(s.veh && vehOf(s.veh) === P.veh)) { const g = labGoal(); if (g) return g; }
   if (s.veh) { const v = vehOf(s.veh); if (v && v !== P.veh) return { x: v.pos.x, y: v.pos.y, z: v.pos.z, n: v.S.n, v: 1 }; }
   if (s.need && !has(s.need)) { const q = shops.filter(q => q.k === 'conv' || q.k === 'mart').sort((a, b) => hyp(a, P.pos) - hyp(b, P.pos))[0]; return { ...shopPos(q), buy: 1 }; }
@@ -147,7 +147,8 @@ function folkOffer(n) {
     () => { const m = toHouse(F, at_, '📦', '무거운 짐', { x: 1.15, a: 100, b: 700 }); if (m) { m.k = 'carry'; m.t = `${n.name} 님의 짐 옮기기`; } return m; },
     () => { const q = ITEMS[pickOne(ERR)], s = shops.filter(s => s.k === 'conv' || s.k === 'mart').map(s => wayLen(F, shopPos(s))).sort((a, b) => a - b)[0]; return s > 900 ? null : job('errand', q.i, `${n.name} 님의 심부름`, `편의점이나 마트에서 ${jo(q.name, '을', '를')} 사다 주세요. 물건값은 임무비에 들어 있어요`, q.won + 3000 + s * 11, 90 + s * 2 / 5.5, [hand(at_, `${q.name} 건네기`, `${n.name} 님에게 ${q.name} 주기`, { c: 1, need: q.id, say: '딱 이게 먹고 싶었어요. 고마워요!' })], { cl: cl('천천히 다녀오세요. 여기서 기다릴게요') }); },
     () => { const W = walkers().map(w => [w, wayLen(F, w)]).filter(w => w[1] > 90 && w[1] < 420); if (!W.length) return null; const [w, d] = pickOne(W); return job('lost', '👛', `${n.name} 님의 지갑 찾기`, '길가에 떨어뜨린 지갑을 찾아서 가져다주세요', 3500 + d * 14, 80 + d * 2 / 5, [hand({ x: w.x, y: w.y + .5, z: w.z, n: '지갑을 잃어버린 곳' }, '지갑 줍기', '떨어진 지갑 줍기', { say: '지갑을 찾았어요! 주인에게 돌려주세요' }), hand(at_, '지갑 돌려주기', `${n.name} 님에게 지갑 돌려주기`, { c: 1, say: '제 지갑! 정말 고마워요' })], { cl: cl('분명 저쪽 길에서 떨어뜨린 것 같은데…') }); },
-  ]; for (let i = 0; i < 6; i++) { const m = pickOne(L)(); if (m) { m.q = n.name; m.pal = palKey(n); return m; } } return null;
+    ...favors(n, at_, F, cl),
+  ]; for (let i = 0; i < 9; i++) { const k = rint(L.length), m = k !== FV.li && L[k](); if (m) { FV.li = k; m.q = n.name; m.pal = palKey(n); return m; } } return null;
 }
 const REQ = [];   // 부탁이 있는 주민
 const REQG = [0, 1].map(() => { const g = part(() => { cb('#ff6a2a', 0, .19, 0, .14, .36, .14); cb('#ff6a2a', 0, 0, 0, .14, .13, .14); }); g.visible = false; scene.add(g); return g; });
@@ -199,7 +200,7 @@ function done(m, s) {
 function fail(m, why) { if (m.state !== 'on') return; m.state = 'fail'; m.why = why; JB.use.delete(m.id); if (m.k === 'fire' && EVT.fire) EVT.fire.job = 0; if (m.in) { m.in = 0; const c = P.veh || P.kart; const n = c && m.cl && dropOff(m); if (n && m.tx) speak(n, '여기서 내리라고요? 너무해요!', 4); } note('fail'); jsay(`❌ 임무 실패 · ${why}`, 4); beep(300, .25, 'square', .05, 0, 200); beep(200, .4, 'square', .05, .25, 110); dropNav(m); if (m.tx) TX.t = 9; if (m.sq || m.tx) ME.jobs.splice(ME.jobs.indexOf(m), 1); if (m.sq === 'main') storyFail(); saveMe(); }
 function next(m) { const s = stepOf(m); m.st++; tire(1); if (m.st >= m.steps.length) return done(m, s); if (stepOf(m).tm) m.left = stepOf(m).tm; jsay((s.say && !s.c || s.say && s.a !== 'hand') && HL.D?.s !== s ? s.say : `${m.i} ${goText(m)}`); beep(784, .1, 'triangle', .08, 0, 988); JB.nT = 0; saveMe(); }
 function handOver(m) {
-  const s = stepOf(m); if (!s) return; if (s.need && !takeItem(s.need)) return jsay(`${jo(ITEMS[s.need].name, '이', '가')} 필요해요 · 편의점이나 마트에서 팔아요`); P.reach = 1; const n = s.c && CLI.find(n => n.on && n.job === m.id); if (n) { n.stop = 4; n.wave = 1.5; } dvGo(m, s); next(m); if (n && s.say) speak(n, s.say, 4);
+  const s = stepOf(m); if (!s) return; if (s.need && !takeItem(s.need)) return jsay(`${jo(ITEMS[s.need].name, '이', '가')} 필요해요 · 편의점이나 마트에서 팔아요`); P.reach = 1; fvDo(m, s); const n = s.c && CLI.find(n => n.on && n.job === m.id); if (n) { n.stop = 4; n.wave = 1.5; } dvGo(m, s); next(m); if (n && s.say) speak(n, s.say, 4);
 }
 function dropOff(m) { const v = P.veh; if (!v) return; const n = putCli(m, { ...xyz(outSpot(v)), yaw: v.yaw }, 1); if (n) { n.wave = 1.6; n.stop = 4; return n; } }
 const xyz = p => ({ x: p.x, y: p.y, z: p.z });
@@ -218,7 +219,7 @@ function jobStep(dt) {
     if (m.fr !== undefined && hit > .004 && (m.in || stepOf(m).box || stepOf(m).car || stepOf(m).cg)) { m.fr = Math.max(0, m.fr - hit); if (m.fr <= 0) { fail(m, stepOf(m).car ? '차에 흠집이 너무 많이 났어요' : m.cl ? '손님이 겁을 먹고 내렸어요' : '배달하던 물건이 망가졌어요'); continue; } if (!(JB.frT > clock)) { JB.frT = clock + 4; jsay(stepOf(m).car ? `🚗 차에 흠집이 났어요 (${Math.round(m.fr * 100)}%)` : m.cl ? `😨 손님이 깜짝 놀랐어요 (${Math.round(m.fr * 100)}%)` : `📦 물건이 흔들렸어요 (${Math.round(m.fr * 100)}%)`, 2.2); } }
     if (!carLost(m)) checkStep(m, dt);
   }
-  const H = onJobs().filter(m => stepOf(m)?.a === 'hand' && !stepOf(m).c && !(stepOf(m).nt && night < .5)); SLOT.forEach((o, i) => { o.m = H[i] || null; const s = o.m && stepOf(o.m); if (s) o.it.pos.set(s.x, s.y, s.z); else o.it.pos.y = -999; });
+  const H = onJobs().filter(m => stepOf(m)?.a === 'hand' && !stepOf(m).c && !stepOf(m).off && !(stepOf(m).nt && night < .5)); SLOT.forEach((o, i) => { o.m = H[i] || null; const s = o.m && fvAt(stepOf(o.m)); if (s) o.it.pos.set(s.x, s.y, s.z); else o.it.pos.y = -999; });
   cliStep(dt); pack.visible = !P.veh?.S.shut && !P.swim && onJobs().some(m => stepOf(m)?.box); if (pack.visible) { const o = P.veh ? PKO[P.veh.kind] || PKO[P.veh.type] : P.kart ? PKO.kart : null; pack.position.set(0, o ? o[0] : 0, o ? o[1] : 0); } navStep(dt);
 }
 // ---------------------------------------------------------------- 안내: 화면 위 화살표와 지도 위의 길
@@ -230,7 +231,7 @@ function navStep(dt) {
       L.push(g); NAV.L = L; const look_ = 13 + P.speed * .7; let a = P.pos, s = 0, t = g; for (const q of L) { const e = a === P.pos ? 0 : hyp(a, q); if (s + e >= look_) { const k = (look_ - s) / e; t = { x: lerp(a.x, q.x, k), z: lerp(a.z, q.z, k) }; break; } s += e; a = q; t = q; } if (L.length === 1) t = g; NAV.t = t; if (!m && d0 < (v || P.kart ? 16 : 9)) { jsay(`🏁 ${NAV.n}에 도착했어요`, 2.4); beep(880, .16, 'triangle', .07, 0, 1180); NAV = null; } }
     const T = NAV ? [m ? goText(m) : NAV.n, `${NAV.d < 1000 ? Math.max(0, Math.round(NAV.d / 5) * 5) + 'm' : (NAV.d / 1000).toFixed(1) + 'km'}` + (m ? (m.tx ? txHud(m) : m.left !== null ? ` · ⏱ ${mmss(m.left)}` : '') + (m.fr !== undefined && (m.in || stepOf(m)?.box || stepOf(m)?.car || stepOf(m)?.cg) ? ` · ${stepOf(m).car ? '🚗' : m.cl ? '🙂' : '📦'} ${Math.round(m.fr * 100)}%` : '') : '')] : ['임무 · 길찾기', ''], key = T.join('|') + (m && m.left !== null && m.left < 30); if (key !== JB.txt) { JB.txt = key; navT.textContent = T[0]; navS.textContent = T[1]; navEl.classList.toggle('on', !!NAV); navEl.classList.toggle('hot', !!m && m.left !== null && m.left < 30); } }
   if (NAV?.t) { const x = NAV.t.x - P.pos.x, z = NAV.t.z - P.pos.z, f = camera.getWorldDirection(_f), a = Math.round(-wrapA(Math.atan2(x, z) - Math.atan2(f.x, f.z)) * 180 / Math.PI / 3) * 3; if (a !== JB.ang) { JB.ang = a; navA.style.transform = `perspective(110px) rotateX(38deg) rotate(${a}deg)`; } }
-  const on = !!(NAV && g) && hyp(g, camera.position) < 170 && !(P.veh && g.v), s = m && stepOf(m), r = s && s.r && !g.v && !g.buy ? s.r : g?.v ? 0 : 1; pin.visible = on; pil.visible = on && r > 0; if (on) { const y = g.v ? g.y + (P.veh ? 0 : 3.2) : s?.a === 'fire' ? g.y + 7 : g.y + (s && s.a !== 'hand' ? 3 : 1.5) + (s?.c ? .4 : 0), b = Math.abs(Math.sin(clock * 2.4)) * .3, k = clamp(hyp(g, camera.position) / 22, 1, 4) * (s && s.a === 'hand' || !m ? .6 : 1); pin.position.set(g.x, y + b, g.z); pin.rotation.y = clock * 1.6; pin.scale.setScalar(k); if (r > 0) { pil.position.set(g.x, (s && s.a !== 'hand' ? g.y : TY(g.x, g.z)) - .7, g.z); pil.scale.set(r, r > 2 ? 2 : 1.25, r); } }
+  const on = !!(NAV && g) && hyp(g, camera.position) < 170 && !(P.veh && g.v), s = m && stepOf(m), r = g?.in ? 0 : g?.r ? g.r : s && s.r && !g.v && !g.buy ? s.r : g?.v ? 0 : 1; pin.visible = on; pil.visible = on && r > 0; if (on) { const y = g.v ? g.y + (P.veh ? 0 : 3.2) : s?.a === 'fire' ? g.y + 7 : g.y + (s && s.a !== 'hand' ? 3 : 1.5) + (s?.c ? .4 : 0), b = Math.abs(Math.sin(clock * 2.4)) * .3, k = clamp(hyp(g, camera.position) / 22, 1, 4) * (s && s.a === 'hand' || !m ? .6 : 1); pin.position.set(g.x, y + b, g.z); pin.rotation.y = clock * 1.6; pin.scale.setScalar(k); if (r > 0) { pil.position.set(g.x, (s && s.a !== 'hand' ? g.y : TY(g.x, g.z)) - .7, g.z); pil.scale.set(r, r > 2 ? 2 : 1.25, r); } }
 }
 function navPick(g) { NAV = { ...g, y: g.y ?? TY(g.x, g.z), F: null }; JB.nT = 0; jsay(`임무 중에는 빠른 이동을 할 수 없어요 · 🧭 ${g.n}까지 안내할게요`, 3.4); }
 function navMap(g, X, w) {   // 지도에 길과 깃발.  X는 섬 좌표를 그림 좌표로

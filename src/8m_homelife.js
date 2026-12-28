@@ -7,7 +7,7 @@ var HL = { h: null, t: 0, hi: 0, D: null, sk: false, S: [], n: [0, 1, 2, 3].map(
 const hlBox = part(() => { cb('#d9ae78', 0, 0, 0, .42, .32, .34); cb('#fff3d6', 0, 0, 0, .09, .325, .346); }); hlBox.visible = false; scene.add(hlBox);
 const hl01 = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, famOf = h => h.fam ??= PEOPLE.filter(p => p.no === h.no).slice(0, 3), forSale = h => HM.some((m, j) => j && j !== ME.home && houses[m.i] === h), lived = h => !myHome(h) && !forSale(h);
 function dayOf(h, k, T = tod) {   // k번째 식구가 T시에 하는 일.  'out'이면 집에 없다
-  const p = famOf(h)[k], r = hl01(h.i + 1, k + 1), kid = p.size < .8, stay = !kid && r < (k ? .3 : .72), t = (T + 24 - (hl01(k + 5, h.i) - .5)) % 24, any = (L, s) => L[hl01(h.i * 3 + k, s) * L.length | 0];
+  if (fvBusy(h)) return 'out'; const p = famOf(h)[k], r = hl01(h.i + 1, k + 1), kid = p.size < .8, stay = !kid && r < (k ? .3 : .72), t = (T + 24 - (hl01(k + 5, h.i) - .5)) % 24, any = (L, s) => L[hl01(h.i * 3 + k, s) * L.length | 0];
   if (t < 6.4 || t >= (kid ? 21 : 22.8)) return 'sleep'; if (t < 7.1) return k ? 'wash' : 'cook'; if (t < 8.2) return 'eat';
   if (t < 18) { if (kid) return t < 15 ? 'out' : 'play'; if (!stay) return 'out'; return t < 10 ? 'tidy' : t < 12 ? any(['read', 'desk', 'tidy'], 1) : t < 13 ? 'eat' : t < 15 ? any(['tv', 'read', 'desk'], 2) : t < 16.4 ? 'out' : any(['read', 'tidy', 'desk'], 3); }
   if (t < 18.9) return k ? kid ? 'play' : any(['tv', 'read', 'tidy'], 4) : 'cook'; if (t < 19.9) return 'eat'; return kid ? 'play' : any(['tv', 'read', 'desk', 'tv'], 5 + k);
