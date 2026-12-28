@@ -12,7 +12,7 @@ function nextRow() {
   return rowH('💡', `다음 추천 · ${catN(k)} <b>${won(CPRI[k])}</b>`, (!unl(k) ? `이야기 ${UNL[k]}장을 마치면 들어와요` : d > 0 ? `${won(d)}만 더 모으면 살 수 있어요` : full ? '돈은 충분해요 · 가진 것을 팔거나 큰 집으로 이사하세요' : '지금 바로 살 수 있어요!') + ` · 최고 시속 ${kmh(topSpd(k))}km`, '');
 }
 // ---------------------------------------------------------------- 특수 차량.  ok 몰 수 있다, own 불러낼 수 있다, t 못 탈 때 하는 말
-const RACEK = { formula: 1, gt: 1, rally: 1, classic: 1 }, WORK = { police: ['patrol', '파출소에서 순찰', 7000], amb: ['amb', '포근의원에서 구급차', 6000], fire: ['fire', '소방서에서 화재 진압', 9000], truck: ['truck', '트럭 운송', 5500] };   // 끝낸 기록, 알바 이름, 빌리는 값
+const RACEK = { formula: 1, gt: 1, rally: 1, classic: 1 }, WORK = { police: ['patrol', '파출소에서 순찰', 7000], amb: ['amb', '포근의원에서 구급차', 6000], fire: ['fire', '소방서에서 화재 진압', 9000], truck: ['truck', '트럭 운송', 5500], tow: ['tow', '카센터에서 견인', 5000], haul: ['haul', '오토샵에서 차 배송', 6000], trash: ['trash', '재활용센터에서 쓰레기 수거', 5000], sweep: ['sweep', '재활용센터에서 길 청소', 4500] };   // 끝낸 기록, 알바 이름, 빌리는 값
 const GATE = {
   tuned: { ok: () => chN() > 4 || chN() === 4 && (ME.flag.sts | 0) > 0, own: () => chN() > 4, t: () => '열쇠가 없어요 · 이야기 5장에서 탈 수 있어요' },
   mech: { ok: () => chN() > 6 || chN() === 6 && (ME.flag.sts | 0) > 0, own: () => storyOver(), t: () => '연구소 소장의 허락이 필요해요 · 이야기 7장에서 탈 수 있어요' },

@@ -122,7 +122,7 @@ function cabOf(v) {
       { const y = Math.max(B - .72, .13); cb('#2f3240', 0, y, (F + Zr) / 2, W * 2, .03, F - Zr); cb('#2f3240', 0, y, F - .04, W * 2, B - .3 - y, .04); cb('#3a3d4c', 0, y + .03, (F + Zr) / 2 - .1, W * 1.5, .012, (F - Zr) * .5); }   // 바닥과 발밑 벽
       for (const s of [-1, 1]) { cb(IN, s * W, B - .7, (F + Zr) / 2, .07, .7, F - Zr); cb(c, s * W, B - .02, (F + Zr) / 2, .1, .05, F - Zr); if (kd === 'sedan' || kd === 'mini') cb(DS, s * (W - .04), B - .2, (F + Zr) / 2, .03, .06, F - Zr - .2); ln([s * W, B, F], [s * (W - .1), T, Zt], .07); if (!op) ln([s * W, B, E[1] - .3], [s * (W - .1), T, E[1] - .3], .08); ln([s * W, B, Zr], [s * (W - .1), T, Zr + (op ? 0 : .1)], .1); }
       // 뒤쪽 차체: 돌아봤을 때 땅이 바로 보이지 않게 트렁크·짐칸·뒷벽을 채운다
-      { const Z = -S.hl + .05, L = Zr - Z, m = (Zr + Z) / 2; if (kd === 'truck' || kd === 'dump' || kd === 'fire' || kd === 'amb' || kd === 'haul' || kd === 'tow') { cb(IN, 0, B, Zr, S.hw * 2, T - B, .09); { cb(DK, 0, B + .16, Zr + .05, W * .9, .34, .02); cb('#8fb4c6', 0, B + .19, Zr + .056, W * .82, .28, .02); } }
+      { const Z = -S.hl + .05, L = Zr - Z, m = (Zr + Z) / 2; if (kd === 'truck' || kd === 'dump' || kd === 'fire' || kd === 'amb' || kd === 'haul' || kd === 'tow' || kd === 'trash' || kd === 'sweep') { cb(IN, 0, B, Zr, S.hw * 2, T - B, .09); { cb(DK, 0, B + .16, Zr + .05, W * .9, .34, .02); cb('#8fb4c6', 0, B + .19, Zr + .056, W * .82, .28, .02); } }
         else if (kd === 'pickup') { cb(DK, 0, B - .3, m, S.hw * 2 - .1, .05, L); for (const s of [-1, 1]) cb(c, s * (S.hw - .07), B - .3, m, .1, .32, L); cb(c, 0, B - .3, Z, S.hw * 2 - .04, .32, .1); }
         else { cb(kd === 'jeep' ? DK : c, 0, B - .1, m, S.hw * 2 - .08, .09, L); if (kd === 'jeep') { cb('#a5653a', 0, B, Zr - .4, 1.1, .3, .5); cyl('#2b2e3d', 0, B, Z, .3, .18, .3, 14, 'z'); } } }
       if (op) cb(DK, 0, T - .05, Zt, W * 2 - .16, .07, .07); if (kd === 'jeep') cb(DK, 0, T - .05, Zr, W * 2 - .16, .08, .08);
@@ -202,7 +202,7 @@ function ridePose(v, dt) {
 // ---------------------------------------------------------------- 타기 / 내리기
 let vehTip = 0;
 function enterVeh(v) {
-  if (v.sink) return say('물에 잠겨서 움직이지 않아요' + (v.npc ? '' : ' · 멀리 가면 원래 자리로 돌아가요')); if (v.flat > .45) return v.cube && say('고철 덩어리라서 탈 수 없어요' + (v.npc ? '' : ' · 멀리 가면 새 차가 원래 자리에 돌아와요')); if (v.tp) return rightUp(v); if (v.hp === 0) return say('고장 나서 움직이지 않아요' + (v.npc ? '' : ' · 멀리 가면 고쳐져서 원래 자리로 돌아가요'));
+  if (v.sink) return say('물에 잠겨서 움직이지 않아요' + (v.npc ? '' : ' · 멀리 가면 원래 자리로 돌아가요')); if (v.flat > .45) return v.cube && say('고철 덩어리라서 탈 수 없어요' + (v.npc ? '' : ' · 멀리 가면 새 차가 원래 자리에 돌아와요')); if (v.tp) return rightUp(v); if (v.hp === 0) return say(v.jb ? '고장 난 차예요 · 고치거나 렉카로 끌어야 해요' : brokeTxt(v) || '고장 나서 움직이지 않아요' + (v.npc ? '' : ' · 멀리 가면 고쳐져서 원래 자리로 돌아가요'));
   if (!rideOk(v)) return; if (v.hk) hkTake(v); v.k = null; v.fell = v.fa = v.wh = v.whD = 0; if (v.npc) v.used = 1; P.veh = v; P.kart = true; v.out = v.on = true; v.st = v.th = 0; v.space.cols = []; v.v = v.vy = 0; v.vel.set(0, 0, 0); v.land = false; P.pos.copy(v.pos); P.vis = v.pos.y; P.yaw = v.yaw; P.ground = true; P.vy = P.speed = 0; P.swim = false; cam.cut = cam.fpv = false; look = 0; if (!v.S.air) cam.yaw = v.yaw + Math.PI;
   if (v.S.air) { v.t = Math.hypot(v.pos.x - v.home.x, v.pos.z - v.home.z) < 2 ? 0 : -1; noise(1.2, 700, .2); } else if (v.S.ride && !v.fork || v.crank) beep(620, .1, 'sine', .07, 0, 880); else [130, 165, 196].forEach((f, i) => beep(f * (v.S.ride ? 1.5 : 1), .16, 'sawtooth', .04, i * .1));
   v.rmp = null; if (v.S.air && !v.S.heli && v.t >= 0) say('섬 한 바퀴 자동 비행');   // 조작법은 PC에서만 화면 아래에 띄운다 (drvTip)
@@ -303,7 +303,7 @@ function trac(S, dir, off, th, dt) {
 let smO = null; const NOENG = new Set(['cycle', 'board', 'kick']);
 function hurt(o, S, dv) {
   if (!S.tough || dv < 2.5 || o.hurtT > clock || o.hp === 0) return; o.hurtT = clock + .3; crashMe(S, dv); o.hp = Math.max(0, (o.hp ?? 1) - (dv - 1.5) * .022 / S.tough); if (o.hp < .03) o.hp = 0; if (!NOENG.has(o.type)) smO = o;
-  if (o.hp === 0) { say(o === K ? '카트가 고장 났어요 · 내려서 새로 부르세요' : jo(S.n, '이', '가') + ' 고장 났어요 · 내려서 다른 차를 타세요'); msgT = 4; noise(.5, 220, .3); beep(220, .7, 'sawtooth', .05, .1, 45); }
+  if (o.hp === 0) { say(brokeTxt(o) || (o === K ? '카트가 고장 났어요 · 내려서 새로 부르세요' : jo(S.n, '이', '가') + ' 고장 났어요 · 내려서 다른 차를 타세요')); msgT = 4; noise(.5, 220, .3); beep(220, .7, 'sawtooth', .05, .1, 45); }
 }
 // 연기: 마지막으로 상한 차의 엔진에서만.  덩어리 16개를 돌려 쓰고, 연기가 없으면 그리지 않는다
 const SM = [...Array(16)].map(() => ({ t: 0 })), smIM = (() => { const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), basic({ color: '#ffffff', transparent: true, opacity: .34, depthWrite: false }, false), 16); im.frustumCulled = false; im.visible = false; for (let i = 0; i < 16; i++) im.setColorAt(i, white); scene.add(im); return im; })(); let smI = 0, smT = 0, smOn = false;
@@ -395,10 +395,10 @@ function updVehs(dt) {
     if (v === P.veh) { v.pos.set(P.pos.x, P.vis, P.pos.z); pose(v); v.g.visible = true; for (const m of v.g.children) m.visible = true; continue; }
     if (v.held) continue; if (v.away) { v.g.visible = false; continue; } if ((v.k || v.sh || v.tp && (!v.tp.r || v.tp.up !== undefined)) && !v.sink) shoved(v, dt);
     const d = Math.hypot(v.pos.x - P.pos.x, v.pos.z - P.pos.z), e = Math.hypot(v.pos.x - camera.position.x, v.pos.z - camera.position.z);
-    if (v.out && d > (v.jam > clock && !jobCar(v) ? 25 : HOME_D)) { const h = v.home, near = Math.hypot(h.x - P.pos.x, h.z - P.pos.z) < 7 || vehs.some(o => o !== v && Math.hypot(o.pos.x - h.x, o.pos.z - h.z) < Math.min(3, Math.hypot(o.home.x - h.x, o.home.z - h.z) - .3)); if (v.pool) { if (!inView(v.pos)) { v.rs = (v.rs || 0) + 1; toPool(v); } } else if (!near) { if (v.H) { if (v.H.v && !(v.H.k === 'haul' && v.H.v.pool)) hkOff(v.H); v.H.up = 1; } if (v.lf) liftFree(v); if (v.S.work) v.up = 0; v.pos.set(h.x, h.y, h.z); v.yaw = h.yaw; v.pitch = v.roll = v.sink = v.fell = v.fa = 0; v.k = v.sh = v.lie = v.tp = null; repair(v); v.hp = 1; v.out = false; v.rs = (v.rs || 0) + 1; vsync(v); pose(v); } }
+    if (v.out && !v.jb && d > (v.jam > clock && !jobCar(v) ? 25 : HOME_D)) { const h = v.home, near = Math.hypot(h.x - P.pos.x, h.z - P.pos.z) < 7 || vehs.some(o => o !== v && !(v.H && o.hk === v.H) && Math.hypot(o.pos.x - h.x, o.pos.z - h.z) < Math.min(3, Math.hypot(o.home.x - h.x, o.home.z - h.z) - .3)); if (v.pool) { if (!inView(v.pos)) { v.rs = (v.rs || 0) + 1; toPool(v); } } else if (!near) { if (v.H) { if (v.H.v && !(v.H.k === 'haul' && v.H.v.pool)) hkOff(v.H); v.H.up = 1; } if (v.lf) liftFree(v); if (v.S.work) v.up = 0; v.pos.set(h.x, h.y, h.z); v.yaw = h.yaw; v.pitch = v.roll = v.sink = v.fell = v.fa = 0; v.k = v.sh = v.lie = v.tp = null; saveHp(v); fixHome(v); v.out = false; v.rs = (v.rs || 0) + 1; vsync(v); pose(v); } }
     if (v.sink) { sinkStep(v, v.pos, dt); vsync(v); pose(v); v.g.visible = e < 260 && waterY(v.pos.x, v.pos.z) - v.pos.y < S_TOP(v); if (!v.g.visible) continue; }
     if (v.oars) { if (v.amp) setOars(v, v.amp = 0); for (const o of v.oars) o.visible = e < 120; }
-    if (!v.sink) v.g.visible = v.S.air && !v.S.heli ? true : v.house && !v.out ? cur === v.house.i : e < (v.S.ride ? 140 : v.type === 'car' || v.type === 'truck' ? 260 : 420); if (!v.g.visible) continue; if (v.type === 'car') for (let i = 1; i < v.g.children.length; i++) v.g.children[i].visible = e < 80;
+    if (!v.sink) v.g.visible = v.S.air && !v.S.heli ? true : v.house && !v.out ? cur === v.house.i : e < (v.S.ride ? 140 : v.type === 'car' || v.type === 'truck' || v.S.near ? 260 : 420); if (!v.g.visible) continue; if (v.type === 'car') for (let i = 1; i < v.g.children.length; i++) v.g.children[i].visible = e < 80;
     if (v.S.boat && e < 200) { const t = clock + v.ph; v.g.position.y = v.pos.y + Math.sin(t) * .07; v.g.rotation.set(Math.sin(t * .8) * .02, v.yaw, Math.sin(t * 1.1) * .035); } else if (v.S.air && !v.S.heli) v.g.position.y = v.pos.y + Math.abs(Math.sin(clock)) * .1;
   }
 }

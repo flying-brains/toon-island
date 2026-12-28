@@ -6,7 +6,7 @@ const beamM = basic({ color: '#a8ffd8', transparent: true, opacity: .26, depthWr
 let UF = null; const UH = 12.5, UD = 6;   // UH 떠 있는 높이, UD 차가 매달리는 거리
 function ufoStart() {
   if (night < .5 || EVT.chase || P.sit || P.veh?.S.air) return false; let b = null, bs = 1e9; const see = (p, S, q, w) => { const d = hyp(p, P.pos); if (d < 16 || d > 72 || lotAt(p.x, p.z, 1) && !q.c || labBase(p.x, p.z, 8)) return; const s = Math.abs(d - 34) + w + (inView(p) ? 0 : 40); if (s < bs) { bs = s; b = q; } };
-  for (const c of traffic) if (c.on && !c.ev && !c.rider && !c.H && !c.loose && c.y > -900 && flatten(c.S) && !c.S.ride) see(c, c.S, { c }, 0); for (const o of vehs) if (holdable(o) && !o.cube && !o.hk && !o.k && !o.tp && o.type === 'car' && !o.house) see(o.pos, o.S, { o }, 25); if (!b) return false;
+  for (const c of traffic) if (c.on && !c.ev && !c.rider && !c.H && !c.loose && c.y > -900 && flatten(c.S) && !c.S.ride) see(c, c.S, { c }, 0); for (const o of vehs) if (holdable(o) && !o.jb && !o.cube && !o.hk && !o.k && !o.tp && o.type === 'car' && !o.house) see(o.pos, o.S, { o }, 25); if (!b) return false;
   const p = b.c || b.o.pos, a = Math.random() * 6.28; UF = EVT.ufo = { ...b, ph: 'come', t: 0, x: p.x + Math.sin(a) * 190, y: p.y + 80, z: p.z + Math.cos(a) * 190, vx: 0, vz: 0, tl: 0, bk: 0, s: 0 }; ufoG.visible = true; say(ME.flag.end ? '🛸 누나가 또 자동차에게 연애 상담을 하러 내려와요!' : '🛸 하늘에서 이상한 불빛이 내려와요!'); msgT = 3.4; for (let i = 0; i < 5; i++) beep(500 + i % 2 * 260, .5, 'sine', .05, i * .34, 760 - i % 2 * 260); return true;
 }
 function ufoFree(U, k = 0) { const o = U.o; U.o = null; if (o?.held && U.has) dropV(o, U.vx * k, 0, U.vz * k, 1.2); U.has = false; }
