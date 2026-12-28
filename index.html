@@ -2261,7 +2261,8 @@ const tap = (x, y, z, label, fn, r = 1.7) => { let n = 0; return item(wpos(x, y,
 function pick2(x, y, z, list, r = 1.7) { const n = ITEMS[entry(list[0])[0]].name; tap(x, y, z, () => `물건 고르기 (${n}${list.length > 1 ? ' 등' : ''})`, () => openShelf(list), r); }
 const HELLO = { clinic: '진료실은 오른쪽이에요', bank: '돈 가방을 안전하게 옮겨 주실 분을 찾고 있어요', police: '섬은 오늘도 평화롭습니다! 순찰을 도와주시면 경찰차도 몰 수 있어요', fire: '불을 끄러 함께 가시면 소방차를 몰 수 있어요', hair: '의자 앞에서 원하는 색을 골라 보세요' };
 function pay(x, y, z, r = 1.8) {
-  const q = SH.bk; tap(x, y, z, () => SH.basket.length ? `계산하기 (${SH.basket.length}개 ${won(cartW())})` : MENU[q.k] ? '주문하기 · 알바' : '알바 알아보기', () => {
+  const q = SH.bk; if (q.k === 'auto' || q.k === 'tune') return;   // 알바가 없는 가게: 계산대에는 사고팔기·개조하기만 둔다
+  tap(x, y, z, () => SH.basket.length ? `계산하기 (${SH.basket.length}개 ${won(cartW())})` : MENU[q.k] ? '주문하기 · 알바' : '알바 알아보기', () => {
     if (!SH.basket.length && askTale(q)) return; if (SH.basket.length || MENU[q.k]) return openTill(q); beep(700, .12, 'sine', .07, 0, 900); openOffers(q);
   }, r);
 }
