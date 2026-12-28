@@ -81,11 +81,16 @@ function updBump() { for (const o of BMP) { const g = carG(o); if (!g.visible) c
 function repair(o) { if (!o.dn) return; o.dn = 0; if (o !== K) unflat(o); o.dmg = null; const g = carG(o); if (o.bmp) for (const b of Object.values(o.bmp)) if (b.bump) { g.remove(b); b.geometry.dispose(); } o.bmp = null; BMP.delete(o); for (const m of g.children) { if (m.g0) { m.geometry = m.g0; m.g1.attributes.position.copy(m.g0.attributes.position); m.g1.attributes.position.needsUpdate = true; m.dead.clear(); } if (m.p0) m.position.copy(m.p0); } }
 // ---------------------------------------------------------------- 전복: 차를 옆으로 구르는 상자로 본다.  tp = { a 구른 각, w 도는 속도, r 멈춤, t 멈춘 시간, up 세우는 중 }
 // +a는 왼쪽(-x)으로 넘어가는 쪽.  받침 모서리 너머로 무게중심이 가면 넘어가고, 면이 땅에 닿을 때마다 힘을 잃는다
-const HPI = Math.PI / 2, tipB = S => S.tb ??= S.hw < .5 ? { w: .5, h: .6, g: 1.1 } : S.ride ? { w: S.hw, h: .55, g: 1 } : { w: S.hw, h: S.h * .5, g: S.R ? 1 : 1.15 };
+// 넘어가기 쉬운 정도: g 비탈과 급회전, hit 충돌, slam 비탈에 떨어질 때, low 아주 낮은 턱에 걸렸을 때 (1보다 작을수록 잘 버틴다)
+const TK = { g: .77, hit: 1, slam: .77, low: .3 }, lowK = h => clamp(h / 1.3, TK.low, 1);
+const HPI = Math.PI / 2, tipB = S => S.tb ??= S.hw < .5 ? { w: .5, h: .6, g: 1.1 * TK.g } : S.ride ? { w: S.hw, h: .55, g: TK.g } : { w: S.hw, h: S.h * .5, g: (S.R ? 1 : 1.15) * TK.g };
 const canUp = o => o === K || !!o.S?.ride;   // 사람 힘으로 세울 수 있는 것: 카트와 작은 탈것(바이크, 사륜 바이크 등).  더 큰 차는 뒤집히면 끝이다
 const rolled = o => !!o.tp && (o.tp.up !== undefined || Math.cos(o.tp.a) < .93), tipable = S => !S.boat && !S.air && !S.mech && !S.hover && !S.trl;   // 메카는 네 발로 버틴다
 function tipPush(o, S, w) { if (!tipable(S) || o.sink) return; const T = o.tp ??= { a: 0, w: 0, t: 0 }; if (T.up !== undefined) return; T.r = 0; T.t = 0; T.w = clamp(T.w + w, -7, 7); FX.busy = clock + 3; }
-function tipHit(o, S, side) { if (o.rmC > clock) return; const b = tipB(S), w = -side * b.h * (o === K ? .85 : o === P.veh ? 1 : .78) / ((b.w * b.w + b.h * b.h) * 1.33); if (Math.abs(w) > .55) tipPush(o, S, w); }   // side: 옆으로 받은 속도 변화 (+x 쪽)
+function tipHit(o, S, side) {   // side: 옆으로 받은 속도 변화 (+x 쪽).  잇따라 부딪히거나 비비는 동안은 가장 센 것 하나만 친다
+  if (o.rmC > clock) return; const b = tipB(S), w = -side * TK.hit * b.h * (o === K ? .85 : o === P.veh ? 1 : .78) / ((b.w * b.w + b.h * b.h) * 1.33); if (Math.abs(w) <= .55) return;
+  const u = o.thT > clock && o.thW * w > 0 ? o.thW : 0; o.thT = clock + .5; if (Math.abs(w) <= Math.abs(u)) return; o.thW = w; tipPush(o, S, w - u);
+}
 function tipStep(o, S, phi, ax, dt, me, air) {
   if (S.mech || S.hover) return; let T = o.tp; const b = tipB(S), gs = Math.sin(phi) * 9.8 + ax, gc = Math.cos(phi) * 9.8;
   if (!T) { if (S.hw < .5 || air || o.tpOk > clock || Math.abs(gs) * b.h * b.g < gc * b.w) return; T = o.tp = { a: 0, w: Math.sign(gs) * .4, t: 0 }; }
@@ -109,11 +114,11 @@ function rightUp(o) { const T = o.tp; if (!T || T.up !== undefined || !T.r) retu
 // 구른 만큼 모형을 돌리고, 모서리로 선 만큼 들어 올린다
 function tipPose(g, o, S) { const T = o.tp; if (!T) return; const b = tipB(S), H = b.w * Math.abs(Math.sin(T.a)) + b.h * Math.abs(Math.cos(T.a)); _fv.set(0, H, 0).applyQuaternion(g.quaternion); g.rotateZ(T.a); g.position.add(_fv).sub(_fw.set(0, b.h, 0).applyQuaternion(g.quaternion)); g.position.y += T.y || 0; }
 const sideOf = (x, y, z, yaw, w) => { if (Math.abs(TY(x, z) - y) > .35) return 0; const s = Math.sin(yaw) * w, c = Math.cos(yaw) * w; return Math.atan2(TY(x + c, z - s) - TY(x - c, z + s), w * 2); };   // 옆 기울기: + 오른쪽(+x)이 높다
-function kartTip(dt) { const w = dt > 0 ? wrapA(P.yaw - (K.y0 ?? P.yaw)) / dt : 0; K.y0 = P.yaw; const sl = K.slam || 0, ph = floorCol && !floorCol.arc || P.dip ? 0 : sideOf(P.pos.x, P.pos.y, P.pos.z, P.yaw, .62); if (sl) { K.slam = 0; if (Math.abs(ph) > .22) tipPush(K, KS, Math.sign(ph) * Math.min(4, -sl * Math.abs(ph) * .55)); } if (!P.dip) tipStep(K, KS, ph, clamp(P.speed * (P.rv || 1) * w * .28, -6, 6), dt, true, !P.ground); tipPose(kartG, K, KS); }
+function kartTip(dt) { const w = dt > 0 ? wrapA(P.yaw - (K.y0 ?? P.yaw)) / dt : 0; K.y0 = P.yaw; const sl = K.slam || 0, ph = floorCol && !floorCol.arc || P.dip ? 0 : sideOf(P.pos.x, P.pos.y, P.pos.z, P.yaw, .62); if (sl) { K.slam = 0; if (Math.abs(ph) > .28) tipPush(K, KS, Math.sign(ph) * Math.min(4, -sl * Math.abs(ph) * .55 * TK.slam)); } if (!P.dip) tipStep(K, KS, ph, clamp(P.speed * (P.rv || 1) * w * .28, -6, 6), dt, true, !P.ground); tipPose(kartG, K, KS); }
 // 충돌 하나를 차 하나에 적용한다.  (nx, nz) 밀리는 방향, dv 잃은 속도
 function bumpX(o, S, n, cx, cz, dv, me = true) {
   if (me && (o !== K || dv > 4.5)) hurt(o, S, dv); if (dv < 2.2) return; const [x, y, z] = posO(o), yaw = me ? P.yaw : o.yaw, s = Math.sin(yaw), c = Math.cos(yaw), X = cx - x, Z = cz - z; boom(dv / 19, cx, y + .1, cz, me, paintOf(o), n.x, n.z);
-  dent(o, S, X * c - Z * s, X * s + Z * c, n.x * c - n.z * s, n.x * s + n.z * c, clamp((dv - 2) * .036, 0, .4) / Math.sqrt(S.tough || 1)); tipHit(o, S, (n.x * c - n.z * s) * dv);
+  dent(o, S, X * c - Z * s, X * s + Z * c, n.x * c - n.z * s, n.x * s + n.z * c, clamp((dv - 2) * .036, 0, .4) / Math.sqrt(S.tough || 1)); tipHit(o, S, (n.x * c - n.z * s) * dv * (n.top === undefined ? 1 : lowK(n.top - y + .5)));
 }
 function jolted(b, o, S, dx, dz, cx, cz, dv, side) {   // 차끼리 부딪혔을 때 (kick에서)
   if (b.me) hurt(o, S, dv); if (dv > 2.2) { const s = Math.sin(b.yaw), c = Math.cos(b.yaw), X = cx - b.x, Z = cz - b.z; dent(o, S, X * c - Z * s, X * s + Z * c, side / dv, (dx * s + dz * c) / dv, clamp((dv - 1.5) * .045, 0, .42) / Math.sqrt(S.tough || 1)); if (!b.me && dv > 1.5) hazard(o, S); } if (b.me || b.tc || !S.lean) tipHit(o, S, side);
