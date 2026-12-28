@@ -96,6 +96,16 @@ const glow = color => basic({ color });
 
 // ---------------------------------------------------------------- 지오메트리 빌더 (재질별로 병합)
 const scene = new THREE.Scene();
+// three는 매 프레임 모든 물체의 행렬을 새로 곱한다.  대신 지난번과 달라진 것과 그 자식만 고친다.  숨은 것은 건너뛰고, 그사이 부모가 움직였으면 _mf를 남겨 다시 보일 때 고친다
+scene.matrixWorldAutoUpdate = false;
+{ const T = THREE.Object3D.prototype, add = T.add, um = T.updateMatrix; T.add = function (...a) { for (const o of a) if (o) o._mf = 1; return add.apply(this, a); }; T.updateMatrix = function () { um.call(this); this._md = 1; }; }   // _md: 다른 코드가 직접 행렬을 만졌다
+function syncM(o, f, all) {
+  if (!o.visible && !all) { if (f) o._mf = 1; return; } if (o._mf) { f = true; o._mf = 0; }
+  const p = o.position, q = o.quaternion, s = o.scale, c = o._mc ??= new Float64Array(10);
+  if (o._md || c[0] !== p.x || c[1] !== p.y || c[2] !== p.z || c[3] !== q._x || c[4] !== q._y || c[5] !== q._z || c[6] !== q._w || c[7] !== s.x || c[8] !== s.y || c[9] !== s.z) { c[0] = p.x; c[1] = p.y; c[2] = p.z; c[3] = q._x; c[4] = q._y; c[5] = q._z; c[6] = q._w; c[7] = s.x; c[8] = s.y; c[9] = s.z; if (o.matrixAutoUpdate) o.updateMatrix(); o._md = 0; f = true; }
+  if (f || o.matrixWorldNeedsUpdate) { if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); o.matrixWorldNeedsUpdate = false; if (o.isSkinnedMesh) o.bindMatrixInverse.copy(o.matrixWorld).invert(); f = true; }
+  const k = o.children; for (let i = 0; i < k.length; i++) syncM(k[i], f, all);
+}
 // 집마다 s0.. = 층별 외관 / f0.. = 층별 실내 / roof / idle = 비활성일 때의 닫힌 문·불투명 창
 let groups = { base: new THREE.Group() };
 let matSet = 'w';

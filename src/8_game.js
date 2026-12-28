@@ -4,7 +4,7 @@ const touch = matchMedia('(pointer:coarse)').matches; if (touch) document.body.c
 const ecoOn = () => { try { return !!JSON.parse(localStorage.getItem('toon-island-opt'))?.eco; } catch { return false; } };
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !ecoOn(), powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-let wideK = 0;   // 폰·태블릿 가로 화면 정도 (0 세로 ~ 1 가로): 카메라를 당기고 시야각을 좁힌다
+shadeHook(); let wideK = 0;   // 폰·태블릿 가로 화면 정도 (0 세로 ~ 1 가로): 카메라를 당기고 시야각을 좁힌다
 const camera = new THREE.PerspectiveCamera(60, 1, .09, 4200); camera.layers.enable(1);
 
 const hemi = new THREE.HemisphereLight('#fff', '#fff', 1); scene.add(hemi);
@@ -56,7 +56,7 @@ const shP = V3(); let shYaw = 0;
 function setShadow() { sun.castShadow = !!opt.shadow; if (!opt.shadow) { sun.shadow.map?.dispose(); sun.shadow.map = null; } shYaw = 99; redraw = true; }   // 끄면 지도 메모리도 비우고, 켜면 바로 새로 그린다
 setShadow();
 function render() {
-  if (DL?.op && DL.o.eye) eyeCam(DL.o.eye); redraw = false; cullNear(); renderer.info.reset(); renderer.info.render.frame++; const mv = Math.abs(bot.position.x - shP.x) + Math.abs(bot.position.y - shP.y) + Math.abs(bot.position.z - shP.z) + Math.abs(bot.rotation.y - shYaw) > .004; renderer.shadowMap.autoUpdate = frameNo++ % clamp(Math.round((rest ? 67 : 34) / frameMs), 1, rest ? 4 : touch ? 3 : 2) === 0 || mv || todGo !== null; if (renderer.shadowMap.autoUpdate) { shP.copy(bot.position); shYaw = bot.rotation.y; }
+  if (DL?.op && DL.o.eye) eyeCam(DL.o.eye); redraw = false; cullNear(); farStep(); if (P.veh) syncM(P.veh.g, 0, 1); syncM(bot, 0, 1); syncM(kartG, 0, 1); syncM(scene); renderer.info.reset(); renderer.info.render.frame++; const mv = Math.abs(bot.position.x - shP.x) + Math.abs(bot.position.y - shP.y) + Math.abs(bot.position.z - shP.z) + Math.abs(bot.rotation.y - shYaw) > .004; renderer.shadowMap.autoUpdate = frameNo++ % clamp(Math.round((rest ? 67 : 34) / frameMs), 1, rest ? 4 : touch ? 3 : 2) === 0 || mv || todGo !== null; if (renderer.shadowMap.autoUpdate) { shP.copy(bot.position); shYaw = bot.rotation.y; }
   if (rt) { renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(pScene, pCam); } else renderer.render(scene, camera);
   stat.calls = renderer.info.render.calls; stat.tris = renderer.info.render.triangles;
 }
