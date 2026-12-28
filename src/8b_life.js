@@ -208,15 +208,27 @@ function chat(n) {
 // ---------------------------------------------------------------- 주민 움직임
 const offFolk = n => { if (n.id && !n.spot) n.id.n = null; n.on = n.m.visible = false; n.y = n.item.pos.y = -999; n.cross = null; };
 function spawnWalk(n, init) { for (let k = 0; k < 14; k++) { const [w, i, p, h] = WP[rint(WP.length)], d = hyp(p, P.pos); if (d < (init ? 7 : 45) || d > LIFE.walkR - 5 || Math.random() > h || !init && d < 85 && inView(p) || folk.some(o => o.on && hyp(o, p) < 5)) continue; Object.assign(n, { on: true, way: w, s: w.c[i], dir: Math.random() < .5 ? 1 : -1, dx: 0, dz: 0, sh: 0, stop: 0, cross: null, next: 8 + Math.random() * 30, talk: 0 }); pickId(n, p); return true; } return false; }
-// 플레이어(또는 타고 있는 것)와 겹치면 비켜선다. 빠르게 다가오면 미리 폴짝 피한다
+// 걷거나 뛰는 플레이어: 1초 앞을 내다보고 너무 가까워질 것 같으면 옆으로 비켜 걷는다.  ax·az 비키는 속도, sk 걷는 동작에 쓰는 빠르기, sg 정면으로 마주칠 때 비킬 쪽
+function giveWay(n, dt) {
+  const x = n.x - P.pos.x, z = n.z - P.pos.z, d = Math.hypot(x, z), ax = n.ax || 0, az = n.az || 0; if (d > 8 && !ax && !az) return null;
+  const a = n.want ?? n.yaw, wx = Math.sin(P.yaw) * P.speed - Math.sin(a) * n.v, wz = Math.cos(P.yaw) * P.speed - Math.cos(a) * n.v, w = Math.hypot(wx, wz), t = w > .2 ? clamp((x * wx + z * wz) / (w * w), 0, 1) : 0, C = n.K ? .7 : .95; let cx = x - wx * t, cz = z - wz * t, l = Math.hypot(cx, cz), vx = 0, vz = 0;
+  if (l < C) {
+    const need = C - l; if (l < .3 && w > .2) { const s = (cx * wz - cz * wx) / w; if (!n.sg) n.sg = Math.abs(s) > .03 ? Math.sign(s) : Math.random() < .5 ? 1 : -1; cx = wz / w * n.sg; cz = -wx / w * n.sg; l = 1; } else { if (l < .01) { cx = Math.cos(P.yaw); cz = -Math.sin(P.yaw); l = 1; } if (l > .5) n.sg = 0; }
+    const s = Math.min(1.5 + P.speed * .3, need / Math.max(t, .3) * 1.4); vx = cx / l * s; vz = cz / l * s;
+  } else n.sg = 0;
+  const k = 1 - Math.exp(-dt * 9); n.ax = lerp(ax, vx, k); n.az = lerp(az, vz, k); n.sk = Math.hypot(n.ax, n.az); if (n.sk < .02 && l >= C) n.ax = n.az = n.sk = 0;
+  let ex = n.ax * dt, ez = n.az * dt; const M = n.K ? .42 : .5, q = Math.hypot(x + ex, z + ez); if (q < M) { const h = Math.min(M - q, dt * 8); ex += q > .01 ? (x + ex) / q * h : Math.cos(P.yaw) * h; ez += q > .01 ? (z + ez) / q * h : -Math.sin(P.yaw) * h; } return ex || ez ? [ex, ez] : null;
+}
+// 타고 있는 것과 겹치면 비켜선다. 빠르게 다가오면 미리 폴짝 피한다
 function dodge(n, dt) {
-  if (P.sit?.bus || Math.abs(n.y - P.pos.y) > 1.8) return null; const S = P.veh?.S, r = S ? S.hw : P.kart ? .7 : .27, hl = S ? S.hl - S.hw : 0, fast = P.speed > 4, f = hl + (fast ? P.speed * .45 : 0), ux = Math.sin(P.yaw), uz = Math.cos(P.yaw), x = n.x - P.pos.x, z = n.z - P.pos.z, a = x * ux + z * uz, t = clamp(a, -hl, f), ex = x - ux * t, ez = z - uz * t, d = Math.hypot(ex, ez), R = r + .3 + (fast ? .35 : 0); if (d >= R) return null;
+  if (P.sit?.bus || Math.abs(n.y - P.pos.y) > 1.8) { n.ax = n.az = 0; return null; } if (!P.veh && !P.kart && !P.sit) return giveWay(n, dt); n.ax = n.az = 0; const S = P.veh?.S, r = S ? S.hw : P.kart ? .7 : .27, hl = S ? S.hl - S.hw : 0, fast = P.speed > 4, f = hl + (fast ? P.speed * .45 : 0), ux = Math.sin(P.yaw), uz = Math.cos(P.yaw), x = n.x - P.pos.x, z = n.z - P.pos.z, a = x * ux + z * uz, t = clamp(a, -hl, f), ex = x - ux * t, ez = z - uz * t, d = Math.hypot(ex, ez), R = r + .3 + (fast ? .35 : 0); if (d >= R) return null;
   const hard = clamp(a, -hl, hl), hd = Math.hypot(x - ux * hard, z - uz * hard) < r + .27, k = hd ? R - d : Math.min(R - d, dt * 9); if (fast && n.hop <= 0) { n.hop = .5; beep(720, .14, 'sine', .07, 0, 1200); if (bubT <= 0) speak(n, n.K ? n.K.cry[0] : ['앗, 깜짝이야!', '으앗!', '조심하세요~!'][rint(3)], 1.5); } return d > .01 ? [ex / d * k, ez / d * k] : [uz * k, -ux * k];
 }
 function newGoal(n) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * n.spot.r; n.goal = { x: n.spot.x + Math.cos(a) * r, z: n.spot.z + Math.sin(a) * r }; n.stuck = 0; }
 function updLocal(n, dt, d) {
   if (!n.on) { for (let k = 0; k < 40 && !n.on; k++) { newGoal(n); const p = V3(n.goal.x, 0, n.goal.z); p.y = TY(p.x, p.z); if (p.y < waterY(p.x, p.z) + .3) continue; gather(p, 1.5); const f = floorAt(p, .1, p.y + .6), q = p.clone(); pushOut(q, .4, f, f + 1.3, .3); if (hyp(q, p) > .01 || f - p.y > .35) continue; n.x = p.x; n.y = f; n.z = p.z; n.on = true; n.t = Math.random() * 4; } if (!n.on) return; }
   const ox = n.x, oz = n.z; let go_ = 0; if (n.stop <= 0 && !n.mate) { if (n.t > 0) n.t -= dt; else { if (!n.goal) newGoal(n); const x = n.goal.x - n.x, z = n.goal.z - n.z, l = Math.hypot(x, z); if (l < .3 || n.stuck > .7) { n.goal = null; n.t = 1 + Math.random() * 5; } else { go_ = Math.min(n.spd, l / dt); n.x += x / l * go_ * dt; n.z += z / l * go_ * dt; n.want = Math.atan2(x, z); } } }
+  else if (n.mate && n.stop <= 0 && !n.ax) { const x = n.mate.x - n.x, z = n.mate.z - n.z, l = Math.hypot(x, z); if (l > (n.back ? 1 : 1.3) && l < 9 && !(n.stuck > .7)) { n.back = 1; go_ = Math.min(.9, n.spd); n.x += x / l * go_ * dt; n.z += z / l * go_ * dt; } else n.back = 0; }
   const e = dodge(n, dt); if (e) { n.x += e[0]; n.z += e[1]; }
   if ((go_ || e) && d < 70) { const p = _f.set(n.x, 0, n.z); gather(p, 1.2); pushOut(p, .27, n.y, n.y + 1.25, .35); const f = floorAt(p, .15, n.y + .43); if (Math.abs(f - n.y) > .5 || f < waterY(p.x, p.z) - .05) { n.x = ox; n.z = oz; n.stuck = 9; } else { n.x = p.x; n.z = p.z; n.y = f; } }
   if (go_) { const m = Math.hypot(n.x - ox, n.z - oz); n.stuck = m < go_ * dt * .35 ? (n.stuck || 0) + dt : 0; } n.v = go_ && n.stuck < .2 ? go_ : 0;
@@ -235,14 +247,14 @@ function updWalk(n, dt) {
   else { samp(n.way, n.s, _p); x = _p.x; z = _p.z; y = _p.y; n.want = _p.yaw + (n.dir < 0 ? Math.PI : 0); n.sh = lerp(n.sh, n.way.br || n.way.corner ? 0 : .32, 1 - Math.exp(-dt * 3)); x -= Math.cos(n.want) * n.sh; z += Math.sin(n.want) * n.sh; }
   // 길이 바뀌는 순간 튀지 않도록 차이를 천천히 없앤다
   if (wasX !== undefined && n.fresh === n.way && Math.hypot(x - wasX, z - wasZ) > .5 && Math.hypot(x - wasX, z - wasZ) < 3) { n.dx += wasX - x; n.dz += wasZ - z; } n.fresh = n.way; n.bx = x; n.bz = z;
-  const k = Math.exp(-dt * 1.6); n.dx *= k; n.dz *= k; n.x = x + n.dx; n.z = z + n.dz; n.y = y; const e = dodge(n, dt); if (e) { n.dx += e[0]; n.dz += e[1]; n.x += e[0]; n.z += e[1]; }
+  const k = Math.exp(-dt * (n.ax || n.az ? .3 : 1.6)); n.dx *= k; n.dz *= k; n.x = x + n.dx; n.z = z + n.dz; n.y = y; const e = dodge(n, dt); if (e) { const p = _f.set(n.x + e[0], 0, n.z + e[1]); gather(p, 1.2); pushOut(p, .27, y + .1, y + 1.25, .35); if (Math.hypot(p.x - n.x, p.z - n.z) < .6) { n.dx += p.x - n.x; n.dz += p.z - n.z; n.x = p.x; n.z = p.z; } }
 }
 function wrapA(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }   // 메카가 로딩 중에도 쓴다
 function poseFolk(n, dt, d) {
   const e = hyp(n, camera.position); n.m.visible = e < 130; n.m.castShadow = e < 30; n.item.pos.set(n.x, n.y + .4, n.z); if (!n.m.visible) return; const see = d < 4.2 && Math.abs(n.y - P.pos.y) < 2, tp = Math.atan2(P.pos.x - n.x, P.pos.z - n.z);
   if (n.gasp > clock) n.want = Math.atan2(n.gx - n.x, n.gz - n.z); else if (n.stop > 0) n.want = tp; else if (n.mate) n.want = Math.atan2(n.mate.x - n.x, n.mate.z - n.z); if (n.want !== undefined) n.yaw += wrapA(n.want - n.yaw) * (1 - Math.exp(-dt * 7)); n.head = lerp(n.head, see ? clamp(wrapA(tp - n.yaw), -1.1, 1.1) : Math.sin(clock * .5 + n.ph) * .25, 1 - Math.exp(-dt * 5));
   if (see && !n.met && !P.veh) { n.met = true; if (n.wave <= 0 && Math.random() < .5) n.wave = 1.3; } else if (d > 14) n.met = false;
-  n.ph += n.v * dt * 3.7 / n.size; const A = clamp(n.v / 1.1, 0, 1) * .62, w = Math.sin(n.ph) * A, b = n.b; n.wave = Math.max(0, n.wave - dt); n.hop = Math.max(0, n.hop - dt); const h = n.hop > 0 ? Math.sin((.5 - n.hop) / .5 * Math.PI) : 0, g = n.mate ? Math.max(0, Math.sin(clock * 1.1 + (n.lead ? 0 : Math.PI))) * (.5 + .4 * Math.sin(clock * 6)) : 0;
+  const sv = Math.max(n.v, n.sk || 0); n.sk = 0; n.ph += sv * dt * 3.7 / n.size; const A = clamp(sv / 1.1, 0, 1) * .62, w = Math.sin(n.ph) * A, b = n.b; n.wave = Math.max(0, n.wave - dt); n.hop = Math.max(0, n.hop - dt); const h = n.hop > 0 ? Math.sin((.5 - n.hop) / .5 * Math.PI) : 0, g = n.mate ? Math.max(0, Math.sin(clock * 1.1 + (n.lead ? 0 : Math.PI))) * (.5 + .4 * Math.sin(clock * 6)) : 0;
   b[1].rotation.set(0, n.head, Math.sin(n.ph) * .04 * A); b[2].rotation.set(-w - g * .9 - h * 2, 0, -.07 - h * .6); b[3].rotation.set(w - h * 2, 0, .07 + h * .6); if (n.wave > 0) { const q = Math.min(1, n.wave * 4); b[3].rotation.set(lerp(w, 0, q), 0, lerp(.07, 2.6 + Math.sin(clock * 14) * .3, q)); } b[4].rotation.x = w; b[5].rotation.x = -w;
   n.m.position.set(n.x, n.y + Math.abs(Math.cos(n.ph)) * .03 * A + h * .55, n.z); n.m.rotation.y = n.yaw;
 }
@@ -284,7 +296,7 @@ const hidePet = n => { n.on = n.m.visible = false; n.y = n.item.pos.y = -999; };
 function posePet(n, dt) {
   const e = hyp(n, camera.position); n.m.visible = e < 75; n.m.castShadow = e < 22; n.item.pos.set(n.x, n.y + .5, n.z); if (!n.m.visible) return; const d = hyp(n, P.pos), see = d < 5 && Math.abs(n.y - P.pos.y) < 2, tp = Math.atan2(P.pos.x - n.x, P.pos.z - n.z), b = n.b;
   if (n.stop > 0) n.want = tp; if (n.want !== undefined) n.yaw += wrapP(n.want - n.yaw) * (1 - Math.exp(-dt * 8)); n.head = lerp(n.head, see ? clamp(wrapP(tp - n.yaw), -1, 1) : Math.sin(clock * .6 + n.ph * .1) * .35, 1 - Math.exp(-dt * 6)); n.joy = Math.max(0, n.joy - dt); n.hop = Math.max(0, n.hop - dt);
-  n.ph += n.v * dt * 2.4 / n.h; const A = clamp(n.v / 1, 0, 1), hopper = n.K.hop, w = Math.sin(n.ph) * .6 * A; n.idle = n.v < .05 && n.hop <= 0 ? (n.idle || 0) + dt : 0; n.sit = lerp(n.sit, n.idle > 1.6 && !hopper ? 1 : 0, 1 - Math.exp(-dt * 5));
+  const sv = Math.max(n.v, n.sk || 0); n.sk = 0; n.ph += sv * dt * 2.4 / n.h; const A = clamp(sv, 0, 1), hopper = n.K.hop, w = Math.sin(n.ph) * .6 * A; n.idle = sv < .05 && n.hop <= 0 ? (n.idle || 0) + dt : 0; n.sit = lerp(n.sit, n.idle > 1.6 && !hopper ? 1 : 0, 1 - Math.exp(-dt * 5));
   // 앉기: 앞다리는 세우고 엉덩이를 낮춘다
   const a = .34 * n.sit, h = n.h + .03, dy = h - h * Math.cos(a) - n.lz * Math.sin(a), back = Math.acos(clamp((h * Math.cos(a) - n.lz * Math.sin(a) + dy) / h, 0, 1)); b[0].rotation.x = -a; b[0].position.y = dy;
   b[1].rotation.set(a * .8 + (n.joy > 0 ? -.2 : 0), n.head, n.joy > 0 ? Math.sin(clock * 5) * .15 : 0); if (hopper) { b[2].rotation.x = b[3].rotation.x = w; b[4].rotation.x = b[5].rotation.x = -w; } else { b[2].rotation.x = w + a; b[3].rotation.x = -w + a; b[4].rotation.x = -w + a - back; b[5].rotation.x = w + a - back; }

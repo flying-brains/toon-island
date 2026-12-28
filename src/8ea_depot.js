@@ -4,7 +4,7 @@
 var JD = { t: 0, L: new Map() };
 const jcKey = v => `jc:${POOL.indexOf(v)}:${rint(1e6)}`, jcCar = k => POOL[+k.split(':')[1]], yardP = (q, x, z) => { const [a, b] = toW(q, x, z); return { x: a, y: q.y + .1, z: b, yaw: q.a, n: q.n }; };
 const shopOfK = k => shops.find(q => q.k === k), parkedOn = v => v.hk?.k === 'haul' && !!v.hk.o && !v.hk.o.out;
-const jcNeed = m => m.steps.some((s, i) => i >= m.st && (s.jc || s.veh) === m.jc.key);   // 앞으로도 그 차가 필요한가
+const jcNeed = m => m.k === 'fixcar' || m.steps.some((s, i) => i >= m.st && (s.jc || s.veh) === m.jc.key);   // 앞으로도 그 차가 필요한가
 function jcTruck(k) { if (k === 'haul' || k === 'tow') for (const [j, m] of JD.L) { const c = jcCar(j); if (m.state === 'on' && c.jb === j && jcNeed(m) && c.hk?.k === k && c.hk.o) return c.hk.o; } return null; }   // 두 대 가운데 임무 차를 싣거나 끌고 있는 것
 const oneOf = (k, m) => !onJobs().some(o => o !== m && o.jc && o.k === k);   // 배송과 견인은 한 번에 하나만
 function jcReady(m) { const v = m.jc && jcCar(m.jc.key); if (m.jc && (m.k === 'haul' || m.k === 'tow') && !oneOf(m.k, m)) return false; return !m.jc || !!v && !v.jb && (v.away || m.jc.on === 'haul' && parkedOn(v)); }
