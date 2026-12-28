@@ -73,7 +73,7 @@ function homeClick(j) {
   if (a === 'col') { const k = HS.buy; if (CPRI[k] && unl(k) && ME.cars.length < slots() && ME.won >= CPRI[k]) { spend(CPRI[k]); const r = { k, c: b }; ME.cars.push(r); HS.last = r; HS.buy = null; dock(); note('car:' + k); BG.note = `${jo(catN(k), '을', '를')} 샀어요! 밖에서 호출하면 바로 와요`; saveMe(); } }
   if (a === 'sell') { const r = ME.cars[+b]; if (r && HS.sell !== +b) HS.sell = +b; else if (r) { HS.sell = -1; const v = HS.v.find(v => v.rec === r); if (v && jobCar(v)) BG.note = '지금 임무에 쓰고 있는 차예요'; else { if (v) v.out = false; if (r.k === 'kart') hideKart(); ME.cars.splice(+b, 1); if (HS.last === r) HS.last = null; earn(CPRI[r.k] / 2, 'sell'); dock(); BG.note = `${jo(catN(r.k), '을', '를')} 팔았어요`; saveMe(); } } }
   if (a === 'call') { const r = callL()[+b]; closeBag(); return callVeh(r); } if (a === 'home') return navH('🏡', homeP(+b), HM[+b].n); if (a === 'shop') { const q = shops.find(q => q.k === b); return navH(q.i, shopPos(q), q.n); }
-  if (a === 'tale') return openTale(SQ[b], HS.tale?.b); if (a === 'yes') { const { q } = HS.tale; closeBag(); note('tale:' + q.id); return takeClue({ q, i: 0 }); } if (a === 'no') { const { b: t } = HS.tale; closeBag(); return t && !t.bd ? MENU[t.k] ? openTill(t) : openOffers(t) : undefined; }
+  if (a === 'tale') { closeBag(); return openTale(SQ[b], JB.src, 1); } if (a === 'yes') { const { q } = HS.tale; closeBag(); note('tale:' + q.id); return takeClue({ q, i: 0 }); } if (a === 'no') { const { b: t, o } = HS.tale; closeBag(); return o ? openOffers(t) : t && MENU[t.k] ? openTill(t) : undefined; }
   if (a === 'sq') HS.open = HS.open === b ? null : b; if (a === 'sre') { startSide(SQ[b]); closeBag(); return; } if (a === 'sgo') { const m = sideJob(b); if (m) { JB.free = 0; navTo(m); closeBag(); return jsay(`🧭 ${goText(m)}`, 2.6); } } if (a === 'sq0') { const m = sideJob(b); if (m) fail(m, '스스로 포기했어요'); }
   drawBag();
 }
@@ -146,12 +146,11 @@ for (let j = 1; j < HM.length; j++) marks.push({ i: '🏷️', get on() { return
 for (let i = 0; i < 4; i++) LINES.push(() => { const L = SQK.filter(taleOn); return L.length ? SQ[pickOne(L)].ru : '섬의 비밀을 다 아시는 분이죠? 소문이 자자해요!'; });
 // 팔려고 내놓은 집 앞의 푯말
 HM.forEach((m, j) => { if (!j) return; const h = houses[m.i], [x, z] = toW(h, h.p.xL + 1.5, 10.9); m.sign = LM(x, z, h.a, (g, s) => { for (const q of [-.62, .62]) cb('#8a5a3a', q, -.4, 0, .1, 1.9, .1); cb('#fffdf5', 0, .62, 0, 1.5, .96, .08); panel(['🏠 집 팝니다', `차고 ${m.slots}칸`], '#fffdf5', '#b8431a', 0, 1.1, .045, 1.42, .88); col(-.7, -.2, -.08, .7, 1.6, .08); m.cols = cols; m.it = item(V3(0, 1, .3), () => `${m.n} 살펴보기`, () => openHouse(j), { r: 2.6, id: '집 팝니다' }); }); m.y = m.it.pos.y; });
-// ---------------------------------------------------------------- 이야기를 꺼내는 사람: 가게 주인은 알바를 알아볼 때, 명소의 주민은 가까이 가면 먼저 말을 건다
+// ---------------------------------------------------------------- 이야기를 꺼내는 사람: 가게 주인은 계산대에서, 명소의 주민은 가까이 가면 먼저 말을 건다
 const byOf = k => (SQ[k] || STP[k]).by, taleOn = k => !!SQ[k] && (ME.flag.stc | 0) >= (SQ[k].nd || 0) && !ME.sq[k]?.d && !ME.sq[k]?.c.includes(0), taleShop = k => { const s = SQ[k].by.s; return s && shops.find(q => q.k === s[0] && (q.v || 0) === (s[1] || 0)); };
 for (const k of SQK) SQ[k].by.q = taleShop(k);
 function taleOf(b) { const k = b && !b.folk && SQK.find(k => taleOn(k) && (b.bd ? SQ[k].by.bd === b.k : SQ[k].by.q === b)); return k ? SQ[k] : null; }
-function openTale(q, b) { HS.tale = { q, b }; if (b) HS.told = b; beep(620, .09, 'triangle', .08, 0, 760); beep(780, .1, 'triangle', .07, .1, 640); openBag('tale'); }
-function askTale(b) { const q = !b.bd && HS.told !== b && taleOf(b); if (!q) return false; openTale(q, b); return true; }   // 가게에 들어와 처음 말을 걸면 이야기부터 꺼낸다
+function openTale(q, b, o) { HS.tale = { q, b, o }; if (b) HS.told = b; beep(620, .09, 'triangle', .08, 0, 760); beep(780, .1, 'triangle', .07, .1, 640); openBag('tale'); }   // b 가게나 게시판, o 알바 목록에서 눌렀으면 1
 function taleRow(b) { const q = taleOf(b); return q ? `<div class="it"><span class="ic">${q.i}</span><div>${q.by.n}의 부탁<small>${q.by.hi}</small><small class="py">📜 사이드 퀘스트 · <b>${won(q.won)}</b></small></div>${hb('tale:' + q.id, '이야기 듣기', 'go')}</div>` : ''; }
 const talks = k => !!k && (stWho() === k || taleOn(k));   // 부탁이 있거나 메인 스토리에서 만날 차례
 HS.g = (() => { addFolk({ look: 0 }); const n = folk.pop(); n.on = false; n.k = null; n.item.pri = .45; n.item.r = 2.8; n.item.label = () => talks(n.k) ? jo(n.name, '과', '와') + ' 이야기하기' : n.name + '에게 인사하기'; n.item.act = () => { n.stop = 5; n.wave = 1.2; n.hi = 1; if (stWho() === n.k) return stMeet(n); if (taleOn(n.k)) openTale(SQ[n.k], null); else speak(n, byOf(n.k).bye || '부탁해요!'); }; return n; })();
@@ -180,4 +179,4 @@ function homeStep(dt) {
   giveStep(dt); if (HS.near) HS.near.g.rotation.y += dt * .8; const h = HS.pr.ghost; if (h?.visible) { h.position.y = TY(h.position.x, h.position.z) + .15 + Math.sin(clock * 2) * .12; h.rotation.y = Math.atan2(P.pos.x - h.position.x, P.pos.z - h.position.z); }
 }
 { const base = updLife; updLife = dt => { base(dt); homeStep(dt); }; }
-Object.assign(window.demo, { taleOn, taleOf, openTale, askTale, HS, HM, CPRI, SQ, SQK, CLUE, UPS, BIKE, mine, myVeh, callVeh, callKey, dock, homeClick, openAuto, openUp, openHouse, moveHome, sideJob, startSide, takeClue, sqOf, atHome, rested, hpMax, enMax, upL, slots, homeP, spots, jobBusy, homeCost });
+Object.assign(window.demo, { taleOn, taleOf, openTale, HS, HM, CPRI, SQ, SQK, CLUE, UPS, BIKE, mine, myVeh, callVeh, callKey, dock, homeClick, openAuto, openUp, openHouse, moveHome, sideJob, startSide, takeClue, sqOf, atHome, rested, hpMax, enMax, upL, slots, homeP, spots, jobBusy, homeCost });
