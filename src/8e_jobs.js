@@ -5,7 +5,7 @@
 // ME.jobs에 그대로 저장되므로 m에는 글자와 숫자만 담는다.  차·손님·불은 그때그때 찾는다
 var NG = null, NAV = null, JB = { src: null, tab: 'job', reqT: 25, near: {}, lastHp: 1, lastV: null, lastMe: 100, use: new Map(), nT: 0, txt: '', ang: 999, fire: 0 };
 const JMAX = 3, R500 = v => Math.round(v / 500) * 500, pickOne = L => L[rint(L.length)], onJobs = () => ME.jobs.filter(m => m.state === 'on'), stepOf = m => m.steps[m.st], mmss = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
-function jobBusy() { return onJobs().some(m => !m.sq || m.left !== null); }
+function jobBusy() { return inShip() || onJobs().some(m => !m.sq || m.left !== null); }
 const partJobs = () => onJobs().filter(m => !m.sq);
 // ---------------------------------------------------------------- 길: 모든 도로를 8m마다 끊은 점으로 잇는다.  목적지 하나에서 모든 점까지를 한 번에 재 두면 길을 벗어나도 다시 계산할 것이 없다
 function navGraph() {

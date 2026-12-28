@@ -37,11 +37,12 @@ function callKey() {
   if (!ME.cars.length) return callVeh(BIKE); const L = mine().sort((a, b) => (b === HS.last) - (a === HS.last)); openPick('🔔 무엇을 부를까요?', L.map(r => [catI(r.k), catN(r.k), catD(r.k), 0, () => callVeh(r), '부르기']));
 }
 function callVeh(r) {
-  if (P.veh || P.kart || P.sit) return; if (here?.in || P.swim) { say('탈것은 바깥 땅에서 부를 수 있어요'); return; } HS.last = r; if (r.k === 'kart') return kart(); const v = myVeh(r), S = v.S, yaw = P.yaw, fs = Math.sin(yaw), fc = Math.cos(yaw); if (v.held || v.hk) { say('지금은 다른 차에 실려 있어요'); return; }
+  if (P.veh || P.kart || P.sit) return; if (here?.in || P.swim) { say('탈것은 바깥 땅에서 부를 수 있어요'); return; } HS.last = r; if (r.k === 'kart') return kart(); if (UF?.dv) { jsay('🛸 아직 배달하고 있어요 · 잠깐만 기다려 주세요', 2.4); return; } const v = myVeh(r), S = v.S, yaw = P.yaw, fs = Math.sin(yaw), fc = Math.cos(yaw); if (v.held || v.hk) { say('지금은 다른 차에 실려 있어요'); return; }
   gather(P.pos, 16); QS = QS.filter(t => t.s !== v.space); const off = S.off || 0, R = S.ride ? .8 : S.r + .12;
   const fit = (x, z) => { const g = ground(x, z), y = Math.abs(g - P.pos.y) < 2.5 ? g : P.pos.y, c = clearAt(x, z, y, R, S.h); if (!c) return null; if (!S.ride) { const a = clearAt(x + fs * off, z + fc * off, y, R, S.h), b = clearAt(x - fs * off, z - fc * off, y, R, S.h); if (!a || !b || Math.abs(a.y - b.y) > off * .7) return null; } return c; };
   let q = null; for (const road of [0, 1]) for (const d of S.ride ? [2, 2.6, 3.4, 4.5] : [3.2, 4.4, 6, 8, 10.5]) for (let i = 0; i < 12 && !q; i++) { const a = fanYaw(yaw - .5, i), s = Math.sin(a), c = Math.cos(a), x = P.pos.x + s * d, z = P.pos.z + c * d; if (!road && roadGap(x, z) < (S.ride ? 1 : 1.8)) continue; let ok = true; for (let e = 1; e < d && ok; e += 1.2) { const u = P.pos.x + s * e, w = P.pos.z + c * e, g = ground(u, w); ok = !!clearAt(u, w, Math.abs(g - P.pos.y) < 2.5 ? g : P.pos.y, .25, 1.2); } if (ok) q = fit(x, z); }
   if (!q) { say(`여기는 ${jo(S.n, '을', '를')} 놓을 자리가 없어요 · 조금 넓은 곳에서 불러 보세요`); msgT = 2.6; return; }
+  if (ufoPost(v, q, yaw, jo(catN(r.k), '이', '가') + ' 왔어요')) return;
   const rs = v.rs; homeVeh(v); v.rs = rs || 0; v.pos.copy(q); v.yaw = yaw; v.out = true; v.jam = 0; vsync(v); pose(v); [330, 440, 660].forEach((f, i) => beep(f, .1, 'triangle', .08, i * .07)); say(`${jo(catN(r.k), '이', '가')} 왔어요` + (touch ? '' : ' · 다가가서 E로 타기')); msgT = 2.4;
 }
 // ---------------------------------------------------------------- 개조: 단계마다 값이 오른다

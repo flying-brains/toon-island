@@ -140,7 +140,7 @@ function mechArm(v, dt) {
   if (done === 'drop') { o.yaw = v.yaw + A.sg * HPI + (A.fl ? Math.PI : 0); mechFree(v); noise(.12, 300, .2); say(jo(nameOf(o), '을', '를') + ' 내려놓았어요'); msgT = 2; }
 }
 function mechStep(v, dt) {
-  const me = v === P.veh; if (me) { v.pos.set(P.pos.x, P.vis, P.pos.z); v.yaw = P.yaw; pose(v); v.idle = 0; } else { if (v.idle > 1.6 && !v.k && !v.sh && !v.sink && Math.hypot(v.feet[0].bx - v.pos.x, v.feet[0].bz - v.pos.z) < .01) return; v.v = 0; v.idle = v.k || v.sh || v.sink ? 0 : (v.idle || 0) + dt; }
+  const me = v === P.veh; if (me) { v.pos.set(P.pos.x, P.vis, P.pos.z); v.yaw = P.yaw; pose(v); v.idle = 0; } else if (v.auto) autoMech(v, dt); else { if (v.idle > 1.6 && !v.k && !v.sh && !v.sink && Math.hypot(v.feet[0].bx - v.pos.x, v.feet[0].bz - v.pos.z) < .01) return; v.v = 0; v.idle = v.k || v.sh || v.sink ? 0 : (v.idle || 0) + dt; }
   mechLegs(v, dt); mechArm(v, dt); v.feet[0].bx = v.pos.x; v.feet[0].bz = v.pos.z;
 }
 { const m0 = matSet; matSet = 'w'; const m = mkMech(), v = addVeh('mech', m.g, LAB.x, LAB.y + .16, LAB.z - 14.5, 0, { ...m, c: '#ff7a3c', arm: { s: 0, t: 9, o: null, p: [...REST], f: [...REST], wy: 0, wf: 0, j: .55, dp: .75, off: 0 } }); matSet = m0; v.act = mechAct; v.wk = mechStep;
