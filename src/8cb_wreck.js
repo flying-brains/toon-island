@@ -65,7 +65,7 @@ function onLane(c, l, s, tmp) {   // 지금 서 있는 자리와의 차이는 hi
 }
 // ---------------------------------------------------------------- 렉카가 하는 일: come 길로 온다 → path → dock 사고 차를 지나쳐 선다 → back 후진 → hook 걸기 → path → join 차선으로 → haul 카센터로 → path → yard 마당에 → bye
 const near_ = p => near01(hyp(p, P.pos), 60), CFX = {}; function cfixHome() { if (CFX.q) return CFX; const q = CFX.q = shops.find(q => q.k === 'cfix'), [x, z] = toW(q, 0, q.f + 3), S = new Map(); for (const [l, i, p] of LP) { const d = hyp(p, { x, z }); if (d < 22 && d < (S.get(l)?.d ?? 99)) S.set(l, { l, d, at: l.c[i] }); } CFX.L = [...S.values()].map(e => ({ l: e.l, s: Math.max(4, e.at - 15) })); CFX.x = x; CFX.z = z; return CFX; }
-const towable = L => LOOSE.has(L) && L !== P.veh && !L.sink && !L.cube && !(L.flat > .45) && !L.H && !L.S.work && !L.S.mech && L.S.hw >= .7 && !L.noTow && !(L.c.rider) && (!L.c.ev || L.c === EV.crook && !EVT.chase && !ST.bk) && (L.acc || L.dn || L.hp === 0 || !!L.tp?.r);
+const towable = L => LOOSE.has(L) && L !== P.veh && !L.sink && !L.cube && !(L.flat > .45) && !L.H && !L.S.work && !L.S.mech && !L.S.trl && L.S.hw >= .7 && !L.noTow && !(L.c.rider) && (!L.c.ev || L.c === EV.crook && !EVT.chase && !ST.bk) && (L.acc || L.dn || L.hp === 0 || !!L.tp?.r);
 const svcOK = L => towable(L) && (!L.held || L.hk === EV.svc.H);
 function svcOff() { const c = EV.svc, H = c.H, L = H.v; if (L) { hkOff(H, { x: 0, z: 0 }); L.k = null; if (LOOSE.has(L) && L !== P.veh) endLoose(L); else if (L.pool) toPool(L); } HZ.delete(c); ACC.cs = null; c.man = c.tmp = 0; offCar(c); }
 function svcCall(L) {

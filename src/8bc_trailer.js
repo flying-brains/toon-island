@@ -1,0 +1,16 @@
+// ================================================================ 트레일러 트럭의 짐칸: 앞차의 고리에 걸려 뒷바퀴가 끌려오는 대로 꺾인다.  길 위를 달릴 때도, 부딪혀 밀려날 때도, 플레이어가 몰 때도 같다
+const HKB = 2.35, TAX = 5.2, TFO = .35, TBK = 6.7;   // 고리는 앞차 가운데에서 HKB 뒤, 짐칸 바퀴는 고리에서 TAX 뒤, 짐칸은 고리 앞 TFO부터 뒤 TBK까지
+const roadY = (x, z) => { for (const [x0, z0, x1, z1, w, h, k] of BRIDGES) { if (k !== 'a') continue; const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, t = ((x - x0) * ux + (z - z0) * uz) / L; if (t > 0 && t < 1 && Math.abs((x - x0) * uz - (z - z0) * ux) < w / 2) return lerp(TY(x0, z0), TY(x1, z1), t) + .06 + h * 4 * t * (1 - t); } return TY(x, z); };
+const TRL = traffic.filter(c => c.S.trl).map(c => { const g = LCAR.semi.tr.clone(); g.rotation.order = 'YXZ'; g.visible = false; scene.add(g); const box = { x0: -1.08, y0: .25, z0: -TBK, x1: 1.08, y1: 3.4, z1: TFO, cam: false, on: true }, sp = { x: 0, y: -999, z: 0, c: 1, s: 0, sx: 1, R: TBK + 1.2, cols: [box] }; spaces.push(sp); return { c, g, box, sp, on: false, x: 0, y: 0, z: 0, yaw: 0, cx: 0, cy: -999, cz: 0, v: 0, o: c }; });
+const _tlq = V3();
+function trlStep(T, dt) {
+  const c = T.c, L = c.loose, o = L || c, p = L ? L.pos : c; if (!(L || c.on) || p.y < -900) { if (T.on) { T.on = T.g.visible = false; T.sp.y = T.cy = -999; } return; }
+  const s = Math.sin(o.yaw), k = Math.cos(o.yaw), hx = p.x - s * HKB, hz = p.z - k * HKB, hy = p.y + Math.sin(c.g.rotation.x) * HKB, me = L && L === P.veh; T.o = me ? 'me' : o; T.v = Math.max(0, o.v || 0);
+  if (!T.on || Math.hypot(T.x - hx, T.z - hz) > TAX * 1.5) { T.x = hx - s * TAX; T.z = hz - k * TAX; if (!L) { ahead(c, -HKB - TAX, _q); const d = Math.hypot(_q.x - hx, _q.z - hz); if (d > TAX * .8 && d < TAX * 1.2) { T.x = _q.x; T.z = _q.z; } } T.y = roadY(T.x, T.z); T.on = true; }
+  const fix = () => { let a = Math.atan2(hx - T.x, hz - T.z), r = wrapA(a - o.yaw); if (Math.abs(r) > 1.15) a = o.yaw + Math.sign(r) * 1.15; T.yaw = a; T.x = hx - Math.sin(a) * TAX; T.z = hz - Math.cos(a) * TAX; }; fix();
+  if (me) { const q0 = QS, q1 = QC; let m = 0; _tlq.set((T.x + hx) / 2, 0, (T.z + hz) / 2); gather(_tlq, TBK); for (const b of [TBK - 1.05, TAX * .55]) { _tlq.set(hx - Math.sin(T.yaw) * b, 0, hz - Math.cos(T.yaw) * b); const x = _tlq.x, z = _tlq.z; if (pushOut(_tlq, 1.05, T.y + .1, T.y + 3.2, .35)) { T.x += (_tlq.x - x) * TAX / b; T.z += (_tlq.z - z) * TAX / b; m += Math.hypot(_tlq.x - x, _tlq.z - z); fix(); } } QS = q0; QC = q1; if (m > .01) L.v *= 1 - Math.min(.5, dt * 5); }
+  T.y = lerp(T.y, roadY(T.x, T.z), 1 - Math.exp(-dt * 14)); const g = T.g, u = Math.sin(T.yaw), w = Math.cos(T.yaw), b = (TBK - TFO) / 2; T.cx = hx - u * b; T.cz = hz - w * b; T.cy = lerp(hy, T.y, b / TAX);
+  g.position.set(hx, hy, hz); g.rotation.set(Math.asin(clamp((T.y - hy) / TAX, -.6, .6)), T.yaw, 0); const S = T.sp; S.x = hx; S.y = Math.min(hy, T.y); S.z = hz; S.c = w; S.s = u; T.box.on = !(me || o.k || L?.sh || L?.held);   // 끌고 있는 앞차끼리 밀어내지 않게 한다
+  const e = Math.hypot(T.cx - camera.position.x, T.cz - camera.position.z); g.visible = e < 158; if (g.visible) { const l = g.children, n = l.length - 1; for (let i = 0; i <= n; i++) l[i].visible = (i === n) === e > 80; }
+}
+{ const base = updLife; updLife = dt => { base(dt); for (const T of TRL) trlStep(T, dt); }; }

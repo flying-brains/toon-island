@@ -2,10 +2,10 @@
 // ---------------------------------------------------------------- 레이싱카.  gl 옆으로 버티는 힘(m/s²): 빠를수록 크게 돌아서 굽은 길 앞에서는 속도를 줄여야 한다
 Object.assign(SPEC, { formula: [30, .22, 18, 1.2], gt: [26, .36, 18, 1.5], rally: [22.5, .92, 28, 1.8], classic: [21, .5, 18, 1.4] });
 for (const [k, o] of Object.entries({
-  formula: { n: '포뮬러 카', shut: 0, rev: 6, acc: 1.35, minR: 5, w: 1.6, gl: 19, off: 1.35, r: .95, hw: .95, hl: 2.5, h: 1.1, seat: [.2, -.42], eye: 1.5, zoom: 7.6, cab: [.58, -.9, .3], hold: [0, .84, .06, .13], look: [1.18, -.36] },
+  formula: { n: '포뮬러 카', solo: 1, shut: 0, rev: 6, acc: 1.35, minR: 5, w: 1.6, gl: 19, off: 1.35, r: .95, hw: .95, hl: 2.5, h: 1.1, seat: [.2, -.42], eye: 1.5, zoom: 7.6, cab: [.58, -.9, .3], hold: [0, .84, .06, .13], look: [1.18, -.36] },
   gt: { n: 'GT 레이싱카', acc: 1.2, minR: 4.8, w: 1.45, gl: 15, off: 1.2, r: .96, hw: .96, hl: 2.2, h: 1.16, seat: [.46, -.4], eye: 1.7, zoom: 7.8, cab: [.68, -1.3, .55] },
   rally: { n: '랠리카', acc: 1.15, minR: 4, w: 1.6, gl: 11.5, off: 1.1, r: .92, hw: .92, hl: 2, h: 1.5, seat: [.8, -.35], eye: 1.95, zoom: 7.8, cab: [.86, -1.75, .7] },
-  classic: { n: '클래식 레이서', shut: 0, acc: 1, minR: 4.4, w: 1.45, gl: 9.5, off: 1.05, r: .82, hw: .82, hl: 2, h: 1.15, seat: [.4, -.62], eye: 1.7, zoom: 7.4, cab: [.86, -1, .1], hold: [0, 1.05, -.12, .16], look: [1.4, -.54] },
+  classic: { n: '클래식 레이서', solo: 1, shut: 0, acc: 1, minR: 4.4, w: 1.45, gl: 9.5, off: 1.05, r: .82, hw: .82, hl: 2, h: 1.15, seat: [.4, -.62], eye: 1.7, zoom: 7.4, cab: [.86, -1, .1], hold: [0, 1.05, -.12, .16], look: [1.4, -.54] },
 })) CARS[k] = { ...VS.car, i: '🏎️', race: 1, ...o };
 Object.assign(INN, { gt: { in: '#2a2d36', dk: '#17171d', dash: '#23252e', face: '#12141a', ink: '#7fffb0', nd: '#ff5a4a', g: 'digital', wh: [2, .15, .022, '#17171d'] }, rally: { in: '#3b4252', dk: '#1d2130', dash: '#2b3040', face: '#fffdf5', ink: '#23283a', nd: '#e8433b', g: 'tach', wh: [3, .165, .02, '#1d2130'] } });
 const MOTOR_R = { formula: [95, 330, 6, .05], gt: [58, 205, 6, .06], rally: [52, 170, 5, .06], classic: [46, 140, 4, .065] };   // 엔진 소리 (9_sound.js의 MOTOR에 더한다)

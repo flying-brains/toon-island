@@ -83,7 +83,7 @@ function repair(o) { if (!o.dn) return; o.dn = 0; if (o !== K) unflat(o); o.dmg 
 // +a는 왼쪽(-x)으로 넘어가는 쪽.  받침 모서리 너머로 무게중심이 가면 넘어가고, 면이 땅에 닿을 때마다 힘을 잃는다
 const HPI = Math.PI / 2, tipB = S => S.tb ??= S.hw < .5 ? { w: .5, h: .6, g: 1.1 } : S.ride ? { w: S.hw, h: .55, g: 1 } : { w: S.hw, h: S.h * .5, g: S.R ? 1 : 1.15 };
 const canUp = o => o === K || !!o.S?.ride;   // 사람 힘으로 세울 수 있는 것: 카트와 작은 탈것(바이크, 사륜 바이크 등).  더 큰 차는 뒤집히면 끝이다
-const rolled = o => !!o.tp && (o.tp.up !== undefined || Math.cos(o.tp.a) < .93), tipable = S => !S.boat && !S.air && !S.mech && !S.hover;   // 메카는 네 발로 버틴다
+const rolled = o => !!o.tp && (o.tp.up !== undefined || Math.cos(o.tp.a) < .93), tipable = S => !S.boat && !S.air && !S.mech && !S.hover && !S.trl;   // 메카는 네 발로 버틴다
 function tipPush(o, S, w) { if (!tipable(S) || o.sink) return; const T = o.tp ??= { a: 0, w: 0, t: 0 }; if (T.up !== undefined) return; T.r = 0; T.t = 0; T.w = clamp(T.w + w, -7, 7); FX.busy = clock + 3; }
 function tipHit(o, S, side) { if (o.rmC > clock) return; const b = tipB(S), w = -side * b.h * (o === K ? .85 : o === P.veh ? 1 : .78) / ((b.w * b.w + b.h * b.h) * 1.33); if (Math.abs(w) > .55) tipPush(o, S, w); }   // side: 옆으로 받은 속도 변화 (+x 쪽)
 function tipStep(o, S, phi, ax, dt, me, air) {

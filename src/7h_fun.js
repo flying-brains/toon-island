@@ -105,13 +105,13 @@ function hovDrift(v, T, dt) {   // hv: 실제로 나아가는 속도.  머리를
 const RAM = new Map(), ramT = { o: null, x: 0, z: 0 };
 function ramWear(o, q) {
   o.hp = Math.max(0, (o.hp ?? 1) - q / (o === K ? KS : o.S).tough); if (o.hp < .03) o.hp = 0; if (!NOENG.has(o.type)) smO = o; if (o.hp) return;
-  if (o === K) { K.flat = 1; K.tp = K.k = null; kartG.scale.y = .13; K.space.cols[0].on = false; K.item.pos.y = -999; smO = null; } else if (o.S.work || o.S.mech || o.S.hover || o.S.ram || o.H) return; else { o.tp = o.k = o.lie = o.sh = null; o.fell = o.fa = 0; o.space.cols = []; o.out = true; RAM.set(o, 0); }
+  if (o === K) { K.flat = 1; K.tp = K.k = null; kartG.scale.y = .13; K.space.cols[0].on = false; K.item.pos.y = -999; smO = null; } else if (o.S.work || o.S.mech || o.S.hover || o.S.ram || o.S.trl || o.H) return; else { o.tp = o.k = o.lie = o.sh = null; o.fell = o.fa = 0; o.space.cols = []; o.out = true; RAM.set(o, 0); }
   FX.t = 0; boom(.6, ramT.x, P.pos.y + .7, ramT.z, true, paintOf(o)); beep(420, .5, 'triangle', .06, 0, 70); P.veh.v *= .7;
 }
 function ramCar(v, S, sp, n) {   // 몬스터 트럭이 차에 닿았다 (driveVeh에서).  n: 상대에서 나에게로 향하는 방향
   let b = bodyOf(sp); if (!b || b.o.rock || b.S.mech) return; const f = Math.sin(P.yaw) * n.x + Math.cos(P.yaw) * n.z, r = -(v.v * f - b.v * (Math.sin(b.yaw) * n.x + Math.cos(b.yaw) * n.z)) - ((b.o.k ? -b.o.k.x : 0) * n.x + (b.o.k ? -b.o.k.z : 0) * n.z), push = -f * Math.sign(v.th || 0) * Math.abs(v.th || 0) > .3; if (r < 2 && !push) return;
   if (b.tc) { const t = b.o; if (t.rider) return; const L = toLoose(t); if (t === EV.crook) L.drv = 0; else { driverOut(L); near1(DRV.find(n => n.on && n.L === L) || L, ['으악! 탈출!!', '살려 주세요!'][rint(2)], 3); } b = bodyOf(sp); }
-  const o = b.o; if (o.cube || o.flat > .1 || o.sink || o.hp === 0 && (o === K || o.S.work || o.H)) return; o.rmC = clock + .15; ramT.o = o; ramT.x = P.pos.x - n.x * S.r + Math.sin(P.yaw) * -Math.sign(f) * S.off; ramT.z = P.pos.z - n.z * S.r + Math.cos(P.yaw) * -Math.sign(f) * S.off; ramT.nx = n.x; ramT.nz = n.z; ramT.p = push;
+  const o = b.o; if (o.cube || o.flat > .1 || o.sink || o.hp === 0 && (o === K || o.S.work || o.S.trl || o.H)) return; o.rmC = clock + .15; ramT.o = o; ramT.x = P.pos.x - n.x * S.r + Math.sin(P.yaw) * -Math.sign(f) * S.off; ramT.z = P.pos.z - n.z * S.r + Math.cos(P.yaw) * -Math.sign(f) * S.off; ramT.nx = n.x; ramT.nz = n.z; ramT.p = push;
   if (r > 2 && !(o.rmH > clock)) { o.rmH = clock + .35; o.rmE = clock + .25; ramWear(o, (r - 1) * .035); }
 }
 function ramStep(v, dt) {
