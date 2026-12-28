@@ -69,7 +69,7 @@ body.tt>:not(#c):not(#title):not(#set){display:none!important}
 @media (max-height:420px){#title .btns>*{height:40px;font-size:13px;padding:0 12px}#title #go{height:46px;font-size:18px;padding:0 24px}.logo{width:min(44vw,92vh)}}
 </style></head><body class="tt">
 <canvas id="c" tabindex="0"></canvas>
-<div id="room" class="card">항구 마을</div><div id="star" class="card">⭐ 0 / 24</div><div id="time" class="card">☀️ 오전 9:00</div>
+<div id="room" class="card">항구 마을</div><div id="star" class="card">💎 0 / 24</div><div id="time" class="card">☀️ 오전 9:00</div>
 <button id="me" class="card" title="가방 (I)" aria-label="가방 열기"><b>🎒 <span id="mw"></span></b><div>🛡️<i><u id="mh"></u></i></div><div>⚡<i><u id="mn"></u></i></div></button><div id="mp"></div><canvas id="map" class="card" title="누르면 큰 지도"></canvas><div id="stat" class="card"></div>
 <button id="fs" class="card" title="전체화면 (F)" aria-label="전체화면"><svg class="o" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg><svg class="x" viewBox="0 0 24 24"><path d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6"/></svg></button>
 <button id="gear" class="card" title="설정 (O)" aria-label="설정">⚙️</button>
@@ -81,7 +81,7 @@ body.tt>:not(#c):not(#title):not(#set){display:none!important}
 <div class="row"><div>외곽선<small>켜면 만화 같은 선이 생겨요 · 더 뜨거워요</small></div><span><button data-o="line" data-v="0">끔</button><button data-o="line" data-v="1">켬</button></span></div>
 <div class="row"><div>충돌 흔들림<small>세게 부딪히면 화면이 흔들려요 · 어지러우면 끄세요</small></div><span><button data-o="shake" data-v="0">끔</button><button data-o="shake" data-v="1">켬</button></span></div>
 <div class="row"><div>진동<small>부딪히면 폰이 떨려요 (되는 폰만)</small></div><span><button data-o="vib" data-v="0">끔</button><button data-o="vib" data-v="1">켬</button></span></div>
-<div class="row"><div>성능 표시<small>프레임 수와 해상도를 화면에 표시</small></div><span><button data-o="stat" data-v="0">끔</button><button data-o="stat" data-v="1">켬</button></span></div><div class="row"><div>처음부터 다시<small>소지금, 가방, 집, 탈것, 퀘스트, 별을 모두 지워요</small></div><button id="reset">지우기</button></div></div></div><div id="bag"><div class="card box" role="dialog" aria-label="가방과 상점"></div></div>
+<div class="row"><div>성능 표시<small>프레임 수와 해상도를 화면에 표시</small></div><span><button data-o="stat" data-v="0">끔</button><button data-o="stat" data-v="1">켬</button></span></div><div class="row"><div>처음부터 다시<small>소지금, 가방, 집, 탈것, 퀘스트, 다이아몬드를 모두 지워요</small></div><button id="reset">지우기</button></div></div></div><div id="bag"><div class="card box" role="dialog" aria-label="가방과 상점"></div></div>
 <div id="msg" class="card"></div><div id="lap" class="card"></div><button id="nav" class="card" title="임무 · 길찾기 (J)" aria-label="임무와 길찾기 열기"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3L35 34L20 26L5 34Z" fill="#ffb52e" stroke="#23283a" stroke-width="3.5" stroke-linejoin="round"/></svg><i>🧭</i><span><b></b><small></small></span></button>
 <div id="prompt" class="card"></div><div id="drv" class="card"></div>
 <div id="keys" class="card">

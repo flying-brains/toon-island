@@ -188,7 +188,7 @@ const SPOT = [
   [LAB.x - 9, LAB.z + 8, 7, 2, ['어, 어떻게 들어오셨어요? 정문은 잠겨 있었는데!', '메카는 차를 집어서 50m 넘게 던져요. 중장비는 무거워서 못 들고요', '나가실 때는 문이 저절로 열려요. 들어올 때가 문제죠']],
 ];
 for (const [x, z, r, n, say_] of SPOT) for (let i = 0; i < n; i++) addFolk({ spot: { x, z, r }, say_, pal: i > 0 && i % 4 === 2 });
-for (const q of shops) if (q.k === 'school' || q.k === 'mart' || q.k === 'bunsik' && !q.v) { const [x, z] = toW(q, q.k === 'school' ? 3 : -2, q.f * .55); for (let i = 0; i < (q.k === 'school' ? 3 : 1); i++) addFolk({ spot: { x, z, r: q.k === 'school' ? 6 : 2.6 }, size: q.k === 'school' ? .7 : undefined, say_: q.k === 'school' ? ['그네는 내 차례예요!', '오늘 숙제는 별 세 개 찾기래요', '달리기 시합할래요?'] : q.k === 'mart' ? ['오늘 귤이 세일이래요', '장바구니를 또 안 가져왔네요'] : ['여기 떡볶이가 섬에서 제일 맛있어요', '라면에는 역시 김밥이죠'] }); }
+for (const q of shops) if (q.k === 'school' || q.k === 'mart' || q.k === 'bunsik' && !q.v) { const [x, z] = toW(q, q.k === 'school' ? 3 : -2, q.f * .55); for (let i = 0; i < (q.k === 'school' ? 3 : 1); i++) addFolk({ spot: { x, z, r: q.k === 'school' ? 6 : 2.6 }, size: q.k === 'school' ? .7 : undefined, say_: q.k === 'school' ? ['그네는 내 차례예요!', '오늘 숙제는 다이아몬드 세 개 찾기래요', '달리기 시합할래요?'] : q.k === 'mart' ? ['오늘 귤이 세일이래요', '장바구니를 또 안 가져왔네요'] : ['여기 떡볶이가 섬에서 제일 맛있어요', '라면에는 역시 김밥이죠'] }); }
 for (let i = 0; i < NAMES.length; i++) if (i < LIFE.walk || i >= folkN) PEOPLE.push(newId(i)); for (const n of folk) if (!n.id) setId(n, PEOPLE.find(p => !p.n));
 // ---------------------------------------------------------------- 대화
 const bub = document.createElement('div'); bub.className = 'card'; bub.id = 'talk'; bub.style.cssText = 'position:fixed;left:0;top:0;padding:7px 13px;font-weight:700;font-size:14px;line-height:1.4;width:max-content;max-width:min(250px,70vw);word-break:keep-all;pointer-events:none;display:none'; $('prompt').after(bub); let bubN = null, bubT = 0;
@@ -196,7 +196,7 @@ const speak = (n, t, d = 4.2) => { bubN = n; bubT = d; bub.textContent = ''; con
 const COMP = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'], where8 = (x, z) => COMP[(Math.round(Math.atan2(x - P.pos.x, -(z - P.pos.z)) / (Math.PI / 4)) + 8) % 8];
 
 const LINES = [
-  () => { let b = null, d = 1e9; for (const o of stars) if (!o.got) { const e = hyp(o.s.position, P.pos); if (e < d) { d = e; b = o; } } return b ? `${where8(b.s.position.x, b.s.position.z)}쪽으로 ${Math.max(10, Math.round(d / 10) * 10)}m쯤 되는 곳에서 별이 반짝이는 걸 봤어요!` : '별을 다 모으셨다면서요? 왕관이 멋져요!'; },
+  () => { let b = null, d = 1e9; for (const o of stars) if (!o.got) { const e = hyp(o.s.position, P.pos); if (e < d) { d = e; b = o; } } return b ? `${where8(b.s.position.x, b.s.position.z)}쪽으로 ${Math.max(10, Math.round(d / 10) * 10)}m쯤 되는 곳에서 다이아몬드가 반짝이는 걸 봤어요!` : '다이아몬드를 다 모으셨다면서요? 왕관이 멋져요!'; },
   () => { const q = [...shops].sort((a, b) => hyp(a, P.pos) - hyp(b, P.pos))[rint(3)]; return `${where8(q.x, q.z)}쪽에 있는 ${jo(q.n, '은', '는')} 가 보셨어요? 안에도 들어갈 수 있어요.`; },
   () => { const h = tod % 24; return h < 5 ? '이 시간까지 안 주무셨어요?' : h < 10 ? '좋은 아침이에요! 공기가 상쾌하죠?' : h < 16.5 ? '오늘 날씨 참 좋죠?' : h < 19.6 ? '노을이 정말 예뻐요. 바닷가에서 보면 최고예요' : '밤 산책은 조용해서 좋아요'; }, () => '길 건널 때는 차 조심하세요. 그래도 다들 잘 멈춰 줘요', () => '정류장 표지판에서 버스를 부르면 금방 와요', () => '구름 봉우리에 올라가면 섬이 한눈에 보여요', () => '배터리 충전하러 카페에 가는 길이에요', () => '미용실에서 새로 도색할까 고민 중이에요', () => '아까 카트 타고 지나가던 분 맞죠?',
 ];

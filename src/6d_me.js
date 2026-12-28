@@ -17,7 +17,7 @@ const ITEMS = {
   bandage: ['🩹', '반창고', 1500, { hp: 18, v: '붙이기' }], coldmed: ['💊', '감기약', 3000, { hp: 38, v: '먹기' }], vitamin: ['💊', '비타민', 12000, { vit: 600, n: 2, v: '먹기', d: '10분 동안 에너지가 절반만 닳아요' }], mask: ['😷', '마스크', 1000, { wear: 'face', d: '먼지를 걸러서 달릴 때 에너지가 덜 닳아요' }], helmet: ['⛑️', '안전 헬멧', 25000, { wear: 'head', d: '충돌하거나 떨어질 때 덜 다쳐요' }],
   toothbrush: ['🪥', '칫솔', 2500, { brush: 1, n: 3, v: '양치하기', d: '다음에 먹는 음식의 효과가 1.5배가 돼요' }], shampoo: ['🧴', '샴푸', 6900, { shine: 300, n: 2, v: '몸 닦기', d: '5분 동안 몸이 매끈해서 덜 다쳐요' }], tissue: ['🧻', '휴지', 8900, { like: 1.6, d: '집들이 선물로 최고예요' }], soap: ['🧼', '향기 세제', 1000, { like: 1.6, d: '주민에게 선물하기 좋아요' }],
   repairkit: ['🧰', '수리 상자', 9000, { kit: 1, v: '고치기', d: '타고 있거나 바로 옆에 있는 고장 난 차를 새것처럼 고쳐요' }], fuel: ['⛽', '휴대용 연료', 3500, { fuel: 60, v: '넣기', d: '1분 동안 차가 더 빨라져요' }], postcard: ['✉️', '그림엽서', 1000, { d: '우체국 앞 빨간 우체통에 넣으면 얼마 뒤 답장이 와요' }],
-  robotbook: ['📘', '로봇의 여행', 13000, { book: '에너지 한도가 20 늘어요' }], cookbook: ['📗', '섬 요리책', 18000, { book: '요리할 때마다 2개씩 더 나와요' }], starbook: ['📙', '별자리 이야기', 15000, { book: '가장 가까운 별이 지도에 보여요' }], catbook: ['📕', '고양이 만화', 9000, { book: '동물을 쓰다듬으면 에너지가 차요' }], seabook: ['📘', '바다 백과', 22000, { book: '헤엄이 빨라지고 지치지 않아요' }], mystery: ['📓', '추리소설', 14500, { book: '알바비를 20% 더 받아요' }],
+  robotbook: ['📘', '로봇의 여행', 13000, { book: '에너지 한도가 20 늘어요' }], cookbook: ['📗', '섬 요리책', 18000, { book: '요리할 때마다 2개씩 더 나와요' }], starbook: ['📙', '보석 탐험기', 15000, { book: '가장 가까운 다이아몬드가 지도에 보여요' }], catbook: ['📕', '고양이 만화', 9000, { book: '동물을 쓰다듬으면 에너지가 차요' }], seabook: ['📘', '바다 백과', 22000, { book: '헤엄이 빨라지고 지치지 않아요' }], mystery: ['📓', '추리소설', 14500, { book: '알바비를 20% 더 받아요' }],
   tulip: ['💐', '튤립 한 다발', 9000, { like: 2 }], rose: ['🌹', '장미 한 송이', 3000, { like: 2 }], babybreath: ['🌼', '안개꽃', 5000, { like: 2 }], sunflower: ['🌻', '해바라기', 4000, { like: 2 }],
   toycat: ['🐱', '고양이 열쇠고리', 1000, { toy: 1 }], toydino: ['🦖', '작은 공룡', 1000, { toy: 1 }], toystar: ['🌟', '별 스티커', 1000, { toy: 1 }], toyorb: ['🔮', '반짝 구슬', 1000, { toy: 1 }],
 };
@@ -73,14 +73,14 @@ function updMe(dt, run) {   // step 안에서 매 프레임
   if (ME.read.starbook && (BG.starT = (BG.starT || 0) - dt) < 0) { BG.starT = 1; let b = null, e = 1e9; for (const o of stars) if (!o.got) { const h = Math.hypot(o.s.position.x - P.pos.x, o.s.position.z - P.pos.z); if (h < e) { e = h; b = o; } } starMk.on = !!b; if (b) { starMk.x = b.s.position.x; starMk.z = b.s.position.z; } }
   if ((BG.saveT -= dt) < 0 && BG.dirty) saveMe(); meHud();
 }
-const starMk = { x: 0, z: 0, i: '⭐', on: false };
+const starMk = { x: 0, z: 0, i: '💎', on: false };
 function meHud() { const w = won(ME.won), h = Math.ceil(ME.hp / hpMax() * 100), e = Math.ceil(ME.en / enMax() * 100); if (w !== BG.wonT) el_('mw').textContent = BG.wonT = w; if (h !== BG.hpT) { BG.hpT = h; const q = el_('mh'); q.style.width = h + '%'; q.classList.toggle('low', h < 25); } if (e !== BG.enT) { BG.enT = e; const q = el_('mn'); q.style.width = e + '%'; q.classList.toggle('low', e < 15); } }
 // 쓰고 있는 것: 로봇 머리에 붙는다
 let wearG = null;
 function showWear() { wearG.helmet.visible = ME.wear.head === 'helmet'; wearG.mask.visible = ME.wear.face === 'mask'; crown.visible = got === stars.length && !wearG.helmet.visible; }
-function meInit() {   // 8_game.js 끝에서 한 번: 저장된 별·색·모자를 되살린다
+function meInit() {   // 8_game.js 끝에서 한 번: 저장된 다이아몬드·색·모자를 되살린다
   wearG = { helmet: part(() => { cb('#f2b63c', 0, .235, -.01, .5, .1, .42); cb('#f2b63c', 0, .335, -.01, .42, .06, .35); cb('#f2b63c', 0, .235, .22, .46, .035, .1); cb('#fffdf5', 0, .34, -.01, .09, .065, .37); for (const s of [-1, 1]) cb('#33364a', s * .262, -.02, 0, .02, .26, .05); }), mask: part(() => { cb('#dff3fa', 0, .01, .185, .3, .125, .05); for (const s of [-1, 1]) cb('#dff3fa', s * .222, .1, .05, .015, .02, .28); }) }; head.add(wearG.helmet, wearG.mask);
-  for (const i of ME.star) if (stars[i] && !stars[i].got) { stars[i].got = true; stars[i].s.visible = false; got++; } el_('star').textContent = `⭐ ${got} / ${stars.length}`; if (ME.paint) paintBot(ME.paint); marks.push(starMk); showWear(); meHud();
+  for (const i of ME.star) if (stars[i] && !stars[i].got) { stars[i].got = true; stars[i].s.visible = false; got++; } el_('star').textContent = `💎 ${got} / ${stars.length}`; if (ME.paint) paintBot(ME.paint); marks.push(starMk); showWear(); meHud();
 }
 // ---------------------------------------------------------------- 물건 쓰기
 const itFx = q => [q.en && `에너지 +${q.en}`, q.hp && `내구도 +${q.hp}`, q.fast && `${q.fast}초 동안 빨리 달리기`, q.cook && `주택 가스레인지에서 요리하면 ${ITEMS[q.cook[0]].name} ${q.cook[1]}개`, q.book && `읽으면 ${q.book}`, q.like === 2 && '주민이 아주 좋아하는 선물', q.toy && '편의점 뽑기 장난감 · 네 가지를 모두 모아 보세요', q.d].filter(Boolean).join(' · ');
