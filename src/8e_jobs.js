@@ -181,6 +181,7 @@ function cliStep(dt) {
     if (!o) { console.warn('피켓 자리 없음', q.n); continue; } spaces.push({ sx: 1, x: o.x, y: o.y, z: o.z, c: q.c, s: q.s, R: 1, cols: [{ x0: -.5, y0: 0, z0: -.08, x1: .5, y1: 1.9, z1: .08, cam: false, on: true }] }); const g = g0.clone(); g.position.set(o.u, o.y - q.y, o.w); q.nr.add(g); q.pk = { x: o.x, y: o.y, z: o.z, u: o.u, w: o.w, g };
     worldItems.push({ pos: V3(o.x + q.s * .15, o.y + 1.1, o.z + q.c * .15), label: () => '알바 알아보기', act: () => openOffers(q), r: 1.9, id: '알바 피켓' }); } [QS, QC] = keep; }
 // ---------------------------------------------------------------- 표시: 목적지의 노란 기둥과 화살, 등에 진 짐, 건네는 자리
+const PKO = { kart: [.4, .02], formula: [.4, .02], heli: [.4, .02], classic: [.4, .02], tractor: [.4, .02], roller: [.54, .02], lift: [.54, .02], dozer: [.54, .02], digger: [.54, .02], hover: [.54, .02], mech: [.54, .02], atv: [.1, 0] };   // 등받이가 있는 탈것에서 등짐을 옮기는 만큼 [위로, 앞으로]
 const pilM = basic({ color: '#ffd45e', transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide }, false), pil = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 28, 1, true).translate(0, .5, 0), pilM), pin = part(() => { addGeo(new THREE.ConeGeometry(.42, .8, 4).rotateX(Math.PI), new THREE.Matrix4().makeTranslation(0, .4, 0), '#ffb52e'); cb('#ffb52e', 0, .8, 0, .3, .5, .3); }), pack = part(() => { cb('#d9ae78', 0, .42, -.365, .4, .34, .24); cb('#fff3d6', 0, .42, -.365, .08, .345, .246); }); pil.visible = pin.visible = pack.visible = false; scene.add(pil, pin); bot.add(pack);
 const SLOT = Array.from({ length: JMAX + 12 }, () => { const o = { m: null }; o.it = { pos: V3(0, -999, 0), label: () => o.m ? stepOf(o.m)?.l || '' : '', act: () => o.m && handOver(o.m), r: 2.3, tall: 1.7, pri: .4, id: '임무' }; worldItems.push(o.it); return o; });
 // ---------------------------------------------------------------- 진행
@@ -218,7 +219,7 @@ function jobStep(dt) {
     if (!carLost(m)) checkStep(m, dt);
   }
   const H = onJobs().filter(m => stepOf(m)?.a === 'hand' && !stepOf(m).c && !(stepOf(m).nt && night < .5)); SLOT.forEach((o, i) => { o.m = H[i] || null; const s = o.m && stepOf(o.m); if (s) o.it.pos.set(s.x, s.y, s.z); else o.it.pos.y = -999; });
-  cliStep(dt); pack.visible = !P.veh && !P.kart && !P.swim && onJobs().some(m => stepOf(m)?.box); navStep(dt);
+  cliStep(dt); pack.visible = !P.veh?.S.shut && !P.swim && onJobs().some(m => stepOf(m)?.box); if (pack.visible) { const o = P.veh ? PKO[P.veh.kind] || PKO[P.veh.type] : P.kart ? PKO.kart : null; pack.position.set(0, o ? o[0] : 0, o ? o[1] : 0); } navStep(dt);
 }
 // ---------------------------------------------------------------- 안내: 화면 위 화살표와 지도 위의 길
 const navEl = $('nav'), navA = navEl.querySelector('svg'), navT = navEl.querySelector('b'), navS = navEl.querySelector('small');
