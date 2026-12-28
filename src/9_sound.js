@@ -6,9 +6,9 @@ const FIRE_AT = [-122, -48], CAROUSEL = PLACES.find(p => p.id === 'park'), FARM_
 function startSound() {
   const amb = AC.createGain(); amb.gain.value = 2.2; amb.connect(OUT);   // 바탕음 묶음 (휴대폰 스피커에서도 들리도록 중음 위주)
   const lp = (type, f, q = .7) => { const s = AC.createBufferSource(), b = AC.createBiquadFilter(), g = AC.createGain(), p = AC.createStereoPanner(); s.buffer = NZ; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b).connect(g).connect(p).connect(amb); s.start(0, Math.random() * 2); return { g: g.gain, f: b.frequency, p: p.pan }; };
-  const motor = () => { const a = AC.createOscillator(), b = AC.createOscillator(), m = AC.createGain(), q = AC.createBiquadFilter(), g = AC.createGain(), p = AC.createStereoPanner(); a.type = 'sawtooth'; b.type = 'square'; m.gain.value = .4; q.type = 'lowpass'; q.frequency.value = 400; g.gain.value = 0; a.connect(q); b.connect(m).connect(q); q.connect(g).connect(p).connect(OUT); a.start(); b.start(); return { a: a.frequency, b: b.frequency, q: q.frequency, g: g.gain, p: p.pan }; };
+  const motor = () => { const a = AC.createOscillator(), b = AC.createOscillator(), m = AC.createGain(), q = AC.createBiquadFilter(), g = AC.createGain(), p = AC.createStereoPanner(); a.type = 'sawtooth'; b.type = 'square'; m.gain.value = .55; q.type = 'lowpass'; q.frequency.value = 300; g.gain.value = 0; a.connect(q); b.connect(m).connect(q); q.connect(g).connect(p).connect(OUT); a.start(); b.start(); return { a: a.frequency, b: b.frequency, q: q.frequency, g: g.gain, p: p.pan }; };
   const mus = AC.createGain(); mus.gain.value = 0; mus.connect(OUT);
-  SN = { sea: lp('lowpass', 850), foam: lp('bandpass', 2200, .5), water: lp('bandpass', 900, .5), fire: lp('lowpass', 260), tyre: lp('bandpass', 700, .6), burner: lp('lowpass', 620), me: motor(), car: motor(), mus, tune: null, next: 0, i: 0 };
+  SN = { sea: lp('lowpass', 850), foam: lp('bandpass', 2200, .5), water: lp('bandpass', 900, .5), fire: lp('lowpass', 260), tyre: lp('bandpass', 380, .6), burner: lp('lowpass', 620), me: motor(), car: motor(), mus, tune: null, next: 0, i: 0 };
 }
 const ease = (p, v, t = .12) => p.setTargetAtTime(v, AC.currentTime, t), near01 = (d, R) => clamp(1 - d / R, 0, 1) ** 2;
 const panOf = (x, z) => { const a = x - P.pos.x, b = z - P.pos.z, d = Math.hypot(a, b); return d < 1 ? 0 : clamp((a * Math.cos(cam.yaw) - b * Math.sin(cam.yaw)) / d, -1, 1) * Math.min(.8, d / 10); };
@@ -20,7 +20,8 @@ document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? 
 // ---------------------------------------------------------------- 엔진: [공회전 Hz, 최고 Hz, 단수, 크기]
 const MOTOR = { ...MOTOR_R, kart: [62, 190, 3, .05], car: [42, 125, 4, .06], police: [44, 135, 4, .06], fire: [30, 88, 5, .075], amb: [36, 105, 5, .065], tractor: [20, 46, 2, .08], dump: [24, 70, 5, .08], dozer: [17, 40, 3, .085], digger: [22, 52, 3, .075], roller: [18, 38, 2, .075], lift: [40, 96, 2, .05], boat: [48, 128, 1, .06], bus: [28, 80, 4, .06], truck: [32, 92, 5, .07], scooter: [74, 190, 2, .032], moto: [46, 165, 5, .055], atv: [40, 118, 4, .055], kick: [130, 270, 1, .012] };
 function runMotor(m, k, v, top, vol, pan = 0) {
-  if (!k) return ease(m.g, 0, .15); const [lo, hi, n, a] = MOTOR[k], r = clamp(Math.abs(v) / top, 0, 1) * n, gear = Math.min(n - 1, Math.floor(r)), t = v ? (gear ? .35 : 0) + (r - gear) * (gear ? .65 : 1) : 0, f = lerp(lo, hi, clamp(t, 0, 1)); ease(m.a, f, .06); ease(m.b, f / 2, .06); ease(m.q, 420 + f * 8, .1); ease(m.g, a * vol * lerp(.55, 1, clamp(t, 0, 1)), .1); ease(m.p, pan);
+  if (!k) return ease(m.g, 0, .15); const [lo, hi, n, a] = MOTOR[k], r = clamp(Math.abs(v) / top, 0, 1) * n, gear = Math.min(n - 1, Math.floor(r)), t = v ? (gear ? .35 : 0) + (r - gear) * (gear ? .65 : 1) : 0, f0 = lerp(lo, hi, clamp(t, 0, 1)), f = Math.max(f0 * .8, Math.min(f0, 24)); ease(m.a, f, .06); ease(m.b, f / 2, .06); ease(m.q, 300 + f * 5.2, .1);   // 중저음 위주로 깎는다
+  ease(m.g, a * vol * lerp(.55, 1, clamp(t, 0, 1)), .1); ease(m.p, pan);
 }
 // ---------------------------------------------------------------- 발소리: 밟는 곳에 따라 다르게
 function footstep() {
