@@ -23,7 +23,7 @@ const LANES = [], WAYS = [], NODES = [];
     let bo = null, bi = 0, bd = 14; for (const o of A) if (o !== r) o.pts.forEach((q, i) => { const d = hyp(p, q); if (d < bd) { bd = d; bo = o; bi = i; } }); if (!bo) { cuts.get(r).push([e, node(p.x, p.z)]); continue; }
     const q = bo.pts[bi], n = node(q.x, q.z); cuts.get(r).push([e, n]); if (!cuts.get(bo).some(c => c[1] === n)) cuts.get(bo).push([bi, n]);
   }
-  for (const r of A) { const c = cuts.get(r).sort((a, b) => a[0] - b[0]); for (let i = 1; i < c.length; i++) edges.push({ pts: r.pts.slice(c[i - 1][0], c[i][0] + 1), n: [c[i - 1][1], c[i][1]], w: r.w, side: r.side }); }
+  for (const r of A) { const c = cuts.get(r).sort((a, b) => a[0] - b[0]); for (let i = 1; i < c.length; i++) edges.push({ pts: r.vp.slice(c[i - 1][0], c[i][0] + 1), n: [c[i - 1][1], c[i][1]], w: r.w, side: r.side }); }
   for (const [x0, z0, x1, z1, w, arch] of BR) { const L = Math.hypot(x1 - x0, z1 - z0), y0 = TY(x0, z0), y1 = TY(x1, z1), m = Math.ceil(L / 2), pts = []; for (let i = 0; i <= m; i++) { const t = i / m; pts.push({ x: lerp(x0, x1, t), z: lerp(z0, z1, t), y: lerp(y0, y1, t) + .06 + arch * 4 * t * (1 - t), tx: (x1 - x0) / L, tz: (z1 - z0) / L }); } edges.push({ pts, n: [node(x0, z0), node(x1, z1)], w, side: 0, br: true }); }
   for (const e of edges) { e.n[0].br.push({ e, end: 0 }); e.n[1].br.push({ e, end: 1 }); }
   // 막다른 길에는 차를 보내지 않는다
