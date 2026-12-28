@@ -79,6 +79,7 @@ body.tt>:not(#c):not(#title):not(#set){display:none!important}
 <div class="row"><div>가만히 있을 때<small>3초 동안 조작이 없으면 낮춰요</small></div><span><button data-o="idle" data-v="0">그대로</button><button data-o="idle" data-v="30">30</button><button data-o="idle" data-v="15">15</button></span></div>
 <div class="row"><div>절전 모드<small>30프레임 · 화면이 조금 거칠어져요</small></div><span><button data-o="eco" data-v="0">끔</button><button data-o="eco" data-v="1">켬</button></span></div>
 <div class="row"><div>그림자<small>끄면 발밑의 둥근 자국만 남아 훨씬 가벼워요</small></div><span><button data-o="shadow" data-v="0">끔</button><button data-o="shadow" data-v="1">켬</button></span></div>
+<div class="row"><div>가로등 진짜 조명<small>밤에 10m 안의 가로등 하나를 더 입체적으로 비춰요 · 끄면 조금 가벼워요</small></div><span><button data-o="lamp" data-v="0">끔</button><button data-o="lamp" data-v="1">켬</button></span></div>
 <div class="row"><div>외곽선<small>켜면 만화 같은 선이 생겨요 · 더 뜨거워요</small></div><span><button data-o="line" data-v="0">끔</button><button data-o="line" data-v="1">켬</button></span></div>
 <div class="row"><div>충돌 흔들림<small>세게 부딪히면 화면이 흔들려요 · 어지러우면 끄세요</small></div><span><button data-o="shake" data-v="0">끔</button><button data-o="shake" data-v="1">켬</button></span></div>
 <div class="row"><div>진동<small>부딪히면 폰이 떨려요 (되는 폰만)</small></div><span><button data-o="vib" data-v="0">끔</button><button data-o="vib" data-v="1">켬</button></span></div>
@@ -118,7 +119,7 @@ const SLOTS = ['', 'siding', 'roof', 'door', 'shut'];   // 인스턴싱용 저�
 let curPal = {};                                        // 지금 짓는 집의 색표
 // 방 조명: 픽셀이 속한 방의 전등 하나만 계산한다 (실내가 있는 집 하나만 대상)
 const MAXL = 18, vecs = () => ({ value: Array.from({ length: MAXL }, () => V3(1e4)) });
-const LU = { roomLo: vecs(), roomHi: vecs(), lampP: vecs(), lampC: { value: Array.from({ length: MAXL }, () => new THREE.Color(0)) }, hLo: { value: V3(1e4, 1e4, 1e4) }, hHi: { value: V3(1e4, 1e4, 1e4) }, hInv: { value: new THREE.Matrix4() }, grassT: { value: null } };
+const LU = { roomLo: vecs(), roomHi: vecs(), lampP: vecs(), lampC: { value: Array.from({ length: MAXL }, () => new THREE.Color(0)) }, hLo: { value: V3(1e4, 1e4, 1e4) }, hHi: { value: V3(1e4, 1e4, 1e4) }, hInv: { value: new THREE.Matrix4() }, grassT: { value: null }, lmT: { value: null }, lmC: { value: new THREE.Color(0) }, lmP: { value: V3(0, 0, 0) }, lmA: { value: 0 } };   // lmP·lmA: 가까운 가로등 하나는 진짜 스포트라이트(전구 자리, 켜진 정도), lmT: 가로등 빛 지도(R 세기, G 가로등 밑 땅 높이), lmC: 지금의 빛 색(낮에는 0)
 const roomLight = `#include <lights_fragment_begin>
   vec3 hp=(hInv*vec4(vWP,1.)).xyz;
   if (all(greaterThan(hp,hLo)) && all(lessThan(hp,hHi))) {
@@ -130,6 +131,15 @@ const roomLight = `#include <lights_fragment_begin>
       break; }
     if (lc.r>0.) { directLight.direction=normalize((viewMatrix*vec4(lp,1.)).xyz-geometryPosition); directLight.color=lc; directLight.visible=true;
       RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }
+  }
+  if (lmC.r>0.) {   // 가로등: 미리 구워 둔 빛 지도를 한 번 읽는다. 면이 향한 쪽으로 조금 옮겨 읽어 가로등을 보는 면이 더 밝다
+    vec3 ln=inverseTransformDirection(normal, viewMatrix); vec2 lm=texture2D(lmT, (vWP.xz+ln.xz*.9)/2048.+.5).rg;
+    float lk=1.;
+    if (lmA>0.) { vec3 lv=lmP-vWP; lk=1.-lmA*(1.-smoothstep(6.5,7.5,length(lv.xz)));   // 그 둘레는 지도 대신 실제로 계산한다
+      if (lk<1. && lm.r>0.) { float ld=length(lv); lv/=ld; float lc=smoothstep(.6,.8,lv.y)*smoothstep(0.,.06,lm.r);
+        if (lc>0.) { directLight.direction=normalize((viewMatrix*vec4(lv,0.)).xyz); directLight.color=lmC*(2.64*lmA*lc*pow(max(ld,.5),-.7)); directLight.visible=true;
+          RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } } }
+    reflectedLight.directDiffuse+=lmC*lk*lm.r*(ln.y>.5?1.:ln.y>-.4?.42:0.)*(1.-smoothstep(3.3,4.2,vWP.y-lm.g*100.+5.))*BRDF_Lambert(material.diffuseColor);
   }`;
 // 먼 곳일수록 하늘빛으로 흐려지는 안개. 색은 8_game.js가 시간에 맞춰 바꾼다 (gl_FragCoord.w = 1/거리)
 const HAZE = { value: new THREE.Color() }, hazeTo = f => 'uniform vec3 haze;\n' + f.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb,haze,1.-exp(-pow(1./gl_FragCoord.w/1900.,1.3)));\n#include <tonemapping_fragment>');
@@ -152,7 +162,7 @@ attribute vec3 aC1, aC2, aC3, aC4;
     wp4=instanceMatrix*wp4;
   #endif
   vWP=(modelMatrix*wp4).xyz;`);
-    s.fragmentShader = `varying vec3 vWP; uniform vec3 roomLo[${MAXL}], roomHi[${MAXL}], lampP[${MAXL}], lampC[${MAXL}], hLo, hHi; uniform mat4 hInv; uniform sampler2D grassT;
+    s.fragmentShader = `varying vec3 vWP; uniform vec3 roomLo[${MAXL}], roomHi[${MAXL}], lampP[${MAXL}], lampC[${MAXL}], hLo, hHi; uniform mat4 hInv; uniform sampler2D grassT, lmT; uniform vec3 lmC, lmP; uniform float lmA;
 ` + hazeTo(s.fragmentShader).replace('#include <lights_fragment_begin>', roomLight).replace('#include <map_fragment>', `#include <map_fragment>
   #ifdef TERR
     if (diffuseColor.g>diffuseColor.r*1.12 && diffuseColor.g>diffuseColor.b*1.2) diffuseColor.rgb*=texture2D(grassT, vWP.xz/7.).rgb;
@@ -1157,9 +1167,19 @@ function updProps(x, z) {
 }
 // --- 가로등
 const bulbOn = glow('#fff6c8'), LAMP_P = [], poolMat = basic({ color: '#ffe39a', transparent: true, opacity: 0, depthWrite: false }, false);
-{ const P = new Map(); for (const r of RD) if (r.side) for (let i = 12; i < r.pts.length - 6; i += 15) { const p = r.pts[i], s = i % 2 ? 1 : -1, x = p.x - p.tz * s * (r.hw + .5), z = p.z + p.tx * s * (r.hw + .5); if (!houses.some(h => Math.hypot(h.x - x, h.z - z) < 34) || shopAt(x, z, 1.5) || roadGap(x, z) < .2) continue; const cir = addCirc(x, z, .16, TY(x, z), TY(x, z) + 4), k = ((x + HALF) >> 9) * 10 + ((z + HALF) >> 9), o = [x, TY(x, z), z, Math.atan2(p.tz * s, -p.tx * s)]; LAMP_P.push(o.L = { x, y: o[1], z, a: o[3], cir, im: [], show(on) { for (const [im, i, m] of this.im) { im.setMatrixAt(i, on ? m : LAMP_0); im.instanceMatrix.needsUpdate = true; } } }); P.has(k) ? P.get(k).push(o) : P.set(k, [o]); }
-  const LAMP_0 = new THREE.Matrix4().makeScale(0, 0, 0), T = [part(() => { cyl('#33506e', 0, -.5, 0, .16, .8, .14, 6); cyl('#33506e', 0, .3, 0, .06, 3.9, .045, 6); cb('#33506e', 0, 4.15, .5, .09, .09, 1.1); cb('#33506e', 0, 4.08, .95, .34, .1, .5); }), part(() => mesh(new THREE.BoxGeometry(.26, .06, .4), bulbOn, 0, 4.05, .95)), part(() => mesh(new THREE.CircleGeometry(3.2, 20).rotateX(-Math.PI / 2), poolMat, 0, .16, .9))];
+{ const P = new Map(); for (const r of RD) if (r.side) for (let i = 12; i < r.pts.length - 6; i += 15) { const p = r.pts[i], s = i % 2 ? 1 : -1, x = p.x - p.tz * s * (r.hw + .5), z = p.z + p.tx * s * (r.hw + .5); if (!houses.some(h => Math.hypot(h.x - x, h.z - z) < 34) || shopAt(x, z, 1.5) || roadGap(x, z) < .2) continue; const cir = addCirc(x, z, .16, TY(x, z), TY(x, z) + 4), k = ((x + HALF) >> 9) * 10 + ((z + HALF) >> 9), o = [x, TY(x, z), z, Math.atan2(p.tz * s, -p.tx * s)]; LAMP_P.push(o.L = { x, y: o[1], z, a: o[3], cir, im: [], show(on) { this.dark = !on; lmFix(this); for (const [im, i, m] of this.im) { im.setMatrixAt(i, on ? m : LAMP_0); im.instanceMatrix.needsUpdate = true; } } }); P.has(k) ? P.get(k).push(o) : P.set(k, [o]); }
+  const LAMP_0 = new THREE.Matrix4().makeScale(0, 0, 0), T = [part(() => { cyl('#33506e', 0, -.5, 0, .16, .8, .14, 6); cyl('#33506e', 0, .3, 0, .06, 3.9, .045, 6); cb('#33506e', 0, 4.15, .5, .09, .09, 1.1); cb('#33506e', 0, 4.08, .95, .34, .1, .5); }), part(() => mesh(new THREE.BoxGeometry(.26, .06, .4), bulbOn, 0, 4.05, .95))];
   for (const l of P.values()) T.forEach((t, k) => { const m = t.children[0], im = new THREE.InstancedMesh(m.geometry, m.material, l.length); l.forEach((o, i) => { const [x, y, z, a] = o; _o.position.set(x, y, z); _o.rotation.set(0, a, 0); _o.scale.setScalar(1); _o.updateMatrix(); im.setMatrixAt(i, _o.matrix.multiply(m.matrix.compose(m.position, m.quaternion, m.scale))); o.L.im.push([im, i, _o.matrix.clone()]); }); im.castShadow = k === 0; scene.add(im); }); }
+// 가로등 빛 지도: 섬 전체를 1m 칸으로 나눠 시작할 때 한 번만 굽는다. 건물 안쪽 칸은 비워 둔다
+const LMAP = { n: 2048, d: new Uint8Array(2048 * 2048 * 2), R: 7 };
+function lmBake(l) { const x0 = Math.round(l.x + Math.sin(l.a) * .95 + HALF), z0 = Math.round(l.z + Math.cos(l.a) * .95 + HALF), q = LMAP.R + 3; for (let j = z0 - q; j <= z0 + q; j++) for (let i = x0 - q; i <= x0 + q; i++) { const x = i + .5 - HALF, z = j + .5 - HALF, k = (j * LMAP.n + i) * 2; let b = 0, y = l.y; for (const o of LAMP_P) { if (Math.abs(o.x - x) > 14 || Math.abs(o.z - z) > 14) continue; const r = Math.hypot(o.x + Math.sin(o.a) * .95 - x, o.z + Math.cos(o.a) * .95 - z), d = Math.hypot(r, 4), e = o.dark ? 0 : sm(Math.cos(.95), Math.cos(.62), 4 / d) * (4 / d) ** .7; if (e > b) { b = e; y = o.y; } } if (b && (shopAt(x, z, -.2) || lmIn(x, z))) b = 0; LMAP.d[k] = b * 255; LMAP.d[k + 1] = clamp((y + 5) / 100, 0, 1) * 255; } }
+const lmIn = (x, z) => houses.some(h => { if (Math.hypot(h.x - x, h.z - z) > 30) return false; const [a, b] = toL(h, x, z); return a > h.p.xL && a < h.p.gx1 && b > h.p.ZB && b < ZF; });
+for (const l of LAMP_P) lmBake(l);
+{ const t = LU.lmT.value = new THREE.DataTexture(LMAP.d, LMAP.n, LMAP.n, THREE.RGFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; }
+// 가로등이 부러지거나 다시 서면 그 둘레만 다시 구워 그 조각만 올린다
+function lmFix(l) { lmBake(l); const w = LMAP.R * 2 + 7, x0 = Math.round(l.x + Math.sin(l.a) * .95 + HALF) - LMAP.R - 3, z0 = Math.round(l.z + Math.cos(l.a) * .95 + HALF) - LMAP.R - 3, d = new Uint8Array(w * w * 2); for (let j = 0; j < w; j++) d.set(LMAP.d.subarray(((z0 + j) * LMAP.n + x0) * 2, ((z0 + j) * LMAP.n + x0 + w) * 2), j * w * 2); const t = new THREE.DataTexture(d, w, w, THREE.RGFormat); renderer.copyTextureToTexture(t, LU.lmT.value, null, new THREE.Vector2(x0, z0)); redraw = true; }
+// 플레이어에게서 10m 안의 가장 가까운 가로등 하나만 진짜 스포트라이트로 서서히 바꾼다
+let lmL = null; function lmNear(dt) { let b = null, e = 10; if (opt.lamp && night > 0) for (const l of LAMP_P) if (!l.dark) { const d = Math.hypot(l.x - P.pos.x, l.z - P.pos.z); if (d < e && Math.abs(l.y - P.pos.y) < 8) { e = d; b = l; } } const A = LU.lmA; if (lmL?.dark) { A.value = 0; lmL = null; } if (b !== lmL) { A.value = Math.max(0, A.value - dt * 4); if (!A.value) { lmL = b; if (b) LU.lmP.value.set(b.x + Math.sin(b.a) * .95, b.y + 4, b.z + Math.cos(b.a) * .95); } } else if (b) A.value = Math.min(1, A.value + dt * 4); }
 // --- 구름과 수평선의 먼 섬
 const cloudMat = basic({ color: '#fff' }, false), clouds = new THREE.Group(); scene.add(clouds);
 { const g = new THREE.SphereGeometry(1, 14, 10), Q = 15, im = new THREE.InstancedMesh(g, cloudMat, Q * 4); im.frustumCulled = false; for (let i = 0; i < Q; i++) for (let j = 0; j < 4; j++) { const a = (i + rnd() * .5) / Q * 6.283, R = 1700 + (i * 7 % 5) * 150, w = 52 + (i * 5 % 4) * 14, t = V3((j - 1.5) * w, (j % 2) * w * .35, 0).applyAxisAngle(V3(0, 1, 0), -a + Math.PI / 2); _o.position.set(Math.cos(a) * R + t.x, 540 + (i * 5) % 17 * 26 + t.y, Math.sin(a) * R + t.z); _o.rotation.set(0, -a + Math.PI / 2, 0); _o.scale.set(w - Math.abs(j - 1.5) * w * .2, w * .5 - Math.abs(j - 1.5) * w * .12, w * .5); _o.updateMatrix(); im.setMatrixAt(i * 4 + j, _o.matrix); } clouds.add(im); }
@@ -3559,8 +3579,8 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 16), new THREE.Shad
     }`,
 })); sky.material.onBeforeCompile = s => inkTo(s, 'gN=vec4(0.);'); sky.layers.set(1); sky.renderOrder = -1; scene.add(sky);
 
-// 설정(메뉴에서 조절, 기기에 저장): cap = 프레임 제한(0 = 없음), idle = 가만히 있을 때 프레임(0 = 끔), eco = 절전, shadow = 그림자(0이면 둥근 자국), line = 외곽선
-const opt = { cap: touch ? 60 : 0, idle: 30, eco: 0, shadow: 1, line: 0, shake: 1, vib: 1, snd: 1 }, OPTS = { cap: [30, 60, 0], idle: [0, 30, 15], eco: [0, 1], shadow: [0, 1], line: [0, 1], shake: [0, 1], vib: [0, 1], snd: [0, .5, 1, 2] };
+// 설정(메뉴에서 조절, 기기에 저장): cap = 프레임 제한(0 = 없음), idle = 가만히 있을 때 프레임(0 = 끔), eco = 절전, shadow = 그림자(0이면 둥근 자국), lamp = 가까운 가로등 하나를 진짜 조명으로, line = 외곽선
+const opt = { cap: touch ? 60 : 0, idle: 30, eco: 0, shadow: 1, lamp: 1, line: 0, shake: 1, vib: 1, snd: 1 }, OPTS = { cap: [30, 60, 0], idle: [0, 30, 15], eco: [0, 1], shadow: [0, 1], lamp: [0, 1], line: [0, 1], shake: [0, 1], vib: [0, 1], snd: [0, .5, 1, 2] };
 try { const o = JSON.parse(localStorage.getItem('toon-island-opt')) || {}; for (const k in OPTS) if (OPTS[k].includes(o[k])) opt[k] = o[k]; } catch { }
 muted = !opt.snd; loud = LOUD[opt.snd]; const saveOpt = () => { try { localStorage.setItem('toon-island-opt', JSON.stringify(opt)); } catch { } };
 let rest = false, redraw = true;   // rest: 3초 넘게 조작 없음, redraw: 화면이 가려져 있어도 한 번은 다시 그림
@@ -3768,7 +3788,7 @@ function step(dt) {
   CS = nearSpaces(P.pos, Math.max(10, cam.zoom + 2)); gather(P.pos); const near = [QS, QC];
   
   // --- 낮/밤
-  updTime(dt); const A_ = night, D_ = dusk, U = sky.material.uniforms, mixC = (o, k) => o.lerpColors(dayC[k], duskC[k], D_).lerp(nitC[k], A_); mixC(U.top.value, 'top'); mixC(U.bot.value, 'bot'); U.night.value = A_; U.dusk.value = D_; mixC(hemi.color, 'hs'); mixC(hemi.groundColor, 'hg'); hemi.intensity = lerp(2.05, .95, A_); paneMat.color.set('#86bfda').lerp(_c.set('#ffd98a'), A_); fadeMat.color.copy(paneMat.color); bulbOn.color.set('#d8d4c0').lerp(_c.set('#fff6c8'), A_); poolMat.opacity = A_ * .3; HAZE.value.copy(U.bot.value); glassMat.color.set('#bfeaff').lerp(_c.set('#3a4a8c'), A_); cloudMat.color.set('#ffffff').lerp(_c.set('#ff9c80'), D_).lerp(_c.set('#6a70b0'), A_); clouds.rotation.y += dt * .0015;
+  updTime(dt); const A_ = night, D_ = dusk, U = sky.material.uniforms, mixC = (o, k) => o.lerpColors(dayC[k], duskC[k], D_).lerp(nitC[k], A_); mixC(U.top.value, 'top'); mixC(U.bot.value, 'bot'); U.night.value = A_; U.dusk.value = D_; mixC(hemi.color, 'hs'); mixC(hemi.groundColor, 'hg'); hemi.intensity = lerp(2.05, .95, A_); paneMat.color.set('#86bfda').lerp(_c.set('#ffd98a'), A_); fadeMat.color.copy(paneMat.color); bulbOn.color.set('#d8d4c0').lerp(_c.set('#fff6c8'), A_); poolMat.opacity = A_ * .3; LU.lmC.value.set('#ffd487').multiplyScalar(A_ * 3.2); lmNear(dt); HAZE.value.copy(U.bot.value); glassMat.color.set('#bfeaff').lerp(_c.set('#3a4a8c'), A_); cloudMat.color.set('#ffffff').lerp(_c.set('#ff9c80'), D_).lerp(_c.set('#6a70b0'), A_); clouds.rotation.y += dt * .0015;
   seaMat.color.set('#ffffff').lerp(_c.set('#ffb296'), D_ * .85).lerp(_c.set('#6a72b8'), A_); deepMat.color.set('#46abd6').lerp(_c.set('#24407f'), A_); waterMat.color.set('#74d4e2').lerp(_c.set('#f0a08c'), D_ * .35).lerp(_c.set('#3a5a9c'), A_);
   for (const k in lamps) { const l = lamps[k], on = k === 'porch' ? A_ > .5 : l.on; LU.lampC.value[l.L.i].set('#ffdf9e').multiplyScalar(on ? lerp(.8, 1.9, A_) : 0); l.bulb.color.set(on ? '#fff6c8' : '#a9a494'); }
   updShops(dt, A_);

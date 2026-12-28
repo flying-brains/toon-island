@@ -23,8 +23,8 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 16), new THREE.Shad
     }`,
 })); sky.material.onBeforeCompile = s => inkTo(s, 'gN=vec4(0.);'); sky.layers.set(1); sky.renderOrder = -1; scene.add(sky);
 
-// 설정(메뉴에서 조절, 기기에 저장): cap = 프레임 제한(0 = 없음), idle = 가만히 있을 때 프레임(0 = 끔), eco = 절전, shadow = 그림자(0이면 둥근 자국), line = 외곽선
-const opt = { cap: touch ? 60 : 0, idle: 30, eco: 0, shadow: 1, line: 0, shake: 1, vib: 1, snd: 1 }, OPTS = { cap: [30, 60, 0], idle: [0, 30, 15], eco: [0, 1], shadow: [0, 1], line: [0, 1], shake: [0, 1], vib: [0, 1], snd: [0, .5, 1, 2] };
+// 설정(메뉴에서 조절, 기기에 저장): cap = 프레임 제한(0 = 없음), idle = 가만히 있을 때 프레임(0 = 끔), eco = 절전, shadow = 그림자(0이면 둥근 자국), lamp = 가까운 가로등 하나를 진짜 조명으로, line = 외곽선
+const opt = { cap: touch ? 60 : 0, idle: 30, eco: 0, shadow: 1, lamp: 1, line: 0, shake: 1, vib: 1, snd: 1 }, OPTS = { cap: [30, 60, 0], idle: [0, 30, 15], eco: [0, 1], shadow: [0, 1], lamp: [0, 1], line: [0, 1], shake: [0, 1], vib: [0, 1], snd: [0, .5, 1, 2] };
 try { const o = JSON.parse(localStorage.getItem('toon-island-opt')) || {}; for (const k in OPTS) if (OPTS[k].includes(o[k])) opt[k] = o[k]; } catch { }
 muted = !opt.snd; loud = LOUD[opt.snd]; const saveOpt = () => { try { localStorage.setItem('toon-island-opt', JSON.stringify(opt)); } catch { } };
 let rest = false, redraw = true;   // rest: 3초 넘게 조작 없음, redraw: 화면이 가려져 있어도 한 번은 다시 그림
@@ -232,7 +232,7 @@ function step(dt) {
   CS = nearSpaces(P.pos, Math.max(10, cam.zoom + 2)); gather(P.pos); const near = [QS, QC];
   
   // --- 낮/밤
-  updTime(dt); const A_ = night, D_ = dusk, U = sky.material.uniforms, mixC = (o, k) => o.lerpColors(dayC[k], duskC[k], D_).lerp(nitC[k], A_); mixC(U.top.value, 'top'); mixC(U.bot.value, 'bot'); U.night.value = A_; U.dusk.value = D_; mixC(hemi.color, 'hs'); mixC(hemi.groundColor, 'hg'); hemi.intensity = lerp(2.05, .95, A_); paneMat.color.set('#86bfda').lerp(_c.set('#ffd98a'), A_); fadeMat.color.copy(paneMat.color); bulbOn.color.set('#d8d4c0').lerp(_c.set('#fff6c8'), A_); poolMat.opacity = A_ * .3; HAZE.value.copy(U.bot.value); glassMat.color.set('#bfeaff').lerp(_c.set('#3a4a8c'), A_); cloudMat.color.set('#ffffff').lerp(_c.set('#ff9c80'), D_).lerp(_c.set('#6a70b0'), A_); clouds.rotation.y += dt * .0015;
+  updTime(dt); const A_ = night, D_ = dusk, U = sky.material.uniforms, mixC = (o, k) => o.lerpColors(dayC[k], duskC[k], D_).lerp(nitC[k], A_); mixC(U.top.value, 'top'); mixC(U.bot.value, 'bot'); U.night.value = A_; U.dusk.value = D_; mixC(hemi.color, 'hs'); mixC(hemi.groundColor, 'hg'); hemi.intensity = lerp(2.05, .95, A_); paneMat.color.set('#86bfda').lerp(_c.set('#ffd98a'), A_); fadeMat.color.copy(paneMat.color); bulbOn.color.set('#d8d4c0').lerp(_c.set('#fff6c8'), A_); poolMat.opacity = A_ * .3; LU.lmC.value.set('#ffd487').multiplyScalar(A_ * 3.2); lmNear(dt); HAZE.value.copy(U.bot.value); glassMat.color.set('#bfeaff').lerp(_c.set('#3a4a8c'), A_); cloudMat.color.set('#ffffff').lerp(_c.set('#ff9c80'), D_).lerp(_c.set('#6a70b0'), A_); clouds.rotation.y += dt * .0015;
   seaMat.color.set('#ffffff').lerp(_c.set('#ffb296'), D_ * .85).lerp(_c.set('#6a72b8'), A_); deepMat.color.set('#46abd6').lerp(_c.set('#24407f'), A_); waterMat.color.set('#74d4e2').lerp(_c.set('#f0a08c'), D_ * .35).lerp(_c.set('#3a5a9c'), A_);
   for (const k in lamps) { const l = lamps[k], on = k === 'porch' ? A_ > .5 : l.on; LU.lampC.value[l.L.i].set('#ffdf9e').multiplyScalar(on ? lerp(.8, 1.9, A_) : 0); l.bulb.color.set(on ? '#fff6c8' : '#a9a494'); }
   updShops(dt, A_);

@@ -15,7 +15,7 @@ const SLOTS = ['', 'siding', 'roof', 'door', 'shut'];   // 인스턴싱용 저�
 let curPal = {};                                        // 지금 짓는 집의 색표
 // 방 조명: 픽셀이 속한 방의 전등 하나만 계산한다 (실내가 있는 집 하나만 대상)
 const MAXL = 18, vecs = () => ({ value: Array.from({ length: MAXL }, () => V3(1e4)) });
-const LU = { roomLo: vecs(), roomHi: vecs(), lampP: vecs(), lampC: { value: Array.from({ length: MAXL }, () => new THREE.Color(0)) }, hLo: { value: V3(1e4, 1e4, 1e4) }, hHi: { value: V3(1e4, 1e4, 1e4) }, hInv: { value: new THREE.Matrix4() }, grassT: { value: null } };
+const LU = { roomLo: vecs(), roomHi: vecs(), lampP: vecs(), lampC: { value: Array.from({ length: MAXL }, () => new THREE.Color(0)) }, hLo: { value: V3(1e4, 1e4, 1e4) }, hHi: { value: V3(1e4, 1e4, 1e4) }, hInv: { value: new THREE.Matrix4() }, grassT: { value: null }, lmT: { value: null }, lmC: { value: new THREE.Color(0) }, lmP: { value: V3(0, 0, 0) }, lmA: { value: 0 } };   // lmP·lmA: 가까운 가로등 하나는 진짜 스포트라이트(전구 자리, 켜진 정도), lmT: 가로등 빛 지도(R 세기, G 가로등 밑 땅 높이), lmC: 지금의 빛 색(낮에는 0)
 const roomLight = `#include <lights_fragment_begin>
   vec3 hp=(hInv*vec4(vWP,1.)).xyz;
   if (all(greaterThan(hp,hLo)) && all(lessThan(hp,hHi))) {
@@ -27,6 +27,15 @@ const roomLight = `#include <lights_fragment_begin>
       break; }
     if (lc.r>0.) { directLight.direction=normalize((viewMatrix*vec4(lp,1.)).xyz-geometryPosition); directLight.color=lc; directLight.visible=true;
       RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }
+  }
+  if (lmC.r>0.) {   // 가로등: 미리 구워 둔 빛 지도를 한 번 읽는다. 면이 향한 쪽으로 조금 옮겨 읽어 가로등을 보는 면이 더 밝다
+    vec3 ln=inverseTransformDirection(normal, viewMatrix); vec2 lm=texture2D(lmT, (vWP.xz+ln.xz*.9)/2048.+.5).rg;
+    float lk=1.;
+    if (lmA>0.) { vec3 lv=lmP-vWP; lk=1.-lmA*(1.-smoothstep(6.5,7.5,length(lv.xz)));   // 그 둘레는 지도 대신 실제로 계산한다
+      if (lk<1. && lm.r>0.) { float ld=length(lv); lv/=ld; float lc=smoothstep(.6,.8,lv.y)*smoothstep(0.,.06,lm.r);
+        if (lc>0.) { directLight.direction=normalize((viewMatrix*vec4(lv,0.)).xyz); directLight.color=lmC*(2.64*lmA*lc*pow(max(ld,.5),-.7)); directLight.visible=true;
+          RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } } }
+    reflectedLight.directDiffuse+=lmC*lk*lm.r*(ln.y>.5?1.:ln.y>-.4?.42:0.)*(1.-smoothstep(3.3,4.2,vWP.y-lm.g*100.+5.))*BRDF_Lambert(material.diffuseColor);
   }`;
 // 먼 곳일수록 하늘빛으로 흐려지는 안개. 색은 8_game.js가 시간에 맞춰 바꾼다 (gl_FragCoord.w = 1/거리)
 const HAZE = { value: new THREE.Color() }, hazeTo = f => 'uniform vec3 haze;\n' + f.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb,haze,1.-exp(-pow(1./gl_FragCoord.w/1900.,1.3)));\n#include <tonemapping_fragment>');
@@ -49,7 +58,7 @@ attribute vec3 aC1, aC2, aC3, aC4;
     wp4=instanceMatrix*wp4;
   #endif
   vWP=(modelMatrix*wp4).xyz;`);
-    s.fragmentShader = `varying vec3 vWP; uniform vec3 roomLo[${MAXL}], roomHi[${MAXL}], lampP[${MAXL}], lampC[${MAXL}], hLo, hHi; uniform mat4 hInv; uniform sampler2D grassT;
+    s.fragmentShader = `varying vec3 vWP; uniform vec3 roomLo[${MAXL}], roomHi[${MAXL}], lampP[${MAXL}], lampC[${MAXL}], hLo, hHi; uniform mat4 hInv; uniform sampler2D grassT, lmT; uniform vec3 lmC, lmP; uniform float lmA;
 ` + hazeTo(s.fragmentShader).replace('#include <lights_fragment_begin>', roomLight).replace('#include <map_fragment>', `#include <map_fragment>
   #ifdef TERR
     if (diffuseColor.g>diffuseColor.r*1.12 && diffuseColor.g>diffuseColor.b*1.2) diffuseColor.rgb*=texture2D(grassT, vWP.xz/7.).rgb;
