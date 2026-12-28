@@ -67,7 +67,7 @@ function towStep(H, o, dt) {   // 고리에 걸린 끝은 렉카를 따라가고
 }
 const _hv2 = V3();
 function haulStep(H, dt) {
-  const o = hOwn(H); if (H.c) { const on = H.c.on; if (on && !H.was) { if (!H.v && H.c.y > -900) { H.was = true; const v = Math.random() < (H.k === 'haul' ? .9 : .45) && fromPool(); if (v) { if (H.k === 'haul') loadCar(H, v); else { const c = H.c, s = Math.sin(c.yaw), k = Math.cos(c.yaw), D = HKZ + v.S.hl; v.pos.set(c.x - s * D, c.y, c.z - k * D); v.yaw = c.yaw; hitch(H, c, v, 1, false); } } } } else if (!on && !o) { H.was = false; if (H.v) H.v.pool ? toPool(H.v) : hkOff(H, { x: 0, z: 0 }); H.up = H.r = 1; } }
+  const o = hOwn(H); if (H.c) { const on = H.c.on; if (on && !H.was) { if (!H.v && H.c.y > -900) { H.was = true; const v = !H.svc && Math.random() < (H.k === 'haul' ? .9 : .45) && fromPool(); if (v) { if (H.k === 'haul') loadCar(H, v); else { const c = H.c, s = Math.sin(c.yaw), k = Math.cos(c.yaw), D = HKZ + v.S.hl; v.pos.set(c.x - s * D, c.y, c.z - k * D); v.yaw = c.yaw; hitch(H, c, v, 1, false); } } } } else if (!on && !o) { H.was = false; if (H.v) H.v.pool ? toPool(H.v) : hkOff(H, { x: 0, z: 0 }); H.up = H.r = 1; } }
   if (!o) return; const p = hP(o), g = o.g, mine = o === P.veh, sp = Math.abs(o.v || 0), dist = hyp(p, P.pos); H.pt = g.rotation.x; H.sp = o.space; H.spd = sp;
   if (H.o && !H.v && H.k === 'haul' && !H.o.out && dist > 130) { const v = fromPool(); if (v) loadCar(H, v); } if (dist > 190 && !H.v) return;
   // 사람이 앞을 막고 서 있으면 운전자가 내려 쉰다
