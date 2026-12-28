@@ -1,0 +1,63 @@
+// ================================================================ 성장: 탈것 해금과 빌려 타기, 이야기로 얻는 특수 차량, 가 본 곳만 열리는 빠른 이동
+// ME.flag.wp 열린 웨이포인트 { 명소 id 또는 's' + 가게 번호: 1 }, ME.flag.gf 알려 준 선물 { 이름: 1 }, ME.flag.stk 새 차 소식을 알린 장, ME.flag.aff 살 수 있다고 알려 준 탈것
+var VG = { on: 0, t: 0, q: [] };
+const chN = () => ME.flag.stc | 0, sqD = k => !!ME.sq[k]?.d;
+// ---------------------------------------------------------------- 오토샵: 이야기 몇 장을 마치면 들어오는지 (없으면 처음부터)
+var UNL = { kart: 2, mini: 3, atv: 3, van: 4, sedan: 4, moto: 5, pickup: 5, suv: 6, jeep: 7, sport: 8 };
+function unl(k) { return chN() >= (UNL[k] || 0); }
+const topSpd = k => k === 'kart' ? KTOP : SPEC[k]?.[0] || 0;
+function nextCar() { const b = Math.max(...mine().map(r => topSpd(r.k))); return Object.keys(CPRI).filter(k => k !== 'board' && k !== 'kick' && topSpd(k) > b).sort((a, b) => CPRI[a] - CPRI[b])[0] || null; }   // 지금 가진 것보다 빠른 것 가운데 가장 싼 것
+function nextRow() {
+  const k = nextCar(); if (!k) return ''; const d = CPRI[k] - ME.won, full = ME.cars.length >= slots();
+  return rowH('💡', `다음 추천 · ${catN(k)} <b>${won(CPRI[k])}</b>`, (!unl(k) ? `이야기 ${UNL[k]}장을 마치면 들어와요` : d > 0 ? `${won(d)}만 더 모으면 살 수 있어요` : full ? '돈은 충분해요 · 가진 것을 팔거나 큰 집으로 이사하세요' : '지금 바로 살 수 있어요!') + ` · 최고 시속 ${kmh(topSpd(k))}km`, '');
+}
+// ---------------------------------------------------------------- 특수 차량.  ok 몰 수 있다, own 불러낼 수 있다, t 못 탈 때 하는 말
+const RACEK = { formula: 1, gt: 1, rally: 1, classic: 1 }, WORK = { police: ['patrol', '파출소에서 순찰 알바를 한 번 끝내면'], amb: ['amb', '포근의원에서 구급차 알바를 한 번 끝내면'], fire: ['fire', '소방서에서 화재 진압 알바를 한 번 끝내면'], truck: ['truck', '트럭 운송 알바를 한 번 끝내면'] };
+const GATE = {
+  tuned: { ok: () => chN() > 4 || chN() === 4 && (ME.flag.sts | 0) > 0, own: () => chN() > 4, t: () => '열쇠가 없어요 · 이야기 5장에서 탈 수 있어요' },
+  mech: { ok: () => chN() > 6 || chN() === 6 && (ME.flag.sts | 0) > 0, own: () => storyOver(), t: () => '연구소 소장의 허락이 필요해요 · 이야기 7장에서 탈 수 있어요' },
+  heli: { ok: () => chN() > 7, own: () => storyOver(), t: () => '조종 허가가 아직 없어요 · 이야기 9장에서 탈 수 있어요' },
+  hover: { ok: () => sqD('pirate'), own: () => sqD('pirate'), t: () => '열쇠는 늙은 어부가 갖고 있어요 · 사이드 퀘스트 「반쪽짜리 보물 지도」' },
+  monster: { ok: () => sqD('monster'), own: () => sqD('monster'), t: () => chN() < SQ.monster.nd ? `괴물이 깊이 잠들어 있어요 · 이야기 ${SQ.monster.nd}장을 마친 뒤에 와 보세요` : '시동이 안 걸려요 · 폐차장 주인에게 물어보세요' },
+  race: { ok: () => sqD('racer'), own: () => false, t: () => '서킷 정비사의 허락이 필요해요 · 사이드 퀘스트 「전설의 레이서」' },
+};
+for (const k in WORK) GATE[k] = { ok: v => !!ME.log['done:' + WORK[k][0]] || k === 'fire' && !!EVT.fire || onJobs().some(m => m.k === k || m.steps.some(s => s.veh && (s.veh === k || s.veh.startsWith('truck:') && vehOf(s.veh) === v))), t: () => WORK[k][1] + ' 언제든 몰 수 있어요' };
+const SPR = Object.fromEntries(['tuned', 'monster', 'hover', 'heli', 'mech'].map(k => [k, { k, sp: 1 }])), specials = () => Object.values(SPR).filter(r => GATE[r.k].own()), spVeh = r => vehs.find(v => (v.kind || v.type) === r.k);
+function callL() { return [...mine(), ...specials()]; }
+function lockOf(v) { if (v.mine || v.npc) return ''; const q = GATE[RACEK[v.kind] ? 'race' : v.kind === 'tuned' ? 'tuned' : v.type]; return q && !q.ok(v) ? q.t() : ''; }
+// 주민이 세워 둔 차는 삯을 내고 빌려 탄다.  제자리로 돌아가기 전까지는 다시 타도 더 내지 않는다
+const rentW = v => Math.max(1000, R500((CPRI[v.kind || v.type] || 0) * .03)), rentDue = v => !!v.rent && !v.npc && v.paid !== (v.rs || 0);
+function rideTag(v) { return !VG?.on ? null : lockOf(v) ? ' 🔒' : rentDue(v) ? ` 빌려 타기 · ${won(rentW(v))}` : null; }
+function rideOk(v) {
+  if (!VG?.on) return true; const q = lockOf(v); if (q) { beep(240, .12, 'square', .04); beep(180, .16, 'square', .04, .1); jsay('🔒 ' + q, 4); return false; }
+  if (rentDue(v)) { const w = rentW(v); if (!spend(w)) return false; v.paid = v.rs || 0; note('rent'); jsay(`🔑 ${jo(v.S.n, '을', '를')} 빌렸어요 · 내려서 멀리 가면 주인에게 돌아가요`, 3); } return true;
+}
+// ---------------------------------------------------------------- 웨이포인트: 내 집은 늘 열려 있고, 나머지는 한 번 가 보면 열린다
+const ptKey = q => 's' + shops.indexOf(q);
+function ptOn(k) { return typeof k === 'string' ? !!ME.flag.wp[k] : k === hutQ || !!ME.flag.wp[ptKey(k)]; }
+function ptHome() { if (ME.home) visit(HM[ME.home].i); else visitShop(hutQ); }
+function ptGo(p, q, h) {   // 큰 지도에서 명소 p, 가게 q, 집 h 가운데 하나를 눌렀다
+  if (p ? ptOn(p.id) : q ? ptOn(q) : myHome(h)) return p ? travel(p.id) : q ? visitShop(q) : visit(h.i);
+  const g = p ? { n: p.n, x: p.x, z: p.z } : q ? shopPos(q) : housePos(h); NAV = { ...g, y: g.y ?? TY(g.x, g.z), F: null }; JB.nT = 0; jsay(p || q ? `🔒 ${jo(g.n, '은', '는')} 아직 안 가 본 곳이에요 · 🧭 길을 안내할게요` : `🧭 ${g.n}까지 안내할게요`, 3.4);
+}
+function ptMap(cv) {   // 안 가 본 곳은 흐리게 덮고 자물쇠를 단다
+  const S = cv.width, g = cv.getContext('2d'), k = S / 2048, X = v => (v + HALF) * k, f = Math.max(13, S * .0185); g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const q of shops) if (!ptOn(q)) { g.fillStyle = '#5b6478b8'; g.beginPath(); g.arc(X(q.x - q.s * q.d / 2), X(q.z - q.c * q.d / 2), S * .0105, 0, 7); g.fill(); }
+  for (const p of PLACES) if (!ptOn(p.id)) { const x = X(p.lx ?? p.x), y = X(p.lz ?? p.z); g.font = `800 ${f}px "Malgun Gothic",sans-serif`; const w = g.measureText(p.n).width + f * 2.5; g.fillStyle = '#5b6478a8'; g.beginPath(); g.roundRect(x - w / 2, y - f, w, f * 2, f * .7); g.fill(); g.font = `${f * 1.1}px sans-serif`; g.fillText('🔒', x + w / 2, y - f * .7); } g.restore();
+}
+$('bhome').addEventListener('click', e => { e.stopPropagation(); if (jobBusy()) navPick({ ...homeP(ME.home), n: '내 집' }); else ptHome(); bigMap(false); canvas.focus(); });
+function ptStep() {
+  const W = ME.flag.wp, p = here?.pl; if (p && !W[p.id] && P.pos.y - TY(P.pos.x, P.pos.z) < 25) { W[p.id] = 1; note('wp'); beep(988, .12, 'sine', .06); beep(1319, .22, 'sine', .06, .1); jsay(`📍 ${p.i} ${p.n} · 빠른 이동이 열렸어요`, 4); }
+  for (const q of shops) if (!ptOn(q) && (SH.cur === q || hyp(shopPos(q), P.pos) < 9)) { W[ptKey(q)] = 1; BG.dirty = true; }
+}
+// ---------------------------------------------------------------- 알림: 새로 들어온 차, 얻은 특수 차량, 살 만큼 모았을 때
+function newsStep() {
+  const c = chN(), F = ME.flag, G = [...Object.keys(SPR).filter(k => GATE[k].own()), ...(sqD('racer') ? ['race'] : [])].filter(k => !F.gf[k]), N = G.filter(k => k !== 'race'); if (G.length) { for (const k of G) F.gf[k] = 1; if (N.length) VG.q.push(`🎁 이제 ${jo(N.map(catN).join(', '), '을', '를')} 언제든 부를 수 있어요!`); if (G.includes('race')) VG.q.push('🎁 이제 서킷에 서 있는 경주차를 모두 몰 수 있어요!'); }
+  if (F.stk !== c) { const L = Object.keys(UNL).filter(k => UNL[k] <= c && UNL[k] > F.stk); F.stk = c; if (L.length) VG.q.push(`🔓 부릉 오토샵에 ${jo(L.map(catN).join(', '), '이', '가')} 들어왔어요`); }
+  const k = nextCar(); if (k && k !== F.aff && unl(k) && ME.won >= CPRI[k] && !partJobs().length && c > 1) { F.aff = k; VG.q.push(`💡 ${jo(catN(k), '을', '를')} 살 만큼 모았어요 · ${ME.cars.length < slots() ? '부릉 오토샵에 들러 보세요' : '차고가 꽉 찼으니 집도 넓혀 보세요'}`); }
+}
+{ const F = ME.flag, ob = k => { if (!F[k] || typeof F[k] !== 'object') F[k] = {}; }, old = !!F.hut; ob('gf'); if (!F.wp || typeof F.wp !== 'object') {   // 이미 하던 사람은 이야기와 별, 단서로 가 본 곳을 열어 준다
+    const W = F.wp = {}, c = chN(); if (old) { for (const [n, ...L] of [[1, 'port'], [2, 'mush'], [3, 'race'], [4, 'obs', 'spa'], [6, 'lab'], [10, 'can', 'heli']]) if (c >= n) for (const id of L) W[id] = 1; const Q = [...ME.star.map(i => stars[i]?.s.position), ...SQK.flatMap(k => (ME.sq[k]?.c || []).map(i => ({ x: SQ[k].c[i][0], z: SQ[k].c[i][1] })))].filter(Boolean); for (const p of PLACES) if (Q.some(q => hyp(q, p) < p.r)) W[p.id] = 1; for (const q of shops) if (PLACES.some(p => W[p.id] && hyp(p, q) < 260)) W[ptKey(q)] = 1; } }
+  if (!F.sv) { F.sv = 1; if (old && chN() === 3 && F.sts > 0) F.sts += 2; } F.stk ??= old ? chN() : 0; VG.on = 1; }   // sv: 4장 앞에 대목 둘이 더해졌다
+{ const base = updLife; updLife = dt => { base(dt); if (TTL.on || (VG.t -= dt) > 0) return; VG.t = .4; ptStep(); newsStep(); if (VG.q.length && msgT <= 0 && !BG.on && !DL && !ST.fd && ME.flag.hut) jsay(VG.q.shift(), 4.6); }; }
+Object.assign(window.demo, { VG, UNL, unl, nextCar, nextRow, GATE, SPR, specials, spVeh, callL, lockOf, rentW, rentDue, rideTag, rideOk, ptOn, ptHome, ptGo, ptKey, KTOP, SPEC, storyOver });

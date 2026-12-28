@@ -32,18 +32,18 @@ const CARS = Object.fromEntries(Object.entries({
   jeep: { n: '오프로드카', i: '🚙', top: 21, acc: 1, minR: 4.2, hw: .92, hl: 2.05, h: 1.5, seat: [.58, -.4], eye: 1.8, cab: [1.02, -.95, .5], slope: 1.05, shut: 0, cbn: 1 },
 }).map(([k, o]) => [k, { ...VS.car, ...o }]));
 // 차종별 제원: [최고속도 m/s, 험로에서 낼 수 있는 속도 비율, 등판각(도), 튼튼함].  최고속도는 도로 위 주민 차(승용차 평균 11)의 1.5배쯤
-const SPEC = { sedan: [16.5, .6, 20, 1], pickup: [15.5, .82, 25, 1.35], suv: [16, .85, 26, 1.3], van: [15, .55, 19, 1.1], sport: [20, .4, 18, .7], mini: [14, .55, 19, .75], jeep: [15, .95, 31, 1.4], police: [18.5, .65, 21, 1.2], truck: [14.5, .5, 19, 1.6], fire: [14.5, .5, 19, 2], amb: [17, .55, 19, 1.4],
-  tractor: [8, 1, 26, 1.8], scooter: [12.5, .5, 18, .5], moto: [18.5, .7, 25, .6], cycle: [9, .6, 18, .4], board: [7.5, .25, 18, .5], kick: [9, .35, 18, .4], atv: [13, .95, 35, .9], dump: [11.5, .8, 24, 2.6], dozer: [6, 1, 30, 3], digger: [5, 1, 28, 2.6], roller: [6, .75, 19, 2.6], lift: [8, .4, 18, 1.4] };
+const SPEC = { sedan: [17.5, .6, 20, 1], pickup: [17, .82, 26, 1.4], suv: [18, .85, 27, 1.35], van: [16, .55, 19, 1.2], sport: [22, .4, 18, .7], mini: [15.5, .55, 19, .75], jeep: [17, .95, 32, 1.5], police: [18.5, .65, 21, 1.2], truck: [14.5, .5, 19, 1.6], fire: [14.5, .5, 19, 2], amb: [17, .55, 19, 1.4],
+  tractor: [8, 1, 26, 1.8], scooter: [12.5, .5, 18, .5], moto: [19.5, .7, 25, .6], cycle: [9, .6, 18, .4], board: [8, .25, 18, .5], kick: [10.5, .35, 18, .4], atv: [14, .95, 35, .9], dump: [11.5, .8, 24, 2.6], dozer: [6, 1, 30, 3], digger: [5, 1, 28, 2.6], roller: [6, .75, 19, 2.6], lift: [8, .4, 18, 1.4] };
 for (const k of ['cycle', 'board', 'kick']) VS[k].lite = 1;   // 가벼워서 울타리를 부수지 못한다
 VS.moto.whl = [.7, .3, .78]; VS.cycle.whl = [.5, .3, .6]; VS.atv.whl = [.52, .27, .5];   // 윌리: [뒷바퀴 축 거리, 바퀴 반지름, 드는 각]
-const FAST = 1.15;   // 플레이어가 모는 땅·물 탈것 전체의 속도 배율 (표의 최고속도와 후진 속도에 곱한다)
+const KTOP = 14.5, FAST = 1.15;   // KTOP 카트의 최고속도.  FAST 플레이어가 모는 땅·물 탈것 전체의 속도 배율 (표의 최고속도와 후진 속도에 곱한다)
 const spec = (S, k) => { const q = SPEC[k]; S.t0 ??= S.top; S.top = (q ? q[0] : S.t0) * FAST; if (q) { S.dirt = q[1]; S.climb = Math.tan(q[2] * Math.PI / 180); S.tough = q[3]; } return S; };
 const vsync = v => { const s = v.space; s.x = v.pos.x; s.y = v.pos.y; s.z = v.pos.z; s.c = Math.cos(v.yaw); s.s = Math.sin(v.yaw); v.item.pos.set(v.pos.x, v.flat > .45 && !v.cube ? -999 : v.pos.y + (v.S.boat ? 1.2 : .8), v.pos.z); };
 const vcols = v => { const S = v.S, b = (x0, y0, z0, x1, y1, z1) => ({ x0, y0, z0, x1, y1, z1, cam: false, on: true }); return v.type === 'car' ? [b(.02 - S.hw, 0, -S.hl, S.hw - .02, S.cab[0], S.hl), b(-.8, S.cab[0], S.cab[1], .8, S.h, S.cab[2])] : v.type === 'boat' ? [b(-1.2, -.6, -3.2, 1.2, 1.15, 3.6), b(-.8, 1, -1.9, .8, 2.5, -.1)] : [b(-S.hw, -.4, -S.hl, S.hw, S.h, S.hl)]; };
 function addVeh(type, g, x, y, z, yaw, o = {}) {
   const S = spec(o.S || VS[type], o.kind || type), v = { type, S, g, pos: V3(x, y, z), yaw, home: { x, y, z, yaw }, v: 0, vy: 0, pitch: 0, roll: 0, ph: vehs.length, out: false, t: -1, vel: V3(), ...o };
   g.rotation.order = 'YXZ'; scene.add(g); v.cols = vcols(v); v.space = { sx: 1, cols: v.cols, R: 5, vh: v }; spaces.push(v.space);
-  v.item = { pos: V3(), label: () => S.n + (v.sink ? ' (물에 잠김)' : v.cube ? ' (고철 덩어리)' : v.tp ? canUp(v) ? ' 바로 세우기' : ' (뒤집힘)' : v.hp === 0 ? ' (고장)' : S.air || S.ride ? ' 타기' : ' 운전하기'), act: () => enterVeh(v), r: S.reach || (type === 'boat' || type === 'fire' ? 3.9 : type === 'row' ? 2.7 : S.ride ? 2.1 : type === 'truck' ? 3.7 : 3.1), tall: S.boat ? 1.9 : 1, id: S.n }; worldItems.push(v.item); vsync(v); pose(v); vehs.push(v); return v;
+  v.item = { pos: V3(), label: () => S.n + (v.sink ? ' (물에 잠김)' : v.cube ? ' (고철 덩어리)' : v.tp ? canUp(v) ? ' 바로 세우기' : ' (뒤집힘)' : v.hp === 0 ? ' (고장)' : rideTag(v) ?? (S.air || S.ride ? ' 타기' : ' 운전하기')), act: () => enterVeh(v), r: S.reach || (type === 'boat' || type === 'fire' ? 3.9 : type === 'row' ? 2.7 : S.ride ? 2.1 : type === 'truck' ? 3.7 : 3.1), tall: S.boat ? 1.9 : 1, id: S.n }; worldItems.push(v.item); vsync(v); pose(v); vehs.push(v); return v;
 }
 function pose(v) { v.g.position.copy(v.pos); if (v.by) v.g.position.y += v.by; v.g.rotation.set(v.pitch + (v.tl || 0) + shk(v, 'p') - (v.wh || 0), v.yaw, v.roll + (v.S.fz && v.S.lean && !v.on ? .15 : 0) * (1 - Math.abs(v.fa || 0)) + (v.fa || 0) * 1.32 + shk(v, 'r')); if (v.wh) { const [z, r] = v.S.whl, s = Math.sin(v.wh), c = Math.cos(v.wh), d = r * s + z * c - z; v.g.position.y += r - r * c + z * s; v.g.position.x += Math.sin(v.yaw) * d; v.g.position.z += Math.cos(v.yaw) * d; } if (v.tp) tipPose(v.g, v, v.S); }
 function shk(o, a) { if (!o.sh) return 0; const q = clock - o.sh.t; return q > 1.2 ? 0 : o.sh[a] * Math.exp(-4 * q) * Math.sin(q * 15); }   // 부딪힌 뒤 차체 출렁임   // 세워 둔 이륜차는 받침대 쪽으로 기운다
@@ -68,7 +68,7 @@ let mkCar = null;   // (종류, 색, 번호) → 자동차 모형
   }, KO = Object.keys(KIND);
   // 합쳐진 차체가 첫 번째 자식이어야 멀리서 전조등만 숨는다 (updVehs)
   const make = (k, c, i) => { const q = k === 'pickup' ? i % 3 : 0; return (G0[k + c + q] ??= (() => { const g = part(() => KIND[k](c, q)); g.children.unshift(g.children.pop()); return g; })()).clone(); };
-  mkCar = make; houses.forEach((h, i) => { const p = h.p, k = KO[(i * 3 + (i / 7 | 0)) % 7], cx = (p.xR + p.gx1) / 2, l = p.gar ? [p.gar === 2 ? cx - 1.25 : cx + .2, .1, p.gz1 - 3.1] : [p.xR + 2.6, .05, 4], [x, z] = toW(h, l[0], l[2]); addVeh('car', make(k, h.pal.car, i), x, Math.max(h.y + l[1], p.gar ? -9 : TY(x, z)), z, h.a, { S: CARS[k], kind: k, c: h.pal.car, house: p.gar ? h : null }); }); matSet = m0; }
+  mkCar = make; houses.forEach((h, i) => { const p = h.p, k = KO[(i * 3 + (i / 7 | 0)) % 7], cx = (p.xR + p.gx1) / 2, l = p.gar ? [p.gar === 2 ? cx - 1.25 : cx + .2, .1, p.gz1 - 3.1] : [p.xR + 2.6, .05, 4], [x, z] = toW(h, l[0], l[2]); addVeh('car', make(k, h.pal.car, i), x, Math.max(h.y + l[1], p.gar ? -9 : TY(x, z)), z, h.a, { S: CARS[k], kind: k, c: h.pal.car, house: p.gar ? h : null, rent: 1 }); }); matSet = m0; }
 
 // ---------------------------------------------------------------- 지붕 막힌 차의 1인칭: 차체를 숨기고 운전석(계기판·핸들·창틀·보닛)을 대신 그린다. 처음 볼 때 만들어 둔다
 const CPIT = {}; let cpit = null;
@@ -203,7 +203,7 @@ function ridePose(v, dt) {
 let vehTip = 0;
 function enterVeh(v) {
   if (v.sink) return say('물에 잠겨서 움직이지 않아요' + (v.npc ? '' : ' · 멀리 가면 원래 자리로 돌아가요')); if (v.flat > .45) return v.cube && say('고철 덩어리라서 탈 수 없어요' + (v.npc ? '' : ' · 멀리 가면 새 차가 원래 자리에 돌아와요')); if (v.tp) return rightUp(v); if (v.hp === 0) return say('고장 나서 움직이지 않아요' + (v.npc ? '' : ' · 멀리 가면 고쳐져서 원래 자리로 돌아가요'));
-  if (v.hk) hkTake(v); v.k = null; v.fell = v.fa = v.wh = v.whD = 0; if (v.npc) v.used = 1; P.veh = v; P.kart = true; v.out = v.on = true; v.st = v.th = 0; v.space.cols = []; v.v = v.vy = 0; v.vel.set(0, 0, 0); v.land = false; P.pos.copy(v.pos); P.vis = v.pos.y; P.yaw = v.yaw; P.ground = true; P.vy = P.speed = 0; P.swim = false; cam.cut = cam.fpv = false; look = 0; if (!v.S.air) cam.yaw = v.yaw + Math.PI;
+  if (!rideOk(v)) return; if (v.hk) hkTake(v); v.k = null; v.fell = v.fa = v.wh = v.whD = 0; if (v.npc) v.used = 1; P.veh = v; P.kart = true; v.out = v.on = true; v.st = v.th = 0; v.space.cols = []; v.v = v.vy = 0; v.vel.set(0, 0, 0); v.land = false; P.pos.copy(v.pos); P.vis = v.pos.y; P.yaw = v.yaw; P.ground = true; P.vy = P.speed = 0; P.swim = false; cam.cut = cam.fpv = false; look = 0; if (!v.S.air) cam.yaw = v.yaw + Math.PI;
   if (v.S.air) { v.t = Math.hypot(v.pos.x - v.home.x, v.pos.z - v.home.z) < 2 ? 0 : -1; noise(1.2, 700, .2); } else if (v.S.ride && !v.fork || v.crank) beep(620, .1, 'sine', .07, 0, 880); else [130, 165, 196].forEach((f, i) => beep(f * (v.S.ride ? 1.5 : 1), .16, 'sawtooth', .04, i * .1));
   v.rmp = null; if (v.S.air && !v.S.heli && v.t >= 0) say('섬 한 바퀴 자동 비행');   // 조작법은 PC에서만 화면 아래에 띄운다 (drvTip)
 }
