@@ -12,7 +12,7 @@ function nextRow() {
   return rowH('💡', `다음 추천 · ${catN(k)} <b>${won(CPRI[k])}</b>`, (!unl(k) ? `이야기 ${UNL[k]}장을 마치면 들어와요` : d > 0 ? `${won(d)}만 더 모으면 살 수 있어요` : full ? '돈은 충분해요 · 가진 것을 팔거나 큰 집으로 이사하세요' : '지금 바로 살 수 있어요!') + ` · 최고 시속 ${kmh(topSpd(k))}km`, '');
 }
 // ---------------------------------------------------------------- 특수 차량.  ok 몰 수 있다, own 불러낼 수 있다, t 못 탈 때 하는 말
-const RACEK = { formula: 1, gt: 1, rally: 1, classic: 1 }, WORK = { police: ['patrol', '파출소에서 순찰 알바를 한 번 끝내면'], amb: ['amb', '포근의원에서 구급차 알바를 한 번 끝내면'], fire: ['fire', '소방서에서 화재 진압 알바를 한 번 끝내면'], truck: ['truck', '트럭 운송 알바를 한 번 끝내면'] };
+const RACEK = { formula: 1, gt: 1, rally: 1, classic: 1 }, WORK = { police: ['patrol', '파출소에서 순찰', 7000], amb: ['amb', '포근의원에서 구급차', 6000], fire: ['fire', '소방서에서 화재 진압', 9000], truck: ['truck', '트럭 운송', 5500] };   // 끝낸 기록, 알바 이름, 빌리는 값
 const GATE = {
   tuned: { ok: () => chN() > 4 || chN() === 4 && (ME.flag.sts | 0) > 0, own: () => chN() > 4, t: () => '열쇠가 없어요 · 이야기 5장에서 탈 수 있어요' },
   mech: { ok: () => chN() > 6 || chN() === 6 && (ME.flag.sts | 0) > 0, own: () => storyOver(), t: () => '연구소 소장의 허락이 필요해요 · 이야기 7장에서 탈 수 있어요' },
@@ -21,12 +21,17 @@ const GATE = {
   monster: { ok: () => sqD('monster'), own: () => sqD('monster'), t: () => chN() < SQ.monster.nd ? `괴물이 깊이 잠들어 있어요 · 이야기 ${SQ.monster.nd}장을 마친 뒤에 와 보세요` : '시동이 안 걸려요 · 폐차장 주인에게 물어보세요' },
   race: { ok: () => sqD('racer'), own: () => false, t: () => '서킷 정비사의 허락이 필요해요 · 사이드 퀘스트 「전설의 레이서」' },
 };
-for (const k in WORK) GATE[k] = { ok: v => !!ME.log['done:' + WORK[k][0]] || k === 'fire' && !!EVT.fire || onJobs().some(m => m.k === k || m.steps.some(s => s.veh && (s.veh === k || s.veh.startsWith('truck:') && vehOf(s.veh) === v))), t: () => WORK[k][1] + ' 언제든 몰 수 있어요' };
+// 일하는 차(WORK)는 그 차를 쓰는 알바를 하는 동안 무료로 몬다.  한 번 끝낸 뒤에는 알바가 아닐 때도 삯을 내고 빌릴 수 있다
+const dutyK = m => m.k === 'fire' ? 'fire' : m.steps.find(s => s.veh && (WORK[s.veh] || s.veh.startsWith('truck:')))?.veh;   // 이 알바로 허가되는 차
+const onDuty = v => !!WORK[v.type] && (v.type === 'fire' && EVT.fire?.ph === 'burn' || onJobs().some(m => { const k = dutyK(m); return k && (k === v.type || k.startsWith('truck:') && vehOf(k) === v); }));
+const dutyRow = m => { const k = dutyK(m); return k ? `<small>🔑 알바하는 동안 ${vehOf(k)?.S.n || catN(k)} 사용이 허가돼요(무료) · 끝나면 다시 유료예요</small>` : ''; };
+const dutyEnd = m => { const k = dutyK(m), v = k && vehOf(k); return v && rentDue(v) ? ` · 이제 ${jo(v.S.n, '은', '는')} 다시 유료예요 (${won(rentW(v))})` : ''; };
+for (const k in WORK) GATE[k] = { ok: v => !!ME.log['done:' + WORK[k][0]] || onDuty(v), t: () => `${WORK[k][1]} 알바를 맡으면 몰 수 있어요 · 한 번 끝내면 빌릴 수도 있어요` };
 const SPR = Object.fromEntries(['tuned', 'monster', 'hover', 'heli', 'mech'].map(k => [k, { k, sp: 1 }])), specials = () => Object.values(SPR).filter(r => GATE[r.k].own()), spVeh = r => vehs.find(v => (v.kind || v.type) === r.k);
 function callL() { return [...mine(), ...specials()]; }
 function lockOf(v) { if (v.mine || v.npc) return ''; const q = GATE[RACEK[v.kind] ? 'race' : v.kind === 'tuned' ? 'tuned' : v.type]; return q && !q.ok(v) ? q.t() : ''; }
 // 주민이 세워 둔 차는 삯을 내고 빌려 탄다.  제자리로 돌아가기 전까지는 다시 타도 더 내지 않는다
-const rentW = v => Math.max(1000, R500((CPRI[v.kind || v.type] || 0) * .03)), rentDue = v => !!v.rent && !v.npc && v.paid !== (v.rs || 0);
+const rentW = v => WORK[v.type]?.[2] || Math.max(1000, R500((CPRI[v.kind || v.type] || 0) * .03)), rentDue = v => (!!v.rent || !!WORK[v.type]) && !v.npc && v.paid !== (v.rs || 0) && !onDuty(v);
 function rideTag(v) { return !VG?.on ? null : lockOf(v) ? ' 🔒' : rentDue(v) ? ` 빌려 타기 · ${won(rentW(v))}` : null; }
 function rideOk(v) {
   if (!VG?.on) return true; const q = lockOf(v); if (q) { beep(240, .12, 'square', .04); beep(180, .16, 'square', .04, .1); jsay('🔒 ' + q, 4); return false; }
@@ -60,4 +65,4 @@ function newsStep() {
     const W = F.wp = {}, c = chN(); if (old) { for (const [n, ...L] of [[1, 'port'], [2, 'mush'], [3, 'race'], [4, 'obs', 'spa'], [6, 'lab'], [10, 'can', 'heli']]) if (c >= n) for (const id of L) W[id] = 1; const Q = [...ME.star.map(i => stars[i]?.s.position), ...SQK.flatMap(k => (ME.sq[k]?.c || []).map(i => ({ x: SQ[k].c[i][0], z: SQ[k].c[i][1] })))].filter(Boolean); for (const p of PLACES) if (Q.some(q => hyp(q, p) < p.r)) W[p.id] = 1; for (const q of shops) if (PLACES.some(p => W[p.id] && hyp(p, q) < 260)) W[ptKey(q)] = 1; } }
   if (!F.sv) { F.sv = 1; if (old && chN() === 3 && F.sts > 0) F.sts += 2; } F.stk ??= old ? chN() : 0; VG.on = 1; }   // sv: 4장 앞에 대목 둘이 더해졌다
 { const base = updLife; updLife = dt => { base(dt); if (TTL.on || (VG.t -= dt) > 0) return; VG.t = .4; ptStep(); newsStep(); if (VG.q.length && msgT <= 0 && !BG.on && !DL && !ST.fd && ME.flag.hut) jsay(VG.q.shift(), 4.6); }; }
-Object.assign(window.demo, { VG, UNL, unl, nextCar, nextRow, GATE, SPR, specials, spVeh, callL, lockOf, rentW, rentDue, rideTag, rideOk, ptOn, ptHome, ptGo, ptKey, KTOP, SPEC, storyOver });
+Object.assign(window.demo, { VG, WORK, dutyK, onDuty, UNL, unl, nextCar, nextRow, GATE, SPR, specials, spVeh, callL, lockOf, rentW, rentDue, rideTag, rideOk, ptOn, ptHome, ptGo, ptKey, KTOP, SPEC, storyOver });
