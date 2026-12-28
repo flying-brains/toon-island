@@ -415,6 +415,30 @@ function headStep(dt) {
   const L = []; for (const c of traffic) if (c.on && c.g.visible && !c.wreck && !c.loose) { const d = hyp(c, camera.position); if (d < 110) L.push([d, c]); } L.sort((a, b) => a[0] - b[0]); for (const [, c] of L) if (k < FAN.N) fanPut(k++, c.x, c.y, c.z, c.yaw, c.S.hl, 0, FAN.D);
   fanM.visible = k > 0; fanM.geometry.setDrawRange(0, k * FAN.X * FAN.Z * 6); fanM.geometry.attributes.position.needsUpdate = true; FAN.ma.color.setRGB(...(opt.line ? [.42, .4, .33] : [.42, .37, .22]), THREE.SRGBColorSpace).multiplyScalar(night);   // 외곽선을 켜면 빛을 더하는 색 공간이 달라 노란기를 줄인다
 }
+// --- 앞바퀴 꺾임: 내 차와 40m 안의 주민 차만.  바퀴는 차체와 한 메쉬라서, 꺾는 동안에만 앞바퀴 삼각형을 뺀 차체와 앞바퀴 두 개로 나눠 그린다 (꼭짓점은 함께 쓰고 색인만 다르다)
+const STW = { sl: [], on: new Set(), ix: new WeakMap(), vw: new WeakMap(), m0: new THREE.Matrix4(), m1: new THREE.Matrix4() }, stOff = o => { const m = o.stM; if (m?.stO) { m.geometry = m.stO; m.stO = null; } };
+function stView(m, wh) {
+  const g = m.geometry; let v = STW.vw.get(g); if (v) return v; let d = STW.ix.get(g.index);
+  if (!d) { const z = Math.max(...wh.map(w => w[1])), F = [1, -1].map(s => wh.find(w => w[1] > z - .1 && Math.sign(w[0]) === s)), I = g.index.array, A = (m.g0 || g).attributes.position, out = [[], [], []]; if (!F[0] || !F[1] || !wh.some(w => w[1] < z - .6)) return null;
+    const at_ = i => { const x = A.getX(i), k = x > 0 ? 0 : 1, [wx, wz, r, w] = F[k]; return Math.abs(Math.abs(x) - Math.abs(wx)) < w / 2 + .09 && Math.hypot(A.getY(i) - r, A.getZ(i) - wz) < r + .012 ? k + 1 : 0; };
+    for (let i = 0; i < I.length; i += 3) { const a = at_(I[i]), k = a && a === at_(I[i + 1]) && a === at_(I[i + 2]) ? a : 0; out[k].push(I[i], I[i + 1], I[i + 2]); } if (!out[1].length || !out[2].length) return null;
+    STW.ix.set(g.index, d = { F, i: out.map(a => new THREE.BufferAttribute(new I.constructor(a), 1)) }); }
+  if (!g.boundingSphere) g.computeBoundingSphere(); v = { F: d.F, g: d.i.map((ix, k) => { const q = new THREE.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(ix); q.boundingSphere = k ? new THREE.Sphere(V3(d.F[k - 1][0], d.F[k - 1][2], d.F[k - 1][1]), d.F[k - 1][2] * 1.5) : g.boundingSphere.clone(); return q; }) }; STW.vw.set(g, v); return v;
+}
+function stShow(o, g, i) {   // i번째 자리에 이 차의 앞바퀴를 그린다
+  const h = o.stH ??= g.userData.wh ? g : g.children.find(c => c.userData.wh) || g, wh = h.userData.wh; if (!wh) return false; const m = o.stM ??= h.children.find(c => c.isMesh && c.geometry.attributes.color && c.geometry.index); if (!m) return false;
+  if (!m.stO) { const v = stView(m, wh); if (!v) { h.userData.wh = null; return false; } m.stO = m.geometry; m.geometry = v.g[0]; } const v = STW.vw.get(m.stO);
+  g.updateMatrix(); if (h !== g) h.updateMatrix(); const s = STW.sl[i] ??= [0, 1].map(() => { const q = new THREE.Mesh(v.g[1], m.material); q.matrixAutoUpdate = false; q.castShadow = q.receiveShadow = true; scene.add(q); return q; });
+  s.forEach((q, k) => { const [x, z, r] = v.F[k], e = o === K || o.type === 'tractor' || o.type === 'atv' ? 0 : Math.abs(Math.sin(o.sa)) * r * .5 * Math.sign(x); q.geometry = v.g[k + 1]; q.material = m.material; q.visible = true; (h === g ? q.matrix.copy(g.matrix) : q.matrix.multiplyMatrices(g.matrix, h.matrix)).multiply(STW.m0.makeRotationY(o.sa).setPosition(x + e, 0, z)).multiply(STW.m1.makeTranslation(-x, 0, -z)); q.matrixWorldNeedsUpdate = true; }); return true;
+}
+function steerW(dt) {
+  const L = [], ez = 1 - Math.exp(-dt * 7), put = (o, g, t, d) => { o.sa = lerp(o.sa || 0, t, ez); if (Math.abs(o.sa) < .02) { if (!t) o.sa = 0; return; } if (g.visible && !(o.flat > .1) && !o.cube) L.push([d, o, g]); }, v = P.veh;
+  if (v && !v.S.boat && !v.S.air && !v.S.mech && v.type !== 'lift') put(v, v.g, -(v.st || 0) * .46 * (1 - .4 * Math.min(1, Math.abs(v.v) / v.S.top)), -2); if (P.kart && !v) put(K, kartG, -(P.st || 0) * .4, -1);
+  for (const c of traffic) { const d = c.on && c.g.visible ? hyp(c, camera.position) : 99; if (d > 40 || c.tp || c.wreck) { c.y0 = undefined; c.sa = 0; continue; } const s = c.v * dt; let t = c.sa || 0; if (c.y0 !== undefined && s > .003) t = clamp(Math.atan(Math.atan2(Math.sin(c.yaw - c.y0), Math.cos(c.yaw - c.y0)) * c.S.wb * 2 / s) * 1.25, -.5, .5); c.y0 = c.yaw; put(c, c.g, t, d); }
+  for (const o of STW.on) if (o !== v && !(o === K && P.kart) && !traffic.includes(o)) put(o, o === K ? kartG : o.g, 0, 50);   // 방금 내린 차는 바퀴가 바로 돌아온다
+  L.sort((a, b) => a[0] - b[0]); const N = new Set(); let n = 0; for (const [, o, g] of L) if (n < 5 && stShow(o, g, n)) { n++; N.add(o); }
+  for (const o of STW.on) if (!N.has(o)) stOff(o); STW.on = N; for (let i = n; i < STW.sl.length; i++) for (const q of STW.sl[i]) q.visible = false;
+}
 updDots = () => {
   dots.visible = pads.visible = !opt.shadow; if (opt.shadow) return; dots.count = pads.count = 0; for (const n of folk) dotN(n, .36 * n.size, .31 * n.size); for (const n of pets) dotN(n, .2, .38); for (const n of [...DRV, ...ACT, ...CLI, HS?.g, HL?.D?.n]) if (n?.on) dotN(n, .36 * n.size, .31 * n.size);
   if (!P.veh && !P.kart && !P.swim && !P.sit?.bus) { const { x, y, z } = P.pos, f = P.ground ? y : floorAt(P.pos, .1, y + .1), j = clamp(1 - (y - f) * .25, .4, 1); dotPut(dots, x, f, z, dotQ(x, f, z, P.yaw), .38 * j, .33 * j); }

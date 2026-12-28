@@ -154,10 +154,11 @@ function flush() {
 }
 function* flushSteps() { for (const [g, gm] of [...buckets]) for (const t in gm) { const all = buckets; buckets = new Map([[g, { [t]: gm[t] }]]); flush(); buckets = all; yield; } buckets.clear(); }
 // 움직이는 부품: 원점 기준으로 만든 뒤 Group으로 돌려준다
+let whTag = [];   // 이 부품에 든 바퀴 [x, z, 반지름, 폭]: 앞바퀴 꺾임(8b_life.js steerW)이 쓴다
 function part(fn) {
-  const s = [G, M, inPart, new Map(buckets)]; buckets.clear();
+  const s = [G, M, inPart, new Map(buckets), whTag]; buckets.clear(); whTag = [];
   const g = G = new THREE.Group(); M = new THREE.Matrix4(); inPart = true; fn(g); G = g; flush();
-  [G, M, inPart] = s; for (const [k, v] of s[3]) buckets.set(k, v); return g;
+  if (whTag.length) g.userData.wh = whTag; whTag = s[4]; [G, M, inPart] = s; for (const [k, v] of s[3]) buckets.set(k, v); return g;
 }
 // 지역 좌표계 (k: 90도 단위 회전, 정면은 +z)
 function at(x, y, z, k, fn) { const s = M; M = M.clone().multiply(new THREE.Matrix4().makeRotationY(k * Math.PI / 2).setPosition(x, y, z)); fn(); M = s; }
@@ -177,6 +178,7 @@ function box(color, x0, y0, z0, x1, y1, z1, c = 0, t = '') {
 const cb = (color, cx, y, cz, w, h, d, c = 0, t = '') => box(color, cx - w / 2, y, cz - d / 2, cx + w / 2, y + h, cz + d / 2, c, t);
 // 축이 y면 y는 바닥, x/z축이면 중심
 function cyl(color, cx, y, cz, r, h, r2 = r, seg = 18, axis = 'y') {
+  if (inPart && axis === 'x' && r > .18 && Math.abs(cx) > .3 && Math.abs(y - r) < .012 && M.elements[0] === 1) whTag.push([cx, cz, r, h]);
   const m = new THREE.Matrix4(); if (axis === 'x') m.makeRotationZ(Math.PI / 2); if (axis === 'z') m.makeRotationX(Math.PI / 2);
   addGeo(new THREE.CylinderGeometry(r2, r, h, seg), m.setPosition(cx, axis === 'y' ? y + h / 2 : y, cz), color);
 }
