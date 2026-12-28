@@ -197,8 +197,8 @@ const S = o => o;
 // 부드러운 0↔1 전환
 function tween(fn, speed = 3) { const a = S({ v: 0, to: 0 }); a.apply = () => fn(a.v * a.v * (3 - 2 * a.v)); fn(0); anims.push(dt => { if (a.v !== a.to) { a.v += clamp(a.to - a.v, -dt * speed, dt * speed); fn(a.v * a.v * (3 - 2 * a.v)); } }); return a; }
 const item = (pos, label, act, o = {}) => { const it = { pos, label, act, r: 1.7, ...o }; items.push(it); return it; };
-const VOL = 2.4; let AC, OUT, NZ;   // OUT 전체 음량, NZ 2초짜리 잡음(돌려 쓴다)
-const audio = () => { try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); const c = AC.createDynamicsCompressor(); OUT = AC.createGain(); OUT.gain.value = VOL; OUT.connect(c).connect(AC.destination); NZ = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const x = NZ.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; } if (AC.state !== 'running' && !document.hidden) AC.resume().catch(() => {}); } catch { } return AC; };
+const VOL = 2.4; let AC, OUT, NZ, muted = false;   // OUT 전체 음량, NZ 2초짜리 잡음(돌려 쓴다)
+const audio = () => { try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); const c = AC.createDynamicsCompressor(); OUT = AC.createGain(); OUT.gain.value = muted ? 0 : VOL; OUT.connect(c).connect(AC.destination); NZ = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const x = NZ.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; } if (AC.state !== 'running' && !document.hidden) AC.resume().catch(() => {}); } catch { } return AC; };
 function beep(f, d = .1, type = 'square', vol = .05, when = 0, f2 = f) {
   const a = audio(); if (!a) return; const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);

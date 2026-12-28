@@ -3,7 +3,7 @@
 var VG = { on: 0, t: 0, q: [] };
 const chN = () => ME.flag.stc | 0, sqD = k => !!ME.sq[k]?.d;
 // ---------------------------------------------------------------- 오토샵: 이야기 몇 장을 마치면 들어오는지 (없으면 처음부터)
-var UNL = { kart: 2, mini: 3, atv: 3, van: 4, sedan: 4, taxi: 4, moto: 5, pickup: 5, suv: 6, jeep: 7, sport: 8 };
+var UNL = { kart: 2, mini: 3, atv: 3, van: 4, sedan: 4, taxi: 4, moto: 5, pickup: 5, suv: 6, camper: 6, jeep: 7, sport: 8 };
 function unl(k) { return chN() >= (UNL[k] || 0); }
 const topSpd = k => k === 'kart' ? KTOP : SPEC[k]?.[0] || 0;
 function nextCar() { const b = Math.max(...mine().map(r => topSpd(r.k))); return Object.keys(CPRI).filter(k => k !== 'board' && k !== 'kick' && topSpd(k) > b).sort((a, b) => CPRI[a] - CPRI[b])[0] || null; }   // 지금 가진 것보다 빠른 것 가운데 가장 싼 것
@@ -50,7 +50,14 @@ function ptMap(cv) {   // 안 가 본 곳은 흐리게 덮고 자물쇠를 단�
   for (const q of shops) if (!ptOn(q)) { g.fillStyle = '#5b6478b8'; g.beginPath(); g.arc(X(q.x - q.s * q.d / 2), X(q.z - q.c * q.d / 2), S * .0105, 0, 7); g.fill(); }
   for (const p of PLACES) if (!ptOn(p.id)) { const x = X(p.lx ?? p.x), y = X(p.lz ?? p.z); g.font = `800 ${f}px "Malgun Gothic",sans-serif`; const w = g.measureText(p.n).width + f * 2.5; g.fillStyle = '#5b6478a8'; g.beginPath(); g.roundRect(x - w / 2, y - f, w, f * 2, f * .7); g.fill(); g.font = `${f * 1.1}px sans-serif`; g.fillText('🔒', x + w / 2, y - f * .7); } g.restore();
 }
-$('bhome').addEventListener('click', e => { e.stopPropagation(); if (jobBusy()) navPick({ ...homeP(ME.home), n: '내 집' }); else ptHome(); bigMap(false); canvas.focus(); });
+function goHome() { if (BG.ko || ST.fd) return; if (jobBusy()) navPick({ ...homeP(ME.home), n: '내 집' }); else ptHome(); }   // 메뉴와 지도의 '내 집으로'
+$('bhome').addEventListener('click', e => { e.stopPropagation(); goHome(); bigMap(false); canvas.focus(); });
+function homeTag(g, s) {   // 큰 지도: 내 집에 이름표
+  const p = homeP(ME.home), x = (p.x + HALF) * s, y = (p.z + HALF) * s, w = 116, h = 40; g.fillStyle = '#ff7a3c'; g.strokeStyle = '#23283a'; g.lineWidth = 4; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 13); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = '800 24px "Malgun Gothic",sans-serif'; g.fillText('🏡 내 집', x, y + 1);
+}
+function homeTap(x, z, k) {   // k 섬 1m가 화면에서 몇 픽셀인지.  손가락으로도 눌리게 이름표 둘레를 넉넉히 잡는다
+  const p = homeP(ME.home), K_ = 1400 / 2048; if (Math.abs(p.x - x) > Math.max(58 / K_, 24 / k) || Math.abs(p.z - z) > Math.max(20 / K_, 20 / k)) return false; goHome(); bigMap(false); return true;
+}
 function ptStep() {
   const W = ME.flag.wp, p = here?.pl; if (p && !W[p.id] && P.pos.y - TY(P.pos.x, P.pos.z) < 25) { W[p.id] = 1; note('wp'); beep(988, .12, 'sine', .06); beep(1319, .22, 'sine', .06, .1); jsay(`📍 ${p.i} ${p.n} · 빠른 이동이 열렸어요`, 4); }
   for (const q of shops) if (!ptOn(q) && (SH.cur === q || hyp(shopPos(q), P.pos) < 9)) { W[ptKey(q)] = 1; BG.dirty = true; }

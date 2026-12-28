@@ -56,12 +56,18 @@ function hurtMe(d) {
   if (d < 1 || ME.hp <= 0) return; if (ME.wear.head === 'helmet') d *= .55; if (BG.shine > clock) d *= .6; d *= 1 - .08 * upL('pad'); ME.hp = Math.max(0, ME.hp - d); BG.dirty = true; const e = el_('me'); e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); if (ME.hp <= 0) BG.out = true;
 }
 const crashMe = (S, dv) => hurtMe((dv - 7) * (S === KS ? 1.3 : S.ride ? 1.7 : .8)), fallMe = (v, wet) => { if (!wet && v > 11) hurtMe(Math.min(85, (v - 11) * 4.2)); };
-function faint() {   // 내구도가 다 닳으면 의원에서 깨어난다
-  BG.out = false; closeBag(); const q = shops.find(o => o.k === 'clinic'), fee = Math.min(ME.won, 5000), [x, z] = toW(q, -3, -3.4); if (!P.veh) P.kart = false; P.fly = P.k = null; go(x, z, q.a, q.y + .1); P.kart = false; ME.hp = 60; ME.en = Math.max(ME.en, 50); if (fee) { ME.won -= fee; pop(-fee); } note('faint'); saveMe(); say('🏥 쓰러져서 포근의원으로 옮겨졌어요' + (fee ? ` · 치료비 ${won(fee)}` : '')); msgT = 4.5;
+// 내구도가 다 닳으면 정신을 잃고(BG.ko) 화면이 서서히 어두워진 뒤, 의원 침대에서 깨어난다
+function faintGo() { if (BG.ko || ST.fd) return; BG.ko = clock || .001; closeBag(); bigMap(false); setMenu(false); say('🛡️ 내구도가 다 닳아서 정신을 잃어요…'); msgT = 2.6; [392, 330, 262, 196].forEach((f, i) => beep(f, .4, 'triangle', .07, i * .22, f * .9)); stFade(faint, { a: 2, hold: 1, z: 1.6, ko: 1 }); }
+const koQ = new THREE.Quaternion();
+function koPose() { const k = clamp((clock - BG.ko) / .8, 0, 1), a = k * k * 1.5; bot.quaternion.multiply(koQ.setFromAxisAngle(_ox, -a)); bot.position.y += .2 * Math.sin(a); armL.rotation.x = armR.rotation.x = -a * .3; }   // 뒤로 천천히 넘어진다
+function faint() {
+  BG.out = false; BG.ko = 0; closeBag(); bigMap(false); const q = shops.find(o => o.k === 'clinic'), fee = Math.min(ME.won, 5000), [x, z] = toW(q, -3, -3.4); if (!P.veh) P.kart = false; P.fly = P.k = null; go(x, z, q.a, q.y + .1); P.kart = false;
+  { const D = q.d, [bx, bz] = toW(q, 4.6, 1.72 - D), [ex, ez] = toW(q, 3.55, 1.5 - D), h = V3(-q.s, 0, -q.c), u = V3(0, 1, 0), p = V3(bx, q.y + .8, bz); P.sit = { p, e: V3(ex, q.y + .1, ez), yaw: q.a, eye: .7, stand: 1, spn: () => '일어나기', label: () => '일어나기', q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3().crossVectors(h, u), h, u)) }; P.pos.copy(p); P.vis = p.y; P.speed = 0; cam.yaw = q.a - .75; cam.pitch = .5; }
+  ME.hp = 60; ME.en = Math.max(ME.en, 50); if (fee) { ME.won -= fee; pop(-fee); } note('faint'); saveMe(); say('🏥 포근의원에서 깨어났어요' + (fee ? ` · 치료비 ${won(fee)}` : '')); msgT = 4.5;
 }
 const tire = n => { ME.en = Math.max(0, ME.en - n * (1 - .1 * upL('eco'))); BG.dirty = true; };   // 한 번 힘쓰는 일
 function updMe(dt, run) {   // step 안에서 매 프레임
-  if (BG.out) return faint(); const mv = P.speed > .6, sea = ME.read.seabook; let d = 0;
+  if (BG.out) return faintGo(); const mv = P.speed > .6, sea = ME.read.seabook; let d = 0;
   if (P.sit) { if (ME.en < 50 && !P.sit.follow) d = .8; if (P.sit.spa && ME.hp < hpMax()) { ME.hp = Math.min(hpMax(), ME.hp + dt * 2); BG.dirty = true; } }   // 다 채우려면 먹거나 내 집에서 잔다
   else if (P.veh || P.kart) d = mv || Math.abs(P.veh?.th || 0) > .1 ? P.veh?.S.lite || P.veh?.oars ? -.11 : -.07 : 0;   // 발로 가는 탈것은 조금 더
   else if (P.swim) d = BG.tired ? .15 : mv ? sea ? -.1 : -.3 : -.03; else if (mv) d = run ? ME.wear.face === 'mask' ? -.24 : -.3 : -.05; else if (ME.en < 20) d = .4;

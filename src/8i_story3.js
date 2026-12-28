@@ -9,8 +9,8 @@ const BOARD = { x: 66, z: 324 }, JUNK = { x: -128, z: 491 }, MLOOP = { x: -120, 
 const plN = id => PLACES.find(p => p.id === id).n, outside = () => !here?.in && !inShip() && !P.sit;
 // ---------------------------------------------------------------- 화면이 어두워진 사이에 자리를 옮긴다.  ST.fd = { t, f 할 일, h 어두운 채로 머무는 시간 }
 const fdEl = document.createElement('div'); fdEl.id = 'fade'; document.body.append(fdEl);
-function stFade(f, { now = 0, hold = .35 } = {}) { ST.fd = { t: now ? .5 : 0, f, h: hold }; FX.busy = Math.max(FX.busy, clock + 2 + hold); }
-function fadeStep(dt) { const F = ST.fd; F.t += dt; if (F.t >= .5 && F.f) { const f = F.f; F.f = null; f(); } const k = F.t < .5 ? F.t / .5 : F.t < .5 + F.h ? 1 : 1 - (F.t - .5 - F.h) / .6; fdEl.style.opacity = clamp(k, 0, 1); if (k <= 0) ST.fd = null; }
+function stFade(f, { now = 0, hold = .35, a = .5, z = .6, ko = 0 } = {}) { const o = ST.fd; if (o?.ko && o.f) { const g = o.f; o.f = null; g(); } ST.fd = { t: now ? a : 0, f, h: hold, a, z, ko }; FX.busy = Math.max(FX.busy, clock + 1 + a + z + hold); }   // a 어두워지는 시간, z 밝아지는 시간, ko 기절
+function fadeStep(dt) { const F = ST.fd; F.t += dt; if (F.t >= F.a && F.f) { const f = F.f; F.f = null; f(); } const k = F.t < F.a ? F.t / F.a : F.t < F.a + F.h ? 1 : 1 - (F.t - F.a - F.h) / F.z; fdEl.style.opacity = clamp(k, 0, 1); if (k <= 0) ST.fd = null; }
 function eyeCam(e) { camera.position.set(e[0], e[1], e[2]); camera.lookAt(e[3], e[4], e[5]); camera.updateMatrixWorld(true); const w = innerWidth, h = innerHeight; camera.setViewOffset(w, h, 0, Math.min(h * .22, 84), w, h); bot.visible = true; }   // 대화하는 동안 섬이 멈춰 있어서 한 번만 놓으면 된다
 const eyeUfo = (d = 26, up = 2, dy = 2) => { const a = Math.atan2(P.pos.x - UF.x, P.pos.z - UF.z), x = UF.x + Math.sin(a) * d, z = UF.z + Math.cos(a) * d; return { eye: [x, Math.max(TY(x, z), waterY(x, z)) + up, z, UF.x, UF.y + dy, UF.z] }; };
 const calm = () => { if (P.veh) exitVeh(); if (P.veh) park(P.veh); if (P.kart) leaveKart(); P.kart = false; P.fly = P.k = null; };
