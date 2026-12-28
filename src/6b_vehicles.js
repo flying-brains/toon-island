@@ -47,7 +47,20 @@ function addVeh(type, g, x, y, z, yaw, o = {}) {
   g.rotation.order = 'YXZ'; scene.add(g); v.cols = vcols(v); v.space = { sx: 1, cols: v.cols, R: 5, vh: v }; spaces.push(v.space);
   v.item = { pos: V3(), label: () => S.n + (v.sink ? ' (물에 잠김)' : v.cube ? ' (고철 덩어리)' : v.tp ? canUp(v) ? ' 바로 세우기' : ' (뒤집힘)' : v.hp === 0 ? ' (고장)' : rideTag(v) ?? (S.air || S.ride ? ' 타기' : ' 운전하기')), act: () => enterVeh(v), r: S.reach || (type === 'boat' || type === 'fire' ? 3.9 : type === 'row' ? 2.7 : S.ride ? 2.1 : type === 'truck' ? 3.7 : 3.1), tall: S.boat ? 1.9 : 1, id: S.n }; worldItems.push(v.item); vsync(v); pose(v); vehs.push(v); return v;
 }
-function pose(v) { v.g.position.copy(v.pos); if (v.by) v.g.position.y += v.by; v.g.rotation.set(v.pitch + (v.tl || 0) + shk(v, 'p') - (v.wh || 0), v.yaw, v.roll + (v.S.fz && v.S.lean && !v.on ? .15 : 0) * (1 - Math.abs(v.fa || 0)) + (v.fa || 0) * 1.32 + shk(v, 'r')); if (v.wh) { const [z, r] = v.S.whl, s = Math.sin(v.wh), c = Math.cos(v.wh), d = r * s + z * c - z; v.g.position.y += r - r * c + z * s; v.g.position.x += Math.sin(v.yaw) * d; v.g.position.z += Math.cos(v.yaw) * d; } if (v.tp) tipPose(v.g, v, v.S); }
+// 작은 돌을 밟으면 덜컹: 내가 모는 것 하나만, 둘레의 돌(nearProps)만 본다.  o.jl = { y, p, r 들썩임과 기울기 / vy, vp, vr 그 빠르기 / h 잇따라 밟은 정도 / on 바퀴마다 지금 밟은 돌 }
+const JOLT = { board: 1.5, kick: 1.5, scooter: 1.25, cycle: 1.15, moto: .95, atv: .6, monster: .3, tractor: .4, dozer: .22, digger: .22, roller: .25, dump: .4 }, JR = { src: null, n: 0, l: [], t: 0 };
+function joltStep(o, S, v, dt, k) {   // v 앞으로 가는 빠르기, k 차종별 세기.  0이면 땅에 닿아 있지 않다
+  const j = o.jl ??= { y: 0, p: 0, r: 0, vy: 0, vp: 0, vr: 0, h: 0, on: [] }, a = Math.abs(v); if (JR.src !== nearProps || JR.n !== nearProps.length) { JR.src = nearProps; JR.n = nearProps.length; JR.l = nearProps.filter(q => q[0] === 'rock'); }
+  j.h *= Math.exp(-dt * .9); if (k && a > 1.5) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw), two = S.hw < .5, W = two ? 0 : S.hw * .82, L = S.hl * .64, m = a * dt * .5; for (let i = 0; i < (two ? 2 : 4); i++) {
+    const wx = i & 1 && !two ? -W : W, wz = (two ? i : i >> 1) ? -L : L; let hit = null; if (!(wz > 0 && o.wh > .1)) for (const q of JR.l) { const x = q[1] - P.pos.x, z = q[3] - P.pos.z; if (Math.abs(x) > 5 || Math.abs(z) > 5 || Math.abs(q[2] - P.pos.y) > .9) continue; const r = .5 * q[4]; if (Math.abs(x * c - z * s - wx) < r + .08 && Math.abs(x * s + z * c - wz) < r + m) { hit = q; break; } }
+    if (hit && j.on[i] !== hit) { const f = k * clamp(hit[4], .8, 1.3) * clamp((a - 1) / 13, .05, 1) / (1 + j.h * .9); j.h += .5; j.vy += (two ? 1.65 : 2.3) * f; j.vp -= Math.sign(wz) * 1.5 * f; j.vr += two ? (i ? -.5 : .5) * f : Math.sign(wx) * 1.5 * f;
+      if (f > .08) { noise(.09, 210, .1 + .22 * f); beep(82, .1, 'sine', .05 + .08 * f, 0, 46); if (opt.shake && !cam.fpv) FX.a = Math.max(FX.a, Math.min(.07, f * .06)); if (opt.vib && clock > JR.t) { JR.t = clock + .22; try { navigator.vibrate?.(12 + Math.min(1, f) * 26 | 0); } catch { } } } }
+    j.on[i] = hit; } } else j.on.length = 0;
+  const n = Math.ceil(dt / .012), h = dt / n; for (let i = 0; i < n; i++) for (const [q, w] of JAX) { j[w] += (-190 * j[q] - 9 * j[w]) * h; j[q] += j[w] * h; } j.y = clamp(j.y, -.04, .2); j.p = clamp(j.p, -.12, .12); j.r = clamp(j.r, -.12, .12);
+}
+const JAX = [['y', 'vy'], ['p', 'vp'], ['r', 'vr']], joltK = v => JOLT[v.type] ?? clamp(1.55 - (v.S.dirt ?? .55), .5, 1.2), joltPose = (g, j) => { const e = cam.fpv ? .45 : 1; g.position.y += j.y * e; g.rotation.x += j.p * e; g.rotation.z += j.r * e; };
+function pose(v) { poseV(v); if (v.jl && v === P.veh) joltPose(v.g, v.jl); }
+function poseV(v) { v.g.position.copy(v.pos); if (v.by) v.g.position.y += v.by; v.g.rotation.set(v.pitch + (v.tl || 0) + shk(v, 'p') - (v.wh || 0), v.yaw, v.roll + (v.S.fz && v.S.lean && !v.on ? .15 : 0) * (1 - Math.abs(v.fa || 0)) + (v.fa || 0) * 1.32 + shk(v, 'r')); if (v.wh) { const [z, r] = v.S.whl, s = Math.sin(v.wh), c = Math.cos(v.wh), d = r * s + z * c - z; v.g.position.y += r - r * c + z * s; v.g.position.x += Math.sin(v.yaw) * d; v.g.position.z += Math.cos(v.yaw) * d; } if (v.tp) tipPose(v.g, v, v.S); }
 function shk(o, a) { if (!o.sh) return 0; const q = clock - o.sh.t; return q > 1.2 ? 0 : o.sh[a] * Math.exp(-4 * q) * Math.sin(q * 15); }   // 부딪힌 뒤 차체 출렁임   // 세워 둔 이륜차는 받침대 쪽으로 기운다
 const mirrors = (c, x, y, z) => { for (const s of [-1, 1]) cb(c, s * x, y, z, .16, .13, .1); };
 let mkCar = null;   // (종류, 색, 번호) → 자동차 모형
@@ -218,7 +231,7 @@ function enterVeh(v) {
   v.rmp = null; if (v.S.air && !v.S.heli && v.t >= 0) say('섬 한 바퀴 자동 비행');   // 조작법은 PC에서만 화면 아래에 띄운다 (drvTip)
 }
 function horn(v) { if (v.tp) return rightUp(v); if (v.act) return v.act(v); if (v.whOn) return; if (v.type === 'board') { if (!v.vy && !v.sink && !v.rmp) { v.vy = 5.2; v.hopT = clock + 1.1; noise(.08, 900, .2); } return; } if (v.type === 'cycle' || v.type === 'kick') { for (const w of [0, .16]) for (const f of [2093, 2637]) beep(f, .3, 'sine', .045, w); return; } if (v.S.siren) { for (let i = 0; i < 6; i++) beep(i % 2 ? 620 : 900, .32, 'sine', .07, i * .32, i % 2 ? 900 : 620); return; } const f = v.S.boat ? [196, 247] : v.type === 'tractor' ? [262, 330] : [415, 523]; for (const w of v.S.boat ? [0] : [0, .22]) for (const q of f) beep(q, v.S.boat ? .6 : .15, 'sawtooth', .06, w); }
-function park(v) { v.rmp = null; if (v.arm) mechFree(v); v.k = null; v.wh = 0; v.whOn = false; if (v.S.lite) fenceHop(v, 1); v.pos.copy(P.pos); v.space.cols = v.cols; v.v = v.vy = 0; v.t = -1; v.land = v.on = false; P.veh = null; P.kart = false; P.speed = 0; vsync(v); pose(v); }
+function park(v) { v.rmp = v.jl = null; if (v.arm) mechFree(v); v.k = null; v.wh = 0; v.whOn = false; if (v.S.lite) fenceHop(v, 1); v.pos.copy(P.pos); v.space.cols = v.cols; v.v = v.vy = 0; v.t = -1; v.land = v.on = false; P.veh = null; P.kart = false; P.speed = 0; vsync(v); pose(v); }
 // 내리기 단추: 달리는 중이면 브레이크를 밟아 멈춘 다음에 내린다.  P.off = { v 탄 것(카트는 K), t 이때까지 못 멈추면 그만둔다 }.  이야기나 임무가 내리게 할 때는 exitVeh를 바로 쓴다
 const offMv = (v, e) => v === K ? P.speed > e || !P.ground && !P.dip && !K.tp : Math.abs(v.v) > e || !!v.vy || !!v.k && Math.hypot(v.k.x, v.k.z) > 1.2 || v.S.hover && !!v.hv && Math.hypot(v.hv.x, v.hv.z) > 1.2;
 function getOff() {
@@ -271,7 +284,7 @@ function driveVeh(dt, ix, iz) {
       if (!bad && !S.hover && !floorCol && P.pos.y === f && f - TY(P.pos.x, P.pos.z) > .02) { v.sink = .001; v.vy = 0; noise(.7, 800, .3); say(jo(S.n, '이', '가') + ' 물에 빠졌어요!'); msgT = 2.6; } }
     if (bad) { P.pos.set(ox, oy, oz); const g = Math.sign(v.v) || 1, a = Math.abs(v.v); if (a > 3) bumpX(v, S, { x: -fx * g, z: -fz * g }, ox + fx * S.hl * g, oz + fz * S.hl * g, a); if (a > 6) tipHit(v, S, (st || Math.random() - .5) * a * .7); v.v *= -.15; if (v.hv) { v.hv.x *= -.2; v.hv.z *= -.2; } if (v.k) { v.k.x *= -.3; v.k.z *= -.3; } break; }
   }
-  if (S.whl) wheelie(v, S, dt);
+  if (S.whl) wheelie(v, S, dt); if (!S.boat && !S.hover && !S.mech) joltStep(v, S, v.v, dt, v.sink || v.vy || v.fly || v.rmp || v.tp ? 0 : joltK(v));
   skid(v, P.pos.x, P.pos.y, P.pos.z, P.yaw, S, !S.boat && !S.mech && !S.hover && !v.sink && !v.vy && !v.tp && (v.k && Math.hypot(v.k.x, v.k.z) > 1.6 || (off || th * v.v < 0) && Math.abs(v.v) > 5 || S.gl && Math.abs(st) > .8 && Math.abs(v.v) * S.w > S.gl * 1.3)); if (v.k) drag(v, dt);
   P.speed = Math.abs(v.v); if (!ptr.size && (P.speed > .5 || S.mech && st) && v.v > -.5) { const e = ((P.yaw + Math.PI - cam.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; cam.yaw += e * (1 - Math.exp(-dt * 2.6)); }
   if (v.sink) { v.yaw = P.yaw; sinkStep(v, P.pos, dt); if (P.pos.y + S.seat[0] + .7 < waterY(P.pos.x, P.pos.z)) exitVeh(); return; }
