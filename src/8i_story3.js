@@ -1,6 +1,6 @@
 // ================================================================ 메인 스토리 3막 「집으로」 (8~10장)과 결말.  대목의 모양과 진행은 8g_story.js
 // 대목에 더 쓰는 것: ship UFO 안에서 하는 일, sky() UFO가 떠 있을 자리 (밤으로 바꾸고 그 대목 동안 계속 떠 있다), cars UFO가 섬의 차들을 매달고 있다
-// 저장하는 값: ME.flag.sig 보낸 신호(비트), end 결말 1 남는다 2 떠난다, ep 뒷이야기를 봤다
+// 저장하는 값: ME.flag.sig 보낸 신호(비트), end 결말 1 남는다 2 떠난다
 var SHP = { x: 640, y: 320, z: -820, a: 0 }, LTS = 0;   // SHP UFO 안 (바다 위 아주 높은 곳), LTS 등대 불빛 0 평소 1 꺼짐 2 밝음 (7_places.js)
 function inShip() { return !!SHP && P.pos.y > SHP.y - 3 && Math.hypot(P.pos.x - SHP.x, P.pos.z - SHP.z) < 14; }
 Object.assign(WHO, { mom: ['👽', '엄마'], dad: ['👾', '아빠'], sis: ['🛸', '누나'], folk: ['🎉', '섬 주민들'] });
@@ -149,10 +149,7 @@ function endChk(dt) {
 }
 function storyEnd() { chapCard('별에서 온 배달부 · 끝', ME.flag.end === 2 ? '휴가 받았어요!' : '여기가 제 집이에요'); jsay('🛸 이제 탈것을 부르면 가족이 UFO로 배달해 줘요!', 7); note('st:end'); saveMe(); }
 const storyOver = () => (ME.flag.stc | 0) >= STORY.length;
-function endRows() { const n = got, N = stars.length; return rowH('🎬', '이야기를 모두 마쳤어요', ME.flag.end === 2 ? '결말: 떠났다가 다음 날 돌아왔어요 · 휴가 받았어요!' : '결말: 섬에 남았어요 · 여기가 제 집이에요', '') + rowH('🛸', 'UFO 배송', '탈것을 부르면 하늘에서 내려 줘요', '') + rowH('🌌', ME.flag.ep ? '뒷이야기 · 다이아몬드 스물네 개' : `뒷이야기 · 숨겨진 다이아몬드 ${n}/${N}`, ME.flag.ep ? '섬에 숨겨진 다이아몬드는 가족이 나를 위해 놓아둔 길잡이 등불이었다.' : n < N ? '숨겨진 다이아몬드를 모두 모으면 이어져요' : '밤에 바깥에서 하늘을 올려다보세요', ''); }
-function epiGo() {   // 숨겨진 다이아몬드 24개를 모두 모은 뒤의 짧은 이야기
-  ME.flag.ep = 1; saveMe(); showStars(true); cam.yaw = Math.PI; stTalk([['me', '어? 로봇자리가 저렇게 밝았나?'], ['prof', '“이보게! 로봇자리 둘레에 다이아몬드 같은 빛이 스물네 개나 켜졌네! 이번에는 화장실에 안 가길 잘했어!”'], ['sys', '「숨겨진 다이아몬드 스물네 개, 모두 회수 완료. 보낸 사람을 확인합니다.」'], ['mom', '“그건 다이아몬드로 만든 길잡이 등불이란다. 네가 길을 잃었을까 봐, 밤마다 하나씩 섬에 놓아두었지.”'], ['me', '…그래서 어딜 가도 다이아몬드가 있었구나.'], ['dad', '“전부 찾았으니 이제 길 잃을 일은 없겠네!”'], ['sis', '“그래도 문에는 기대지 마.”'], ['me', '배달 완료. 삐빅!']], () => { showStars(false); earn(100000, 'story'); chapCard('뒷이야기', '다이아몬드 스물네 개'); note('st:ep'); saveMe(); }, { cam: [Math.PI, -.62, 5] });
-}
+function endRows() { return rowH('🎬', '이야기를 모두 마쳤어요', ME.flag.end === 2 ? '결말: 떠났다가 다음 날 돌아왔어요 · 휴가 받았어요!' : '결말: 섬에 남았어요 · 여기가 제 집이에요', '') + rowH('🛸', 'UFO 배송', '탈것을 부르면 하늘에서 내려 줘요', ''); }
 // ---------------------------------------------------------------- UFO 배송: 이야기를 마치면 부른 탈것이 하늘에서 내려온다
 function ufoPost(v, q, yaw, n) {   // callVeh가 자리를 정한 뒤에 부른다.  배달하면 참
   if (!storyOver() || UF || EVT.ufo) return false; const rs = v.rs, at0 = EVT.at.ufo; homeVeh(v); v.rs = rs || 0; grabV(v); UF = EVT.ufo = { st: 3, ph: 'come', t: 0, dv: v, q: { x: q.x, y: q.y, z: q.z }, yaw, n, at0, x: q.x, y: q.y + 80, z: q.z, vx: 0, vz: 0, tl: 0, bk: 0, s: 0 }; v.pos.set(q.x, q.y + 70, q.z); v.yaw = yaw; carryV(v); ufoG.visible = true; for (let i = 0; i < 3; i++) beep(520 + i * 130, .3, 'sine', .05, i * .14, 700 + i * 130); jsay('🛸 별빛택배예요! 머리 위를 조심하세요', 2.6); return true;
@@ -221,7 +218,6 @@ function a3Step(dt) {
   if ((ST.a3 = (ST.a3 || 0) - dt) < 0) {
     ST.a3 = .5; sceneryStep(); if (!sigBeat()) { if (LTS && !ST.sw) LTS = 0; if (ST.it) ST.it.pos.y = -999; } const far = (v, d = 70) => v && v !== P.veh && !v.held && v.home.x < 3000 && hyp(v.pos, P.pos) > d && !inView(v.pos); if (c > 7 && far(ST.car)) stCarOff(); if ((c !== 9 || (ME.flag.sts | 0) > 2) && far(ST.jk)) { ST.jk.home = limbo(110); homeVeh(ST.jk); } if (ST.mh && mechV().auto && !(ST.on && c === 9 && (ME.flag.sts | 0) === 1)) mechIn();
     if (ST.box?.visible && !(c === 7 && (ME.flag.sts | 0) > 1)) boxOn(0);
-    if (storyOver() && !ME.flag.ep && got >= stars.length && night > .55 && todGo === null && outside() && !P.veh && !P.kart && P.ground && !DL && !BG.on && msgT <= 0 && !jobBusy() && !UF) epiGo();
   }
   if (inShip()) { hemi.color.set('#fff8ec'); hemi.groundColor.set('#b9aee0'); hemi.intensity = 2; sun.intensity = .35; }
   const b = ST.on ? stBeat() : null; if (b?.ship && !inShip() && !ST.fd && !DL) stFade(shipIn, { now: 1 });
@@ -229,5 +225,5 @@ function a3Step(dt) {
   if (q) { EVT.at.ufo = Math.max(EVT.at.ufo, clock + 40); if (night < .5) { if (todGo === null) skipTo(21.4); } else if (UF?.st !== 2 || !UF.sky || hyp(UF, q) > 150 && hyp(P.pos, q) < 260) { ufoAt(q, 1); UF.sky = 1; } else Object.assign(UF, { tx: q.x, ty: q.y, tz: q.z }); if (UF?.st === 2) { UF.cars = b.cars; if (b.show && !UF.shown && UF.ph === 'hov' && UF.t > .6 && Math.hypot(UF.x - q.x, UF.z - q.z) < 6 && !DL && !BG.on) { UF.shown = 1; stTalk(b.show, () => { }, eyeUfo(32, 3, -1)); } } } else if (UF?.sky && UF.ph !== 'leave' && !ST.fd && !DL) leaveU(UF);
 }
 { const base = updLife; updLife = dt => { base(dt); a3Step(dt); }; }
-Object.assign(window.demo, { SHP, SIG, FPT, FWK, inShip, shipIn, sigDone, sigTo, sigN, sigHas, mechV, stJunk, stFade, ufoAt, ufoPost, epiGo, endChk, MLOOP, JUNK, BOARD, CANQ, shipP, storyOver });
+Object.assign(window.demo, { SHP, SIG, FPT, FWK, inShip, shipIn, sigDone, sigTo, sigN, sigHas, mechV, stJunk, stFade, ufoAt, ufoPost, endChk, MLOOP, JUNK, BOARD, CANQ, shipP, storyOver });
 Object.defineProperty(window.demo, 'LTS', { get: () => LTS });

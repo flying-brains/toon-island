@@ -3,7 +3,7 @@
 var VG = { on: 0, t: 0, q: [] };
 const chN = () => ME.flag.stc | 0, sqD = k => !!ME.sq[k]?.d;
 // ---------------------------------------------------------------- 오토샵: 이야기 몇 장을 마치면 들어오는지 (없으면 처음부터)
-var UNL = { kart: 2, mini: 3, atv: 3, van: 4, sedan: 4, moto: 5, pickup: 5, suv: 6, jeep: 7, sport: 8 };
+var UNL = { kart: 2, mini: 3, atv: 3, van: 4, sedan: 4, taxi: 4, moto: 5, pickup: 5, suv: 6, jeep: 7, sport: 8 };
 function unl(k) { return chN() >= (UNL[k] || 0); }
 const topSpd = k => k === 'kart' ? KTOP : SPEC[k]?.[0] || 0;
 function nextCar() { const b = Math.max(...mine().map(r => topSpd(r.k))); return Object.keys(CPRI).filter(k => k !== 'board' && k !== 'kick' && topSpd(k) > b).sort((a, b) => CPRI[a] - CPRI[b])[0] || null; }   // 지금 가진 것보다 빠른 것 가운데 가장 싼 것
@@ -61,8 +61,8 @@ function newsStep() {
   if (F.stk !== c) { const L = Object.keys(UNL).filter(k => UNL[k] <= c && UNL[k] > F.stk); F.stk = c; if (L.length) VG.q.push(`🔓 부릉 오토샵에 ${jo(L.map(catN).join(', '), '이', '가')} 들어왔어요`); }
   const k = nextCar(); if (k && k !== F.aff && unl(k) && ME.won >= CPRI[k] && !partJobs().length && c > 1) { F.aff = k; VG.q.push(`💡 ${jo(catN(k), '을', '를')} 살 만큼 모았어요 · ${ME.cars.length < slots() ? '부릉 오토샵에 들러 보세요' : '차고가 꽉 찼으니 집도 넓혀 보세요'}`); }
 }
-{ const F = ME.flag, ob = k => { if (!F[k] || typeof F[k] !== 'object') F[k] = {}; }, old = !!F.hut; ob('gf'); if (!F.wp || typeof F.wp !== 'object') {   // 이미 하던 사람은 이야기와 별, 단서로 가 본 곳을 열어 준다
-    const W = F.wp = {}, c = chN(); if (old) { for (const [n, ...L] of [[1, 'port'], [2, 'mush'], [3, 'race'], [4, 'obs', 'spa'], [6, 'lab'], [10, 'can', 'heli']]) if (c >= n) for (const id of L) W[id] = 1; const Q = [...ME.star.map(i => stars[i]?.s.position), ...SQK.flatMap(k => (ME.sq[k]?.c || []).map(i => ({ x: SQ[k].c[i][0], z: SQ[k].c[i][1] })))].filter(Boolean); for (const p of PLACES) if (Q.some(q => hyp(q, p) < p.r)) W[p.id] = 1; for (const q of shops) if (PLACES.some(p => W[p.id] && hyp(p, q) < 260)) W[ptKey(q)] = 1; } }
+{ const F = ME.flag, ob = k => { if (!F[k] || typeof F[k] !== 'object') F[k] = {}; }, old = !!F.hut; ob('gf'); if (!F.wp || typeof F.wp !== 'object') {   // 이미 하던 사람은 이야기와 단서로 가 본 곳을 열어 준다
+    const W = F.wp = {}, c = chN(); if (old) { for (const [n, ...L] of [[1, 'port'], [2, 'mush'], [3, 'race'], [4, 'obs', 'spa'], [6, 'lab'], [10, 'can', 'heli']]) if (c >= n) for (const id of L) W[id] = 1; const Q = [...SQK.flatMap(k => (ME.sq[k]?.c || []).map(i => ({ x: SQ[k].c[i][0], z: SQ[k].c[i][1] })))].filter(Boolean); for (const p of PLACES) if (Q.some(q => hyp(q, p) < p.r)) W[p.id] = 1; for (const q of shops) if (PLACES.some(p => W[p.id] && hyp(p, q) < 260)) W[ptKey(q)] = 1; } }
   if (!F.sv) { F.sv = 1; if (old && chN() === 3 && F.sts > 0) F.sts += 2; } F.stk ??= old ? chN() : 0; VG.on = 1; }   // sv: 4장 앞에 대목 둘이 더해졌다
 { const base = updLife; updLife = dt => { base(dt); if (TTL.on || (VG.t -= dt) > 0) return; VG.t = .4; ptStep(); newsStep(); if (VG.q.length && msgT <= 0 && !BG.on && !DL && !ST.fd && ME.flag.hut) jsay(VG.q.shift(), 4.6); }; }
 Object.assign(window.demo, { VG, WORK, dutyK, onDuty, UNL, unl, nextCar, nextRow, GATE, SPR, specials, spVeh, callL, lockOf, rentW, rentDue, rideTag, rideOk, ptOn, ptHome, ptGo, ptKey, KTOP, SPEC, storyOver });

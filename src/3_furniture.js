@@ -1,10 +1,11 @@
 const seats = [];
+const hlAt = (k, x, y, z, bx, bz) => (G.hl ??= []).push([k, wpos(x, y, z), wpos(bx, y, bz)]);   // 주민이 쓰는 자리와 바라보는 점 (8m_homelife)
 const legs = (c, w, d, h, r = .05) => { for (const x of [-1, 1]) for (const z of [-1, 1]) cb(c, x * w / 2, 0, z * d / 2, r, h, r); };
 const rug = (x0, y, z0, x1, z1, c, c2) => { box(c, x0, y, z0, x1, y + .012, z1); box(c2, x0 + .15, y, z0 + .15, x1 - .15, y + .018, z1 - .15); box(c, x0 + .3, y, z0 + .3, x1 - .3, y + .024, z1 - .3); };
 const picture = (x, y, z, w, h, k, fn) => at(x, y, z, k, () => { cb('#6b4630', 0, 0, .02, w, h, .04); cb('#fff8e8', 0, .05, .03, w - .1, h - .1, .04); fn(w - .1, h - .1); });
 function sofa(w, c, c2, n) {
   cb(c, 0, .08, 0, w, .3, .9); cb(c, 0, .38, -.34, w, .5, .22); for (const s of [-1, 1]) cb(c, s * (w / 2 - .1), .38, .05, .2, .24, .8); legs('#4a3428', w - .2, .7, .08, .07);
-  const iw = (w - .4) / n; for (let i = 0; i < n; i++) { const x = -w / 2 + .2 + iw * (i + .5); cb(c2, x, .38, .1, iw - .03, .12, .68); cb(c2, x, .5, -.17, iw - .05, .36, .14); }
+  const iw = (w - .4) / n; for (let i = 0; i < n; i++) { const x = -w / 2 + .2 + iw * (i + .5); cb(c2, x, .38, .1, iw - .03, .12, .68); cb(c2, x, .5, -.17, iw - .05, .36, .14); hlAt('sofa', x, .5, .12, x, 1); }
   col(-w / 2, 0, -.45, w / 2, .5, .45); col(-w / 2, .5, -.45, w / 2, .88, -.22);
   const p = wpos(0, .5, .12), e = wpos(0, 0, .85), d = e.clone().sub(p); (item(wpos(0, .75, .3), () => '앉기', null, { seat: { p, e, yaw: Math.atan2(d.x, d.z) }, r: 1.3, id: '소파' }));
 }
@@ -16,7 +17,7 @@ function shelf(w, h, c = '#a5653a', rows = 4) {
 function plant(x, y, z, s = 1, pot = '#d9774f') { cyl(pot, x, y, z, .15 * s, .3 * s, .2 * s); cyl('#5a4030', x, y + .3 * s, z, .17 * s, .01, .17 * s); for (let i = 0; i < 7; i++) { const a = i * .9; blob(i % 2 ? '#4f9d58' : '#69b866', x + Math.cos(a) * .15 * s, y + (.5 + (i % 3) * .16) * s, z + Math.sin(a) * .15 * s, .13 * s, .2 * s); } col(x - .17 * s, y, z - .17 * s, x + .17 * s, y + .9 * s, z + .17 * s); }
 function bed(w, l, c, c2) {
   cb('#8a5a3a', 0, 0, .04, w + .1, 1.05, .08); cb('#8a5a3a', 0, .1, l / 2, w + .08, .22, l); cb('#fffdf5', 0, .32, l / 2 + .04, w, .2, l - .06); cb(c, 0, .36, l * .62, w + .06, .2, l * .74); cb(c2, 0, .37, l * .3, w + .065, .2, .24); legs('#5a3b28', w - .1, 0, .12, .08);
-  for (const s of w > 1.2 ? [-1, 1] : [0]) cb('#ffffff', s * w * .24, .52, .28, w > 1.2 ? w * .4 : w * .7, .13, .36); col(-w / 2 - .05, 0, 0, w / 2 + .05, .56, l + .02);
+  for (const s of w > 1.2 ? [-1, 1] : [0]) cb('#ffffff', s * w * .24, .52, .28, w > 1.2 ? w * .4 : w * .7, .13, .36), hlAt('bed', s * w * .24, .72, .14, s * w * .24, 2); col(-w / 2 - .05, 0, 0, w / 2 + .05, .56, l + .02);
 }
 const drawers = (c, w, h, d, r, n = 1) => { cb(c, 0, 0, 0, w, h, d, 1); for (let i = 0; i < r; i++) for (let j = 0; j < n; j++) { const x = (j - (n - 1) / 2) * w / n, y = .05 + i * (h - .07) / r; cb(WHITE, x, y, d / 2 + .008, w / n - .05, (h - .07) / r - .03, .016); blob('#ffcf4d', x, y + (h - .07) / r / 2 - .02, d / 2 + .035, .02); } };
 // 섬의 시계: 실제 1초 = 섬의 1분 (하루 24분).  night 0 낮 ~ 1 밤, dusk 노을빛 세기
@@ -56,7 +57,7 @@ const F = {
   legs('#6d4630', 1.6, .75, .72, .08); cb('#a5653a', 0, .72, 0, 1.9, .06, 1); col(-.95, 0, -.5, .95, .78, .5); cb('#f5e3c0', 0, .78, 0, .4, .008, 1.0);
   for (const [x, z] of [[-.5, .3], [.5, .3], [-.5, -.3], [.5, -.3]]) { cyl('#fff', x, .78, z, .13, .015, .15); cyl('#8fd0ee', x + .22, .78, z, .035, .11, .045); }
   cyl('#e8dccb', 0, .78, 0, .1, .07, .19); for (const [c, x, z] of [['#e8433b', -.06, .02], ['#f2c14e', .06, .04], ['#69b866', 0, -.07]]) blob(c, x, .88, z, .065);
-  for (const x of [-.5, .5]) { chair(x, .78, 2); chair(x, -.78, 0); }
+  for (const x of [-.5, .5]) { chair(x, .78, 2); chair(x, -.78, 0); for (const s of [-1, 1]) hlAt('eat', x, .48, s * .78, x, 0); }
 },
   sideboard: () => { drawers('#8a5a3a', 1.6, .85, .4, 2, 3); cyl('#e8705a', -.5, .85, 0, .08, .3, .05); for (let i = 0; i < 5; i++) blob(['#ffd45e', '#ff9db0', '#fff'][i % 3], -.5 + Math.cos(i * 1.3) * .1, 1.27 + (i % 2) * .08, Math.sin(i * 1.3) * .08, .06); },
   counters: () => {   // 싱크·가스레인지 라인: x -1.7 ~ 1.7
@@ -64,7 +65,7 @@ const F = {
   cb('#c6d0d6', -.4, .955, .02, .72, .012, .42); cb('#77858f', -.4, .957, .02, .62, .014, .34); cyl('#c6d0d6', -.4, .95, -.22, .022, .3); cb('#c6d0d6', -.4, 1.23, -.13, .035, .035, .22);
   const w = mesh(new THREE.CylinderGeometry(.018, .025, .26, 8), glow('#7fd4ff'), -.4, 1.1, -.03), st = S({ on: false }); let t = 0; anims.push(dt => { t += dt; w.visible = st.on; w.scale.x = w.scale.z = 1 + .3 * Math.sin(t * 30); if (st.on && Math.random() < dt * 5) noise(.2, 2500, .025); });
   item(wpos(-.4, 1.15, .1), () => st.on ? '수도 잠그기' : '수도 틀기', () => { st.on = !st.on; beep(400, .05); }, { id: '수도' });
-  item(wpos(.85, 1.15, .1), () => '요리하기', cookAt, { id: '가스레인지' });
+  item(wpos(.85, 1.15, .1), () => '요리하기', cookAt, { id: '가스레인지' }); hlAt('cook', .85, 0, .72, .85, 0); hlAt('sink', -.4, 0, .72, -.4, 0);
   // 가스레인지
   cb('#e9edf0', .85, .02, .02, .66, .9, .62); cb('#33364a', .85, .25, .33, .5, .36, .02); cb('#c6d0d6', .85, .68, .35, .5, .03, .03); cb('#33364a', .85, .95, 0, .64, .015, .56); for (const [x, z] of [[.7, .14], [1, .14], [.7, -.14], [1, -.14]]) cyl('#6b7186', x, .965, z, .1, .012); for (let i = 0; i < 4; i++) cyl('#e8433b', .64 + i * .14, .83, .34, .025, .03, .025, 12, 'z');
   cyl('#e8433b', .7, .98, -.14, .1, .13, .11); cyl('#e8433b', .7, 1.11, -.14, .115, .02, .115); cb('#e9edf0', .85, 1.6, -.1, .66, .12, .46); cb('#e9edf0', .85, 1.72, -.16, .3, 1, .3);
@@ -118,13 +119,13 @@ const F = {
   const lid = part(() => { box('#eef3f5', -.21, 0, 0, .21, .04, .46); }); place(lid, 0, .41, -.1); const base = lid.quaternion.clone(), a = tween(v => lid.quaternion.copy(base).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-v * 1.55, 0, 0))), 4); let n = 0;
   item(wpos(0, .7, .4), () => '변기 물 내리기', () => { a.to = 1; noise(1.8, 900, .3); beep(300, 1.4, 'sine', .03, .2, 90); clearTimeout(n); n = setTimeout(() => a.to = 0, 1900); }, { r: 1.3, id: '변기' });
 },
-  vanity: () => { drawers('@cab', 1.3, .8, .5, 1, 2); cb('#fff', 0, .8, 0, 1.36, .05, .54); cyl('#cfe9f2', 0, .85, .03, .2, .01); cyl('#c6d0d6', 0, .85, -.18, .02, .16); cb('#c6d0d6', 0, 1, -.12, .03, .03, .14); cb('#6b4630', 0, 1.15, -.25, 1, .85, .04); cb('#d6f1fa', 0, 1.2, -.235, .9, .75, .04); },
+  vanity: () => { hlAt('brush', 0, 0, .68, 0, 0); drawers('@cab', 1.3, .8, .5, 1, 2); cb('#fff', 0, .8, 0, 1.36, .05, .54); cyl('#cfe9f2', 0, .85, .03, .2, .01); cyl('#c6d0d6', 0, .85, -.18, .02, .16); cb('#c6d0d6', 0, 1, -.12, .03, .03, .14); cb('#6b4630', 0, 1.15, -.25, 1, .85, .04); cb('#d6f1fa', 0, 1.2, -.235, .9, .75, .04); },
   desk: () => { // 책상 + 컴퓨터
   cb('#a5653a', 0, .72, 0, 1.6, .05, .7); for (const s of [-1, 1]) cb('#8a5a3a', s * .74, 0, 0, .06, .72, .64); col(-.8, 0, -.35, .8, .77, .35); cb('#e9e2cf', 0, .77, -.12, .3, .05, .25); cb('#e9e2cf', 0, .82, -.12, .58, .46, .34); cb('#33364a', 0, .87, .052, .48, .36, .005); cb('#e9e2cf', 0, .77, .2, .46, .03, .16); cb('#23283a', 0, .8, .2, .4, .008, .1); cb('#e9e2cf', .35, .77, .2, .07, .03, .1);
   const m = glow('#2a2f3e'), scr = mesh(new THREE.PlaneGeometry(.44, .32), m, 0, 1.05, .06), st = S({ on: false }); let t = 0; const cur = mesh(new THREE.PlaneGeometry(.06, .05), glow('#eaffd9'), -.12, 1.13, .063), l2 = mesh(new THREE.PlaneGeometry(.26, .025), cur.material, -.02, 1.0, .063); scr.name = 'pc';
   anims.push(dt => { t += dt; m.color.set(st.on ? '#2f9e62' : '#2a2f3e'); cur.visible = st.on && t % 1 < .55; l2.visible = st.on; }); item(wpos(0, 1, .3), () => st.on ? '컴퓨터 끄기' : '컴퓨터 켜기', () => { st.on = !st.on; (st.on ? [523, 659, 784, 1047] : [784, 523]).forEach((f, i) => beep(f, .16, 'square', .035, i * .12)); }, { id: '컴퓨터' });
 },
-  deskChair: () => { cyl('#33364a', 0, 0, 0, .25, .04); cyl('#33364a', 0, 0, 0, .03, .42); cb('#4d86c4', 0, .42, 0, .46, .08, .46); cb('#4d86c4', 0, .5, -.21, .42, .5, .06); col(-.2, 0, -.2, .2, .5, .2); },
+  deskChair: () => { hlAt('desk', 0, .5, 0, 0, 1); cyl('#33364a', 0, 0, 0, .25, .04); cyl('#33364a', 0, 0, 0, .03, .42); cb('#4d86c4', 0, .42, 0, .46, .08, .46); cb('#4d86c4', 0, .5, -.21, .42, .5, .06); col(-.2, 0, -.2, .2, .5, .2); },
   globe: () => { cyl('#8a5a3a', 0, 0, 0, .2, .05); cyl('#8a5a3a', 0, 0, 0, .03, .7); col(-.2, 0, -.2, .2, 1, .2); const g = part(() => { blob('#4d9fd8', 0, 0, 0, .24); for (const [a, b, s] of [[0, .3, .12], [1.4, -.2, .14], [2.6, .4, .13], [4, 0, .15], [5.2, -.5, .1]]) blob('#69b866', Math.cos(a) * Math.cos(b) * .17, Math.sin(b) * .17, Math.sin(a) * Math.cos(b) * .17, s * .85); }); place(g, 0, .95, 0); const st = S({ v: .2 }); anims.push(dt => { st.v = lerp(st.v, .2, 1 - Math.exp(-dt * .8)); g.rotation.y += st.v * dt; }); item(wpos(0, 1, 0), () => '지구본 돌리기', () => { st.v = 16; noise(.3, 1500, .06); }, { id: '지구본' }); },
   mailbox: h => {   // 우체통: 닫혀 있을 때는 6c_crash의 소품(MAIL)이 보이고, 여는 동안만 여기 것이 보인다
   const q = MAIL[h.i], bd = part(() => { cb('#a5653a', 0, 0, 0, .1, 1, .1); cb('@door', 0, 1, 0, .26, .22, .5); cyl('@door', 0, 1.22, 0, .13, .5, .13, 18, 'z'); cb('#fff8e8', 0, 1.03, .16, .17, .12, .2); }), d = part(() => box('@door*.6', -.12, 0, 0, .12, .3, .02)), fl = part(() => box('#e8433b', -.01, 0, -.02, .01, .22, .02)); use('s0'); place(bd, 0, 0, 0); place(d, 0, 1.01, .25); place(fl, 0, 1.34, .06);
