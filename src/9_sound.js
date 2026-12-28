@@ -12,9 +12,10 @@ function startSound() {
 }
 const ease = (p, v, t = .12) => p.setTargetAtTime(v, AC.currentTime, t), near01 = (d, R) => clamp(1 - d / R, 0, 1) ** 2;
 const panOf = (x, z) => { const a = x - P.pos.x, b = z - P.pos.z, d = Math.hypot(a, b); return d < 1 ? 0 : clamp((a * Math.cos(cam.yaw) - b * Math.sin(cam.yaw)) / d, -1, 1) * Math.min(.8, d / 10); };
-// 설정의 소리 켬/끔 (PC는 X 키로도)
-toggleSound = (v = !opt.snd) => { opt.snd = +v; muted = !v; const a = audio(); if (a) OUT.gain.setTargetAtTime(muted ? 0 : VOL, a.currentTime, .05); saveOpt(); showOpt(); };
-if (AC) OUT.gain.value = muted ? 0 : VOL;
+// 설정의 소리 크기 (PC는 X 키로 끄고 켠다)
+let sndWas = opt.snd || 1;
+toggleSound = (v = opt.snd ? 0 : sndWas) => { if (v) sndWas = v; opt.snd = v; muted = !v; loud = LOUD[v]; const a = audio(); if (a) MAS.gain.setTargetAtTime(loud, a.currentTime, .05); saveOpt(); showOpt(); };
+if (AC) MAS.gain.value = loud;
 document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume().catch(() => {}); });
 // ---------------------------------------------------------------- 엔진: [공회전 Hz, 최고 Hz, 단수, 크기]
 const MOTOR = { ...MOTOR_R, kart: [62, 190, 3, .05], car: [42, 125, 4, .06], police: [44, 135, 4, .06], fire: [30, 88, 5, .075], amb: [36, 105, 5, .065], tractor: [20, 46, 2, .08], dump: [24, 70, 5, .08], dozer: [17, 40, 3, .085], digger: [22, 52, 3, .075], roller: [18, 38, 2, .075], lift: [40, 96, 2, .05], boat: [48, 128, 1, .06], bus: [28, 80, 4, .06], truck: [32, 92, 5, .07], scooter: [74, 190, 2, .032], moto: [46, 165, 5, .055], atv: [40, 118, 4, .055], kick: [130, 270, 1, .012] };
