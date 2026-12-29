@@ -12,18 +12,26 @@ EMG.amb = () => {
 };
 { const q = shops.find(q => q.k === 'clinic'), [x, z] = toW(q, 5.9, 3.7), m0 = matSet; matSet = 'w'; addVeh('amb', part(EMG.amb), x, yardY(q, x, z), z, q.a, { c: '#fffdf5' }); matSet = m0; }
 // ---------------------------------------------------------------- 튜닝카: 낮고 넓은 차체, 큰 뒷날개, 바닥 네온.  경적 버튼이 니트로
-SPEC.tuned = [23, .45, 20, 1.2]; MOTOR_R.tuned = [62, 225, 6, .065];
+SPEC.tuned = [20.5, .45, 20, 1.2]; MOTOR_R.tuned = [62, 225, 6, .065];
 CARS.tuned = { ...VS.car, n: '튜닝카', i: '🏎️', acc: 1.1, minR: 4, w: 1.6, gl: 13.5, off: 1.15, r: .96, hw: .98, hl: 2.15, h: 1.16, seat: [.46, -.4], eye: 1.7, zoom: 7.6, cab: [.66, -1.3, .75] };
 INN.tuned = { in: '#241f3a', dk: '#14121f', dash: '#1d1930', face: '#0d0b16', ink: '#3df0ff', nd: '#ff4fa3', g: 'digital', wh: [3, .155, .022, '#14121f'] };
 const NEON = glow('#3df0ff'), FLAME = [glow('#ffb03c'), glow('#8fe9ff')];
-{ const m0 = matSet; matSet = 'w'; const C = '#6a35c9', D = '#23212f', Y = '#ffd45e', GL = '#7fc4e6', T = '#2b2e3d', CH = '#dfe5ea', fl = [], g = part(() => {
+const TUNC = '#6a35c9';
+function tunedVeh(C, X0, Y0, Z0, yaw) {   // 창고에 있는 것과 오토샵에서 산 것이 같은 모형을 쓴다
+  const m0 = matSet; matSet = 'w'; const D = '#23212f', Y = '#ffd45e', GL = '#7fc4e6', T = '#2b2e3d', CH = '#dfe5ea', fl = [], g = part(() => {
   cb(C, 0, .22, -.35, 1.8, .42, 3.45); extrude(C, [[1.3, .2], [2.12, .18], [2.14, .42], [1.3, .66]], 'x', -.9, .9); cb(D, 0, .14, 0, 1.7, .1, 4); extrude(C, [[-1.5, .64], [.78, .64], [.14, 1.09], [-.95, 1.09]], 'x', -.74, .74); extrude(GL, [[-1.24, .68], [.62, .68], [.08, 1.04], [-.88, 1.04]], 'x', -.755, .755); extrude(GL, [[.44, .68], [.8, .64], [.17, 1.08], [.04, 1.08]], 'x', -.64, .64); rearGlass(-1.5, .64, -.95, 1.09, .62); cb(C, 0, .68, -.42, 1.53, .38, .09);
   cb(D, 0, .12, 2.14, 1.94, .04, .3); cb(D, 0, .24, 2.135, 1.2, .17, .04); cb(CH, 0, .16, -2.13, 1.8, .1, .1); extrude(Y, [[.86, .652], [2.13, .435], [2.13, .425], [.86, .63]], 'x', -.19, .19); cb(Y, 0, 1.09, -.42, .38, .012, 1.02); cb(D, 0, .66, 1.12, .46, .09, .5); cb('#ff4fa3', 0, .68, 1.375, .4, .05, .02);
   for (const s of [-1, 1]) { for (const z of [1.3, -1.32]) { extrude(C, [[z - .52, .3], [z - .42, .6], [z - .2, .73], [z + .2, .73], [z + .42, .6], [z + .52, .3]], 'x', s > 0 ? .8 : -.98, s > 0 ? .98 : -.8); cyl(D, s * .92, .35, z, .39, .13, .39, 18, 'x'); cyl(T, s * .86, .34, z, .34, .26, .34, 16, 'x'); cyl(Y, s * .88, .34, z, .21, .26, .21, 10, 'x'); cyl(D, s * .89, .34, z, .07, .26, .07, 8, 'x'); }
     cb(D, s * .93, .15, 0, .1, .1, 1.7); extrude(Y, [[-.7, .34], [.7, .34], [.45, .42], [-.7, .47]], 'x', s > 0 ? .9 : -.912, s > 0 ? .912 : -.9); beam(D, V3(s * .58, .62, -1.86), V3(s * .62, 1.12, -1.98), .07); cb(D, s * .9, 1.02, -2, .035, .26, .46); cyl(CH, s * .66, .46, 2.08, .14, .06, .11, 12, 'z'); mesh(new THREE.CylinderGeometry(.1, .1, .07, 12).rotateX(Math.PI / 2), headMat, s * .66, .46, 2.11); cb('#ff4a3c', s * .55, .46, -2.09, .62, .07, .03); for (const x of [.3, .48]) cyl(CH, s * x, .28, -2.17, .065, .16, .065, 10, 'z'); mesh(new THREE.BoxGeometry(.05, .035, 2), NEON, s * .84, .13, 0); }
   extrude(C, [[-2.24, 1.13], [-1.76, 1.1], [-1.76, 1.13], [-2.24, 1.19]], 'x', -.89, .89); mirrors(C, .82, .68, .5); mesh(new THREE.BoxGeometry(1.5, .035, .05), NEON, 0, .13, 2.02);
   for (const s of [-1, 1]) for (const k of [0, 1]) { const m = mesh(new THREE.ConeGeometry(k ? .07 : .12, 1, 8).translate(0, .5, 0).rotateX(-Math.PI / 2), FLAME[k], s * .39, .28, -2.2 + k * .02); m.scale.setScalar(.001); m.castShadow = false; fl.push(m); }
-}); g.children.unshift(g.children.pop()); matSet = m0;
+}); g.children.unshift(g.children.pop()); matSet = m0; const v = addVeh('car', g, X0, Y0, Z0, yaw, { S: CARS.tuned, kind: 'tuned', c: C });
+  v.act = () => { if (v.hp === 0 || v.sink || v.tp) return; if (v.cool > clock) { say(`니트로 충전 중 · ${Math.ceil(v.cool - clock)}초`); return; } v.ni = clock + 2.6; v.cool = clock + 10; say('🔥 니트로!'); noise(2.5, 900, .16, 'bandpass'); noise(.35, 300, .3); beep(140, 2.3, 'sawtooth', .035, 0, 420); if (opt.shake) FX.a = Math.max(FX.a, .22); };
+  v.spc = () => v.ni > clock ? '니트로!' : v.cool > clock ? '충전 ' + Math.ceil(v.cool - clock) : '니트로';
+  v.wk = () => { const on = v.ni > clock, k = on ? Math.min(1, (v.ni - clock) * 4) : 0; fl.forEach((m, i) => on ? m.scale.set(1, 1, k * (i % 2 ? .5 : .95) * (.8 + Math.random() * .5)) : m.scale.setScalar(.001)); };
+  return v;
+}
+{
   // 창고는 서쪽(-x)을 보고 열려 있다.  지역 좌표의 앞은 +z
   LM(TUNE.x, TUNE.z, TUNE.a, (g0, s0) => { const Y = localY(s0), W1 = '#a5713f', W2 = '#8a5c34', RF = '#7a5548', IV = '#4f9a4c';
     box('#8d8a92', -2.7, -.7, -3.4, 2.7, .03, 3.5, 1); const wall = (x0, z0, x1, z1, h) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / .55); for (let i = 0; i < n; i++) { if (hash(i, x0 * 3 + z1) > .93) continue; const x = lerp(x0, x1, (i + .5) / n), z = lerp(z0, z1, (i + .5) / n), v = x0 === x1; cb(i % 3 ? W1 : W2, x, 0, z, v ? .09 : .52, h - hash(i, 7) * .12, v ? .52 : .09); } col(Math.min(x0, x1) - .06, -.5, Math.min(z0, z1) - .06, Math.max(x0, x1) + .06, h, Math.max(z0, z1) + .06, true); };
@@ -34,10 +42,7 @@ const NEON = glow('#3df0ff'), FLAME = [glow('#ffb03c'), glow('#8fe9ff')];
     blobN(8, () => { for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, a = hash(i, 1), b = hash(i, 2); if (i < 14) blob(i % 3 ? IV : '#66b356', s * (.4 + a * 2.7), 3.62 - (.4 + a * 2.7) * .37, -3.5 + b * 7, .5 + a * .3, .14, .5 + b * .35); else blob(i % 3 ? IV : '#66b356', s * 2.72, .4 + a * 1.9, -3 + b * 6, .12, .42, .5); } for (const [x, z, r] of [[-3.5, 3.4, .8], [3.5, 3.1, .9], [-3.4, -1, .7], [3.4, -2.4, .8], [0, -4.1, .9], [-2, -4, .7]]) blob('#58a552', x, Y(x, z) + r * .4, z, r, r * .8, r); });
     for (let i = 0; i < 3; i++) addGeo(new THREE.TorusGeometry(.26, .11, 6, 14).rotateX(Math.PI / 2), new THREE.Matrix4().setPosition(-2.05, .14 + i * .22, -2.75), '#2b2e3d'); cyl('#4d86c4', 2.1, .03, -2.8, .28, .85, .28, 14); cyl('#e8433b', 1.5, .03, -2.95, .28, .85, .28, 14); mesh(new THREE.BoxGeometry(1.3, .06, .1), NEON, 0, 2.3, -3.2); cb(W1, 2.2, .03, .8, .5, .8, 1.6); cb('#8f98a8', 2.2, .83, .8, .3, .12, .6); col(1.9, 0, -.05, 2.5, .9, 1.65); col(-2.4, 0, -3.1, -1.7, .8, -2.4); col(1.2, 0, -3.25, 2.4, .9, -2.5);
   });
-  const x = TUNE.x, v = addVeh('car', g, x + .2, TY(TUNE.x, TUNE.z) + .03, TUNE.z, TUNE.a, { S: CARS.tuned, kind: 'tuned', c: C });
-  v.act = () => { if (v.hp === 0 || v.sink || v.tp) return; if (v.cool > clock) { say(`니트로 충전 중 · ${Math.ceil(v.cool - clock)}초`); return; } v.ni = clock + 2.6; v.cool = clock + 10; say('🔥 니트로!'); noise(2.5, 900, .16, 'bandpass'); noise(.35, 300, .3); beep(140, 2.3, 'sawtooth', .035, 0, 420); if (opt.shake) FX.a = Math.max(FX.a, .22); };
-  v.spc = () => v.ni > clock ? '니트로!' : v.cool > clock ? '충전 ' + Math.ceil(v.cool - clock) : '니트로';
-  v.wk = () => { const on = v.ni > clock, k = on ? Math.min(1, (v.ni - clock) * 4) : 0; fl.forEach((m, i) => on ? m.scale.set(1, 1, k * (i % 2 ? .5 : .95) * (.8 + Math.random() * .5)) : m.scale.setScalar(.001)); }; }
+  tunedVeh(TUNC, TUNE.x + .2, TY(TUNE.x, TUNE.z) + .03, TUNE.z, TUNE.a); }
 // ---------------------------------------------------------------- 물줄기: 방울 하나하나가 포물선을 그리고, 떨어진 자리에서 잠깐 퍼진다
 let BLAZE = null;   // 불난 건물 (8c_events.js): { hit(x, y, z) } 물방울이 닿으면 참
 const waterM = basic({ color: '#c8efff', transparent: true, opacity: .82, depthWrite: false }, false), dropG = new THREE.IcosahedronGeometry(1, 0);
