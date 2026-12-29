@@ -96,7 +96,7 @@ function crookOut(E, L) { EV.cop.tail = null; looseItem(L); L.dw = -99; E.L = L;
 const HOSP = (() => { const q = shops.find(q => q.k === 'clinic'), [x, z] = toW(q, 0, 6), e = laneNear({ x, z }, 80); return { q, l: e[0], s: e[0].c[e[1]] }; })();
 function ambStart() { const c = EV.amb; if (c.loose) return false; for (let k = 0; k < 6; k++) { const a = approach(P.pos, null, 160); if (!a) return false; const l = a.r[a.r.length - 1], w = l === HOSP.l && a.at < HOSP.s ? [] : routeTo(l, HOSP.l); if (!w) continue; evPut(c, a.r, a.s, 13); c.plan = [...w]; c.goal = { l: HOSP.l, s: HOSP.s }; c.pull = -1; EVT.amb = { t: 0, w: 0 }; return true; } return false; }
 function ambStep(E, dt) {
-  const c = EV.amb; E.t += dt; if (!c.on) { if (!c.loose || E.t > 200) again('amb', 100, 230); return; } const d = hyp(c, P.pos); if (!E.seen && d < 70) { E.seen = true; say('🚑 구급차가 지나가요! 병원으로 가는 중이에요'); msgT = 2.8; }
+  const c = EV.amb; E.t += dt; if (!c.on) { if (!c.loose || E.t > 200) again('amb', 100, 230); return; } const d = hyp(c, P.pos);
   if (c.left < 1.5 && c.v < .3) { E.w += dt; c.siren = false; if (E.w > 9) { c.goal = c.plan = null; c.left = 999; c.latT = 0; c.rel = true; return again('amb', 100, 230); } } else if (d > 235 && E.t > 6) { offCar(c); again('amb', 100, 230); }
 }
 // ---------------------------------------------------------------- 건물 화재
@@ -116,7 +116,7 @@ function fireStart(job) {
   const o = C[rint(C.length)], b = o.b, F = { ...o, h: b.lod ? b : null, q: b.lod ? null : b, y: b.y, t: 0, hp: 1, grow: ready ? .8 : 0, ph: 'burn', ready, come: 9 + Math.random() * 10, pts: [], burn: 0, wt: 0 }; F.H = b.lod ? topOf(b.lod) : topOf(b.g);
   const X = o.x1 - o.x0, Z = o.z1 - o.z0, H = Math.min(F.H * .62, 3.4); for (let i = 0; i < FLN; i++) { const r = hash(i, F.x), e = hash(i, F.z + 3), side = i % 5; let x, y, z; if (side > 2) { x = o.x0 + X * (.2 + r * .6); z = o.z0 + Z * (.25 + e * .5); y = F.H * (.7 + .18 * hash(i, 5)); } else if (side === 0) { x = o.x0 + X * (.1 + r * .8); z = o.z1 + .1; y = .5 + e * H; } else { x = side === 1 ? o.x0 - .1 : o.x1 + .1; z = o.z0 + Z * (.1 + r * .8); y = .5 + e * H; } const [wx, wz] = toW(b, x, z); F.pts.push({ x: wx, y: b.y + y, z: wz, s: 1.15 + r * 1.15, p: r * 6 }); }
   F.r = Math.max(X, Z) / 2; F.hit = (x, y, z) => { if (F.ph !== 'burn' || y < F.y || y > F.y + F.H + 1.5) return false; const [lx, lz] = toL(b, x, z); if (lx < o.x0 - .4 || lx > o.x1 + .4 || lz < o.z0 - .4 || lz > o.z1 + .4) return false; F.hp -= .0012; F.wet = clock + .5; return true; };
-  if (ready) { const l = o.N[0]; evPut(EV.fire, [l], l.c[o.N[1]], 0); fireGoal(F); EV.fire.lat = EV.fire.latT = -1.1; EV.fire.left = 0; F.truck = 1; } BLAZE = F; EVT.fire = F; say(`🔥 ${where8(F.x, F.z)}쪽 건물에서 연기가 나요!`); msgT = 3.4; return true;
+  if (ready) { const l = o.N[0]; evPut(EV.fire, [l], l.c[o.N[1]], 0); fireGoal(F); EV.fire.lat = EV.fire.latT = -1.1; EV.fire.left = 0; F.truck = 1; } BLAZE = F; EVT.fire = F; return true;
 }
 const fireGoal = F => { EV.fire.goal = { l: F.N[0], s: F.N[0].c[F.N[1]] }; EV.fire.pull = -1.1; };
 function fireCome(F) { for (let k = 0; k < 5; k++) { const a = approach(F, F.N, 150 + k * 12); if (a && !EV.fire.loose) { evPut(EV.fire, a.r, a.s, 11); fireGoal(F); EV.fire.plan = null; F.truck = 1; return; } } F.come = F.t + 5; }

@@ -233,7 +233,7 @@ function park(v) { v.rmp = v.jl = null; if (v.arm) mechFree(v); v.k = null; v.wh
 // 내리기 단추: 달리는 중이면 브레이크를 밟아 멈춘 다음에 내린다.  P.off = { v 탄 것(카트는 K), t 이때까지 못 멈추면 그만둔다 }.  이야기나 임무가 내리게 할 때는 exitVeh를 바로 쓴다
 const offMv = (v, e) => v === K ? P.speed > e || !P.ground && !P.dip && !K.tp : Math.abs(v.v) > e || !!v.vy || !!v.k && Math.hypot(v.k.x, v.k.z) > 1.2 || v.S.hover && !!v.hv && Math.hypot(v.hv.x, v.hv.z) > 1.2;
 function getOff() {
-  if (P.off) return; const v = P.veh || K; if (v !== K && (v.S.air || v.sink || v.arm?.s) || !offMv(v, .9)) return v === K ? leaveKart() : exitVeh(); P.off = { v, t: clock + 8 }; say(v.S?.boat ? '배를 세우고 내릴게요' : '멈춘 다음에 내릴게요');
+  if (P.off) return; const v = P.veh || K; if (v !== K && (v.S.air || v.sink || v.arm?.s) || !offMv(v, .9)) return v === K ? leaveKart() : exitVeh(); P.off = { v, t: clock + 8 };
 }
 function offStep() {
   const { v, t } = P.off; if (clock > t || (v === K ? !P.kart || P.veh : P.veh !== v || v.sink)) { P.off = null; return; } if (offMv(v, .35)) return; P.off = null; v === K ? leaveKart() : exitVeh();
@@ -294,10 +294,10 @@ function driveVeh(dt, ix, iz) {
   }
   const k = 1 - Math.exp(-dt * 9); if (S.lean) ro += st * S.lean * clamp(v.v / 8, 0, 1); if (v.fly) pi = -Math.atan2(v.vy, Math.abs(v.v) + 4) * .8 * Math.sign(v.v || 1); else if (v.rmp) pi = -.5; if (S.boat || !v.vy || v.fly) v.pitch = lerp(v.pitch, clamp(pi, -.6, .6), k); v.roll = lerp(v.roll, clamp(ro, -.5, .5), k); v.yaw = P.yaw;
 }
-// 윌리: 달리면서 버튼을 누르고 있으면 앞바퀴를 든다.  wh 든 각, whD 든 채로 달린 거리, whOn 할 수 있는 빠르기인가
-let bestWh = 0; function wheelie(v, S, dt) {
+// 윌리: 달리면서 버튼을 누르고 있으면 앞바퀴를 든다.  wh 든 각, whD 앞바퀴를 들었던가, whOn 할 수 있는 빠르기인가
+function wheelie(v, S, dt) {
   v.whOn = !v.sink && !v.tp && v.hp !== 0 && v.v > (v.whOn ? 2.5 : 4); const on = v.whOn && keys.Space, a = v.wh || 0; v.wh = lerp(a, on ? S.whl[2] * (v.rmp && !v.rmp.up ? .45 : 1) + Math.sin(clock * 5.3) * .05 : 0, 1 - Math.exp(-dt * (on ? 4.5 : 9))); if (v.wh < .004) v.wh = 0;
-  if (on && a < .02) { noise(.3, 500, .1); if (v.type !== 'cycle') beep(140, .4, 'sawtooth', .04, 0, 260); } if (v.wh > .25) v.whD = (v.whD || 0) + v.v * dt; else if (!on && v.whD && v.wh < .1) { const d = v.whD, b = d > bestWh + .5; v.whD = 0; noise(.1, 260, .2); if (d < 6) return; if (b) bestWh = d; say(`🤘 윌리 ${d.toFixed(0)}m!` + (b ? ' 최고 기록' : '')); msgT = 2.2; }
+  if (on && a < .02) { noise(.3, 500, .1); if (v.type !== 'cycle') beep(140, .4, 'sawtooth', .04, 0, 260); } if (v.wh > .25) v.whD = 1; else if (!on && v.whD && v.wh < .1) { v.whD = 0; noise(.1, 260, .2); }
 }
 // 앞이나 뒤가 낮은 차를 타고 넘기: 앞바퀴를 든 이륜차나 막 뛰어오른 보드가 마주 부딪히면 보닛과 앞유리를, 뒤에서 따라잡으면 트렁크와 뒷유리를 비탈 삼아 올라가 지붕에서 날아오른다
 // v.rmp = { d 1 앞에서 / -1 뒤에서 (z는 그쪽 끝으로 잰다), tc 달리는 주민 차, o 차, sp 그 차의 충돌 공간, z0·y0 닿은 곳, z1 날아오르는 곳(차 기준 z), up 날아올랐다 }
@@ -316,7 +316,7 @@ function rampStep(v, S, h) {   // 올라가는 동안의 높이를 맡는다.  �
 // 점프대에서 날았다 내려앉을 때.  o: 탈것 또는 P(카트)
 let bestJump = 0; function landed(o) { const f = o.fly, d = Math.hypot(P.pos.x - f.x, P.pos.z - f.z), t = clock - f.t; o.fly = null; if (t < .35) return; noise(.22, 240, .3); if (d < 9) return; const top = d > bestJump + .5; if (top) bestJump = d; say(`🚀 점프 ${d.toFixed(1)}m!` + (top ? ' 최고 기록' : '')); msgT = 2.2; [523, 659, 784].forEach((q, i) => beep(q, .12, 'triangle', .07, i * .07)); }
 // ---------------------------------------------------------------- 땅: 험로에서는 느려지고, 등판각보다 가파르면 오르지 못하고 미끄러져 내려온다.  길 위에서는 어떤 차든 오른다
-const TR = { m: 1, sx: 0, sz: 0, t: 0 };   // m 속도 비율, (sx, sz) 미끄러지는 속도
+const TR = { m: 1, sx: 0, sz: 0 };   // m 속도 비율, (sx, sz) 미끄러지는 속도
 const hardG = (x, z) => roadGap(x, z) < .8 || raceBase(x, z) || funAt(x, z) || PADS.some(p => Math.hypot(p.x - x, p.z - z) < p.r) || onJump(x, z, -45, 25, 6) || !!shopAt(x, z, 1) || !!lotAt(x, z, 1);
 function trac(S, dir, off, th, dt) {
   let m = 1, wx = 0, wz = 0; if (!off && S.climb) {
@@ -324,7 +324,6 @@ function trac(S, dir, off, th, dt) {
       const hard = hardG(x, z), L = hard ? Math.max(S.climb, .42) : S.climb, gx = (TY(x + 1.2, z) - TY(x - 1.2, z)) / 2.4, gz = (TY(x, z + 1.2) - TY(x, z - 1.2)) / 2.4, G = Math.hypot(gx, gz), g = (gx * Math.sin(P.yaw) + gz * Math.cos(P.yaw)) * dir;
       m = (hard ? 1 : S.dirt) * lerp(1, .4, clamp((g / L - .35) / .65, 0, 1)); if (g > L) m = 0;
       if (!hard && (g > L || G > L * 1.35 && g > -.5 * G)) { const v = Math.min(7, 1.5 + (G - L) * 9) / G; wx = -gx * v; wz = -gz * v; }   // 비스듬히 타고 오르는 것도 막는다
-      if (g > L && th && clock > TR.t) { TR.t = clock + 9; say('경사가 너무 가팔라요 · 길을 따라 올라가세요'); msgT = 2.4; }
     } }
   const k = 1 - Math.exp(-dt * 5); TR.m = m; TR.sx = lerp(TR.sx, wx, k); TR.sz = lerp(TR.sz, wz, k); if (!wx && !wz && Math.abs(TR.sx) + Math.abs(TR.sz) < .05) TR.sx = TR.sz = 0; return TR;
 }

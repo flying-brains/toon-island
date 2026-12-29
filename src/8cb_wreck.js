@@ -19,9 +19,9 @@ function accGo(R) { ACC.run = R; R.t = 0; R.a.vic = R.b; if (R.k) R.a.drift = 2.
 function accDone(ok) { const { a, b } = ACC.run; a.vic = null; a.drift = 0; if (b !== 'me') b.brk = 0; ACC.run = null; return ok; }
 function accRun(dt) {
   const R = ACC.run, { a, b } = R, me = b === 'me'; R.t += dt; if (!a.on || !me && !b.on || me && (!P.veh && !P.kart || P.sit) || R.t > 7) { const k = me ? 'me' : 'npc'; accDone(); return accNext(k, 12, 40); }
-  const B = me ? meBody() : bodyOf(b.space), A = bodyOf(a.space), q = B && touchB(A, B); if (!q && !a.k) return; const near = hyp(a, P.pos) < 70;
+  const B = me ? meBody() : bodyOf(b.space), A = bodyOf(a.space), q = B && touchB(A, B); if (!q && !a.k) return;
   if (q) { a.v = Math.min(a.v, me ? R.k ? 5 : Math.max(2, B.v) + 6.5 : 7.5); if (!me) b.v = Math.min(b.v, 6); A.v = a.v; if (!me) B.v = b.v; crash(A, B, q.n, q.x, q.z); }
-  for (const c of me ? [a] : [a, b]) { c.bail ||= clock + 1.3; c.acc = me ? 2 : 1; } accDone(); accNext(me ? 'me' : 'npc', me ? 900 : 560, me ? 1900 : 1250); if (near) { say(me ? '💥 한눈판 주민 차가 들이받았어요!' : '💥 주민 차끼리 부딪혔어요!'); msgT = 3; }
+  for (const c of me ? [a] : [a, b]) { c.bail ||= clock + 1.3; c.acc = me ? 2 : 1; } accDone(); accNext(me ? 'me' : 'npc', me ? 900 : 560, me ? 1900 : 1250);
 }
 // 이미 난 사고: 아직 안 보이는 길에 부딪힌 채 멈춘 두 대를 놓는다
 function accPre() {
@@ -88,7 +88,7 @@ function svcYard(C) { const F = cfixHome(), c = EV.svc, G = [-3.6, 3.6].map(x =>
 function putC(c, x, y, z, yaw) { c.x = x; c.y = y; c.z = z; c.yaw = yaw; const s = c.space, k = Math.sin(yaw), q = Math.cos(yaw), w = c.S.wb; s.x = x; s.y = y; s.z = z; s.c = q; s.s = k; c.g.position.set(x, y, z); c.g.rotation.set(Math.abs(TY(x, z) - y) < .5 ? Math.atan2(TY(x - k * w, z - q * w) - TY(x + k * w, z + q * w), w * 2) : 0, yaw, 0); }
 function svcStep(C, dt) {
   const c = EV.svc, H = c.H, L = C.L; C.t += dt; C.T += dt; if (c.loose) { c.loose.used = 1; C.L.tow = 0; ACC.cs = null; return; } if (!c.on) { ACC.cs = null; return; }
-  const d = hyp(c, P.pos), far = d > 190 || d > 75 && !inView(c); if (!C.seen && d < 70 && C.ph !== 'haul') { C.seen = 1; say('🪝 렉카가 사고 난 차를 가지러 왔어요'); msgT = 2.8; }
+  const d = hyp(c, P.pos), far = d > 190 || d > 75 && !inView(c);
   if (d > 210 && C.ph !== 'come') return svcOff(); if (c.man) { const l = c.g.children, k = l.length - 1, e = hyp(c, camera.position); c.g.visible = e <= 150; for (let i = 0; i <= k; i++) l[i].visible = (i === k) === e > 80; }
   if (c.tmp || c.man) { c.haz = clock + 1; HZ.add(c); if (c.v > .2 || C.ph === 'back') { const v = Math.max(3.2, c.v) * (C.ph === 'back' ? -1 : 1); smash(SVS, c.x, c.y, c.z, c.yaw, Math.sin(c.yaw) * v, Math.cos(c.yaw) * v, dt); } }
   if (c.man && (c.k || c.bail || c.wreck)) { c.bail ||= clock + 1; if (c.k) { _pf.set(c.x, c.y, c.z); const a = slideB(c, _pf, c.yaw, c.S, c.space, dt, 1); putC(c, _pf.x, c.y, _pf.z, c.yaw + a); return; } if (c.bail < clock) { const q = toLoose(c); q.used = 1; driverOut(q); } return; }
@@ -106,7 +106,7 @@ function svcStep(C, dt) {
   if (C.ph === 'join' || C.ph === 'gone') { if (c.r[0] === C.j.l || c.s >= c.r[0].L - .6) { const j = C.j; onLane(c, j.l, c.r[0] === j.l ? j.s + c.s : Math.max(0, j.s - c.r[0].L + c.s), 0); c.vic = null; if (C.ph === 'gone') { c.fast = 0; c.rel = true; HZ.delete(c); ACC.cs = null; return; } if (hyp(c, cfixHome()) < 40) return svcYard(C); return svcRoute(C); } if (stuck) svcJoin(C, C.ph); return; }
   if (far) return svcOff();
   if (C.ph === 'haul') { if (c.left < 1.6 && c.v < .4 || c.stopT > 5 && hyp(c, cfixHome()) < 45) svcYard(C); return; }
-  if (C.ph === 'yard') { if (there) { hkOff(H, { x: 0, z: 0 }); Object.assign(L, { t: 0, tow: 0, acc: 0, noTow: 1, fix: clock + 5 }); beep(260, .4, 'sawtooth', .04 * near_(c), 0, 130); C.done = 1; C.L = null; if (d < 60) { say('🔧 렉카가 사고 난 차를 카센터에 내려놓았어요'); msgT = 2.8; } return svcJoin(C, 'gone'); } if (stuck) { C.yd = -1; svcYard(C); } return; }
+  if (C.ph === 'yard') { if (there) { hkOff(H, { x: 0, z: 0 }); Object.assign(L, { t: 0, tow: 0, acc: 0, noTow: 1, fix: clock + 5 }); beep(260, .4, 'sawtooth', .04 * near_(c), 0, 130); C.done = 1; C.L = null; return svcJoin(C, 'gone'); } if (stuck) { C.yd = -1; svcYard(C); } return; }
 }
 function svcFail(C) { const c = EV.svc, L = C.L; if (C.then === 'yard') return svcYard(C); if (C.ph === 'path' && (C.then === 'join' || C.then === 'gone')) { const j = C.j, s = Math.sin(c.yaw), k = Math.cos(c.yaw); onLane(c, tmpLane([{ x: c.x - s * 2.4, y: c.y, z: c.z - k * 2.4 }, ...link({ x: c.x, y: c.y, z: c.z }, s, k, { ...j, y: samp(j.l, j.s, {}).y }, ...j.h)]), c.S.wb + .6, 1); c.goal = null; c.fast = 1; c.halt = false; return svcPh(C, C.then); } if (L) { L.noTow = 1; L.tow = 0; } C.done = 1; C.L = null; c.halt = false; if (c.tmp || c.man) return svcJoin(C, 'gone'); c.goal = c.plan = null; c.fast = 0; c.rel = true; ACC.cs = null; }
 const SVS = { hw: 1.05, hl: 2.95, lv: 4 };   // 렉카는 가로등도 밀고 지나간다
