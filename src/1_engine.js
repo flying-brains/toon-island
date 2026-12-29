@@ -85,6 +85,8 @@ function tex(name, size, w, h, draw) {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   TEX[name] = { t, size };
 }
+// 무늬의 평균색 [r, g, b] (선형).  한 점으로 줄여 그리면 줄눈만 집히기도 해서 고르게 뽑아 더한다
+const imgAvg = t => t.avg_ ??= (() => { const c = document.createElement('canvas'), n = c.width = c.height = 64, g = c.getContext('2d'), k = new THREE.Color(), s = [0, 0, 0]; g.imageSmoothingQuality = 'high'; g.drawImage(t.image, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data; for (let i = 0; i < d.length; i += 4) { k.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, THREE.SRGBColorSpace); s[0] += k.r; s[1] += k.g; s[2] += k.b; } return s.map(v => v / n / n); })();
 const line = (g, c, w, ...p) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 tex('siding', .8, 64, 256, (g, w) => { for (let i = 0; i < 4; i++) { g.fillStyle = '#d3d9e2'; g.fillRect(0, i * 64 + 54, w, 6); g.fillStyle = '#8b93a5'; g.fillRect(0, i * 64 + 60, w, 4); } });

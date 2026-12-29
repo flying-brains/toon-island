@@ -177,7 +177,7 @@ blobN(18, () => { const g = part(() => { for (const [a, r, w, h] of [[.4, 2100, 
 // ---------------------------------------------------------------- 집: 멀면 간략 모델, 가까우면 여러 프레임에 나눠 짓고, 멀어지면 버린다
 let cur = -1; const jobs = [], shared = new Set([glassMat, paneMat, fadeMat, headMat]);
 for (const h of houses) {
-  const p = h.p; curPal = h.pal; matSet = 'low'; h.lod = lodHouse(p); h.lod.add(part(() => { box('#cfcac0', h.drive[0], -1.2, p.gar ? p.gz1 : -1, h.drive[1], .05, 13.4); box('#e0cfae', p.dx - .8, -1.2, h.stepZ - .3, p.dx + .8, .04, 13.4); })); matSet = 'w';
+  const p = h.p; h.lod = lodHouse(h);
   h.panes = h.lod.children.filter(m => m.userData.t === '$pane'); h.lod.children.forEach(m => { m.castShadow = false; }); h.lod.position.set(h.x, h.y, h.z); h.lod.rotation.y = h.a; h.lod.scale.x = h.sx; scene.add(h.lod);
   h.block = { x0: p.xL - .1, x1: p.gx1 + .1, z0: p.ZB - .1, z1: Math.max(p.zL, p.gar ? p.gz1 : 0) + .1, y0: -1, y1: p.Yt + 2, on: true, cam: true }; h.space = { x: h.x, y: h.y, z: h.z, c: h.c, s: h.s, sx: h.sx, cols: [h.block], R: 24, h }; spaces.push(h.space);
 }
@@ -194,7 +194,6 @@ function finish(h) {
   h.job = null; jobs.splice(jobs.indexOf(h), 1); h.root = new THREE.Group(); h.root.position.set(h.x, h.y, h.z); h.root.rotation.y = h.a; h.root.scale.x = h.sx; for (const k in h.G) h.root.add(h.G[k]); scene.add(h.root);
   h.fade = new THREE.Mesh(h.G.idle.children.find(m => m.userData.t === '$pane').geometry, fadeMat); h.fade.scale.setScalar(1.0005); h.fade.visible = false; h.root.add(h.fade); itemsToWorld(h.items, h); for (const k in h.lamps) { const v = h.lamps[k].L.position, [x, z] = toW(h, v.x, v.z); v.set(x, v.y + h.y, z); }
   for (const f of h.onMove) f(h.sx < 0); for (let k = 0; k < h.p.st; k++) h.G['f' + k].visible = false; h.space.cols = [h.block, ...h.cols]; h.inCols = h.cols; for (const c of h.cols) c.out = false;
-  if (h.chim && !h.lodCh) { h.lodCh = 1; const m0 = matSet, c0 = curPal, c = h.chim, a = c.x + c.s * .1, b = a + c.s * .6; matSet = 'low'; curPal = h.pal; h.lod.add(part(() => { box(BRICK, Math.min(a, b), -1, c.z - .6, Math.max(a, b), h.ridge + .7, c.z + .6); })); matSet = m0; curPal = c0; if (h.cell) h.cell.old = 1; }
   shadeMake(h);
 }
 function ensure(i) { const h = houses[i]; if (!h.root) { if (!h.job) startJob(h); while (!slice(h)); } return h; }
