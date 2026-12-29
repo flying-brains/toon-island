@@ -221,7 +221,7 @@ function ridePose(v, dt) {
   }
 }
 // ---------------------------------------------------------------- 타기 / 내리기
-let vehTip = 0;
+let vehTip = 0, cartTip = 0;   // 두고 가면 어떻게 되는지는 처음 한 번만 알린다
 function enterVeh(v) {
   if (v.sink) return say('물에 잠겨서 움직이지 않아요' + (v.npc ? '' : ' · 멀리 가면 원래 자리로 돌아가요')); if (v.flat > .45) return v.cube && say('고철 덩어리라서 탈 수 없어요' + (v.npc ? '' : ' · 멀리 가면 새 차가 원래 자리에 돌아와요')); if (v.tp) return rightUp(v); if (v.hp === 0) return say(v.jb ? '고장 난 차예요 · 고치거나 렉카로 끌어야 해요' : brokeTxt(v) || '고장 나서 움직이지 않아요' + (v.npc ? '' : ' · 멀리 가면 고쳐져서 원래 자리로 돌아가요'));
   if (!rideOk(v)) return; if (v.hk) hkTake(v); v.k = null; v.fell = v.fa = v.wh = v.whD = 0; if (v.npc) v.used = 1; P.veh = v; P.kart = true; v.out = v.on = true; v.st = v.th = 0; v.space.cols = []; v.v = v.vy = 0; v.vel.set(0, 0, 0); v.land = false; P.pos.copy(v.pos); P.vis = v.pos.y; P.yaw = v.yaw; P.ground = true; P.vy = P.speed = 0; P.swim = false; cam.cut = cam.fpv = false; look = 0; if (!v.S.air) cam.yaw = v.yaw + Math.PI;
@@ -242,7 +242,7 @@ function exitVeh() {
   const v = P.veh, S = v.S; if (v.arm?.s && !v.sink) return mechDown(v); if ((v.vy || v.rmp && !v.rmp.up || v.tp && !v.tp.r) && !S.air && !S.boat && !v.sink) return; if (S.air && !v.done && v.pos.y - airFloor(v.pos) > .5) { v.t = -1; v.land = !v.land; say(v.land ? '착륙합니다…' : '착륙 취소'); return; } v.done = false; park(v); gather(v.pos, 6);
   // 마른 땅이나 부두를 먼저 찾고, 없으면 물로 내린다
   const q = V3(), Y = v.sink ? Math.max(v.pos.y, waterY(v.pos.x, v.pos.z)) : v.pos.y; let ok = null; for (const wet of [0, 1]) for (const r of [S.hw + .5, S.hw + 1.1, S.hl + .6, S.hl + 1.4]) for (let i = 0; i < 12 && !ok; i++) { const a = v.yaw + Math.PI / 2 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 6; q.set(v.pos.x + Math.sin(a) * r, 0, v.pos.z + Math.cos(a) * r); const f = floorAt(q, .16, Y + (S.boat ? 1.9 : .6)), w = waterY(q.x, q.z); if (labIn(q.x, q.z) !== labIn(v.pos.x, v.pos.z) || !wet && f < w - .3 || !S.boat && Math.abs(f - Y) > 1.3 || floorCol && v.cols.includes(floorCol)) continue; const o = q.clone(); o.y = f; pushOut(o, P.r, f, f + P.H, .42); if (Math.hypot(o.x - q.x, o.z - q.z) < .04) { q.y = f; ok = q.clone(); } }
-  if (!ok) { ok = v.pos.clone(); ok.y = v.sink ? Math.max(ok.y + S.h, ground(ok.x, ok.z)) : ok.y + S.h; } P.pos.copy(ok); P.vis = ok.y; P.vy = 0; P.ground = true; P.yaw = Math.atan2(v.pos.x - ok.x, v.pos.z - ok.z); beep(200, .2, 'sawtooth', .04, 0, 90); say(v.sink ? jo(S.n, '이', '가') + ' 물에 잠겼어요' + (v.npc ? '' : ' · 멀리 가면 원래 자리로 돌아가요') : v.npc || v.pool || vehTip++ ? S.n + '에서 내렸어요' : '내렸어요 · 멀리 가면 ' + jo(S.n, '은', '는') + ' 원래 자리로 돌아가요'); msgT = 2.6;
+  if (!ok) { ok = v.pos.clone(); ok.y = v.sink ? Math.max(ok.y + S.h, ground(ok.x, ok.z)) : ok.y + S.h; } P.pos.copy(ok); P.vis = ok.y; P.vy = 0; P.ground = true; P.yaw = Math.atan2(v.pos.x - ok.x, v.pos.z - ok.z); beep(200, .2, 'sawtooth', .04, 0, 90); const tip = v.sink ? jo(S.n, '이', '가') + ' 물에 잠겼어요' + (v.npc ? '' : ' · 멀리 가면 원래 자리로 돌아가요') : v.npc || v.pool || vehTip++ ? '' : '멀리 가면 ' + jo(S.n, '은', '는') + ' 원래 자리로 돌아가요'; if (tip) { say(tip); msgT = 2.6; }
 }
 const airFloor = p => Math.max(floorAt(p, .9, p.y + .6), waterY(p.x, p.z), TY(p.x, p.z));
 
@@ -314,7 +314,7 @@ function rampStep(v, S, h) {   // 올라가는 동안의 높이를 맡는다.  �
   if (u >= 1 || v.v < (bd ? .8 : 1.5) || Math.abs(x) > r.S.hw + .5 || z > r.z0 + .3) { r.up = 1; v.v = Math.max(v.v, ov + (r.d < 0 ? 5 : 4.5)); v.vy = bd ? clamp(r.rt, 6.8, 8) : clamp(r.rt, r.d < 0 ? 6 : 5, 8); if (r.d < 0 && r.tc) { r.o.hit ??= { x: 0, z: 0, a: 0 }; r.o.hit.st = 1.2; } v.fly = { x: P.pos.x, z: P.pos.z, t: clock }; noise(.25, 500, .16); beep(300, .25, 'square', .03, 0, 760); } return true;
 }
 // 점프대에서 날았다 내려앉을 때.  o: 탈것 또는 P(카트)
-let bestJump = 0; function landed(o) { const f = o.fly, d = Math.hypot(P.pos.x - f.x, P.pos.z - f.z), t = clock - f.t; o.fly = null; if (t < .35) return; noise(.22, 240, .3); if (d < 9) return; const top = d > bestJump + .5; if (top) bestJump = d; say(`🚀 점프 ${d.toFixed(1)}m!` + (top ? ' 최고 기록' : '')); msgT = 2.2; [523, 659, 784].forEach((q, i) => beep(q, .12, 'triangle', .07, i * .07)); }
+function landed(o) { const f = o.fly, d = Math.hypot(P.pos.x - f.x, P.pos.z - f.z), t = clock - f.t; o.fly = null; if (t < .35) return; noise(.22, 240, .3); if (d < 9) return; [523, 659, 784].forEach((q, i) => beep(q, .12, 'triangle', .07, i * .07)); }
 // ---------------------------------------------------------------- 땅: 험로에서는 느려지고, 등판각보다 가파르면 오르지 못하고 미끄러져 내려온다.  길 위에서는 어떤 차든 오른다
 const TR = { m: 1, sx: 0, sz: 0 };   // m 속도 비율, (sx, sz) 미끄러지는 속도
 const hardG = (x, z) => roadGap(x, z) < .8 || raceBase(x, z) || funAt(x, z) || PADS.some(p => Math.hypot(p.x - x, p.z - z) < p.r) || onJump(x, z, -45, 25, 6) || !!shopAt(x, z, 1) || !!lotAt(x, z, 1);

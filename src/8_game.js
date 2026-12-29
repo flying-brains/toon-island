@@ -142,7 +142,7 @@ function rideKart() { if (K.tp && !kartWet()) return rightUp(K); if (K.hp === 0)
 function leaveKart() {
   if (P.fly || K.tp && !K.tp.r) return;
   const wet = P.swim, y = P.pos.y; gather(P.pos, 5); let q = null; for (const r of [1.15, 1.5, 2]) for (let i = 0; i < 12 && !q; i++) { const a = fanYaw(P.yaw + Math.PI / 2, i); q = clearAt(P.pos.x + Math.sin(a) * r, P.pos.z + Math.cos(a) * r, y, P.r, P.H, wet); }
-  const sunk = P.dip > 0; putKart({ x: P.pos.x, y: P.pos.y - (P.dip || 0), z: P.pos.z }, P.yaw); P.dip = 0; P.kart = false; P.speed = 0; if (q) P.pos.copy(q); else P.pos.y += .76; P.vis = P.pos.y; P.vy = 0; P.ground = true; say(sunk ? '카트가 물에 잠겼어요 · 땅에서 새로 부르세요' : '카트에서 내렸어요 · 멀리 가면 카트는 사라져요'); beep(200, .2, 'sawtooth', .04, 0, 90);
+  const sunk = P.dip > 0; putKart({ x: P.pos.x, y: P.pos.y - (P.dip || 0), z: P.pos.z }, P.yaw); P.dip = 0; P.kart = false; P.speed = 0; if (q) P.pos.copy(q); else P.pos.y += .76; P.vis = P.pos.y; P.vy = 0; P.ground = true; if (sunk) say('카트가 물에 잠겼어요 · 땅에서 새로 부르세요'); else if (!cartTip++) say('멀리 가면 카트는 사라져요'); beep(200, .2, 'sawtooth', .04, 0, 90);
 }
 // 땅의 앞뒤·좌우 기울기 → [pitch, roll].  앞뒤는 바퀴 간격, 좌우는 바퀴 폭으로 잰다
 const tilt = { p: 0, r: 0 }, slopeAt = (x, z, yaw, ground_ = ground) => { const s = Math.sin(yaw), c = Math.cos(yaw), f = .62, w = .62, p = clamp(Math.atan2(ground_(x - s * f, z - c * f) - ground_(x + s * f, z + c * f), f * 2), -.6, .6); return [p, clamp(Math.atan2((ground_(x + c * w, z - s * w) - ground_(x - c * w, z + s * w)) * Math.cos(p), w * 2), -.6, .6)]; };

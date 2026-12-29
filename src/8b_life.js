@@ -366,7 +366,7 @@ function boardBus(c) {
 function leaveBus(c) {
   const keep = [QS, QC], q0 = V3(c.x, c.y, c.z), s = Math.sin(c.yaw), k = Math.cos(c.yaw); gather(q0, 8); let q = null;
   for (const [sd, rs] of [[-1, [2, 2.6, 3.3, 4]], [1, [2, 5.5, 6.5]]]) for (const r of rs) for (const f of [2.6, -.55, 1, -2.6]) q ??= clearAt(c.x + k * sd * r + s * f, c.z - s * sd * r + k * f, c.y, P.r, P.H, false);
-  [QS, QC] = keep; if (!q) { c.getoff = false; return say('여기는 내릴 자리가 없어요 · 조금 뒤에 다시 눌러 주세요'); } P.sit.stop(); P.sit = null; P.pos.copy(q); P.vis = q.y; P.vy = 0; P.ground = true; P.yaw = Math.atan2(q.x - c.x, q.z - c.z); c.stay = clock + 2; say('버스에서 내렸어요');
+  [QS, QC] = keep; if (!q) { c.getoff = false; return say('여기는 내릴 자리가 없어요 · 조금 뒤에 다시 눌러 주세요'); } P.sit.stop(); P.sit = null; P.pos.copy(q); P.vis = q.y; P.vy = 0; P.ground = true; P.yaw = Math.atan2(q.x - c.x, q.z - c.z); c.stay = clock + 2;
 }
 function updBus() {
   if (queue && clock > queueT) { if (P.sit?.bus || hyp(queue, P.pos) > 60) queue = null; else callBus(queue, true); }
