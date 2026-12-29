@@ -24,7 +24,7 @@ function myVeh(r) {   // 산 탈것 하나의 실물 (카트는 K를 그대로 �
 // 세워 두는 자리: 차고 안 → 진입로.  자리가 모자라면 지하 차고(보이지 않는 곳)에 둔다
 function spots() {
   if (!ME.home) { const q = hutQ, p = (x, z) => { const [a, b] = toW(q, x, z); return { x: a, y: q.y + .02, z: b, yaw: q.a }; }; return { bike: p(-2.6, 2.6), L: [p(4.9, 3.4)] }; }
-  const h = houses[HM[ME.home].i], p = h.p, cx = (p.xR + p.gx1) / 2, X = p.gar === 2 ? [cx - 1.25, cx + 1.25] : [cx + .2], at_ = (x, z, in_) => { const [a, b] = toW(h, x, z); return { x: a, y: in_ ? h.y + .1 : Math.max(h.y + .05, TY(a, b)), z: b, yaw: h.a, in: in_ ? h : null }; }; return { bike: at_(p.gar === 2 ? cx - 2.8 : cx - 1.9, p.gz1 + 2.6), L: [...X.map(x => at_(x, p.gz1 - 3.1, 1)), ...X.map(x => at_(x, p.gz1 + 3.5))] };
+  const h = houses[HM[ME.home].i], p = h.p, cx = (p.xR + p.gx1) / 2, X = p.gar === 2 ? [cx - 1.25, cx + 1.25] : [cx + .2], at_ = (x, z, in_) => { const [a, b] = toW(h, x, z); return { x: a, y: in_ ? h.y + .1 : laneY(a, b), z: b, yaw: h.a, in: in_ ? h : null }; }; return { bike: at_(p.gar === 2 ? cx - 2.8 : cx - 1.9, p.gz1 + 2.6), L: [...X.map(x => at_(x, p.gz1 - 3.1, 1)), ...X.map(x => at_(x, p.gz1 + 3.5))] };
 }
 function dock() {   // 산 탈것마다 집에 자리를 준다.  밖에 나와 있는 것은 멀어지면 그리로 돌아간다
   for (const v of HS.v) if (v.rec && !mine().includes(v.rec)) v.rec = null; const S = spots(), T = new Map(); for (const r of ME.cars) if (r.k === 'camper') { const i = S.L.findIndex(p => !p.in); T.set(r, i < 0 ? null : S.L.splice(i, 1)[0]); } let j = 0; for (const r of mine()) { const v = myVeh(r); if (!v) continue; const p = r === BIKE ? S.bike : T.has(r) ? T.get(r) : S.L[j++];   // 캠핑카는 키가 커서 차고 대신 진입로에 둔다

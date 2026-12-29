@@ -221,9 +221,9 @@ function* buildHouse(h) {   // yield마다 끊어서 여러 프레임에 나눠 
     const { gx1, gz0, gz1, gh } = p, cx = (xR + gx1) / 2, dw = p.gar === 2 ? 4.7 : 3.4, o = op('h', gz1, cx - dw / 2, cx + dw / 2, .1, 2.5); use('s0'); box('#b9b7b0', xR, 0, gz0, gx1, .1, gz1, 1); use('f0'); const W = (d, c, a, b, s) => wall('#e9e6dc', d, c, a, b, .1, gh - .1, Math.min(0, s * .1), Math.max(0, s * .1)); W('h', gz0, xR, gx1, 1); W('h', gz1, xR, gx1, -1); W('v', xR, gz0, gz1, 1); W('v', gx1, gz0, gz1, -1);
     use('s0'); const E = (d, c, a, b, s) => wall(SIDING, d, c, a, b, 0, gh, Math.min(0, s * .1), Math.max(0, s * .1), 'siding'); E('h', gz0, xR, gx1 + .1, -1); E('h', gz1, xR - .1, gx1 + .1, 1); E('v', gx1, gz0, gz1, 1); E('v', xR, ZF + .1, gz1, -1); for (const [x, z] of [[gx1 + .1, gz1 + .1], [gx1 + .1, gz0 - .1], [xR - .1, gz1 + .1]]) cb(WHITE, x, 0, z, .14, gh, .14); for (const [a, b, c, d] of [[o.a0 - .16, o.a0, 0, 2.66], [o.a1, o.a1 + .16, 0, 2.66], [o.a0, o.a1, 2.5, 2.66]]) box(WHITE, a, c, gz1 - .14, b, d, gz1 + .16);
     use(top); box(WHITE, xR + .1, gh - .1, gz0, gx1, gh, gz1, 2); col(xR, gh, gz0, gx1, gh + .8, gz1, true); garageShutter(o); carGroup = 'f0'; const px = p.gar === 2 ? cx - 1.25 : cx + .2; at(px, .1, gz1 - 3.1, 0, F.car); use('f0'); at(Math.min(cx + .7, gx1 - 1.5), .1, gz0 + .38, 0, F.workbench); lamp('garage', '차고', cx, gh - .1, (gz0 + gz1) / 2, [xR, gx1, gz0, gz1, 0, gh], 'dome', { dir: 'v', c: xR, a: gdoor.a1 + .35, s: 1 }, p.base > .5 ? .5 : .3);
-    use('s0'); box('#cfcac0', o.a0 - .25, -1.2, gz1 + .1, o.a1 + .25, .05, 13.4); h.zones.push(['차고', xR, gx1, gz0, gz1, 0, 1]); h.drive = [o.a0 - .25, o.a1 + .25];
-  } else { use('s0'); const x = xR + 2.6; box('#cfcac0', x - 1.5, -1.2, -1, x + 1.5, .05, 13.4); carGroup = 's0'; at(x, .05, 4, 0, F.car); h.drive = [x - 1.5, x + 1.5]; }
-  use('s0'); box('#e0cfae', p.dx - .8, -1.2, h.stepZ, p.dx + .8, .04, 13.4); for (let z = 8.5; z < 13; z++) box('#b9a987', p.dx - .8, 0, z, p.dx + .8, .045, z + .04); at(p.dx + 1.9, 0, 12.2, 0, () => F.mailbox(h));
+    use('s0'); h.zones.push(['차고', xR, gx1, gz0, gz1, 0, 1]); h.drive = [o.a0 - .25, o.a1 + .25]; lane(h, 'd', 1);
+  } else { use('s0'); const x = xR + 2.6; carGroup = 's0'; at(x, .05, 4, 0, F.car); h.drive = [x - 1.5, x + 1.5]; lane(h, 'd', 1); }
+  use('s0'); { const L = lane(h, 'p', 1); for (let z = 8.5; z < 13; z++) drape(h, '#b9a987', L.x0, L.x1, z, z + .04, L.y, .006, .01); } at(p.dx + 1.9, MAIL[h.i].y - h.y, 12.2, 0, () => F.mailbox(h));
   // --- 가구 + 조명 (스위치는 문 옆)
   const deco = (m, i) => {
     const y = Fy(m.f), g = 'f' + m.f, cx = (m.x0 + m.x1) / 2, cz = (m.z0 + m.z1) / 2; use(g); let s;
@@ -232,6 +232,27 @@ function* buildHouse(h) {   // yield마다 끊어서 여러 프레임에 나눠 
     furnish(m, y, p); use(g); const pend = (m.k === 'dining' || m.k === 'kitchen') && m.lamp; lamp('r' + i, m.n, pend ? m.lamp.x : cx, y + ch, pend ? m.lamp.z : cz, [m.x0, m.x1, m.z0, m.z1, y - .15, y + SH - .15], pend ? 'pend' : 'dome', s, y);
   };
   for (const [i, m] of rooms.entries()) { yield; deco(m, i); } yard(h); yield* flushSteps(); Object.assign(h, { chim, rooms, groups, cols, items, anims, lamps, onMove, G: groups }); cols = []; items = []; anims = []; onMove = []; lamps = {};
+}
+// 진입로('d')와 현관 길('p'): 땅의 기울기를 따라 깔고, 보이는 면을 그대로 밟는다(arc).  차고 앞은 차고 바닥까지 짧은 비탈로 잇고, 길 쪽 끝은 인도(찻길) 밑으로 넣는다
+const LANE_UP = .045, laneY = (x, z) => TY(x, z) + LANE_UP;
+function laneOf(h, k) {
+  const p = h.p, d = k === 'd', g = d && p.gar, x0 = d ? h.drive[0] : p.dx - .8, x1 = d ? h.drive[1] : p.dx + .8, z0 = g ? p.gz1 + .1 : d ? -1 : h.stepZ; let z1 = 13.4; while (z1 < 17 && [x0, x1].some(x => roadGap(...toW(h, x, z1)) > -.2)) z1 += .2;
+  const up = g ? Math.max(...[x0, x1].map(x => h.y + .1 - laneY(...toW(h, x, z0)))) : 0, R = clamp(up * 7, 1.4, 4.5);   // 비탈 길이: 많이 올라갈수록 길게
+  return { x0, x1, z0, z1, y: g ? (x, z) => { const a = laneY(x, z); return Math.max(a - .02, lerp(a, h.y + .1, clamp((z0 + R - toL(h, x, z)[1]) / R, 0, 1))); } : laneY };
+}
+function lane(h, k, near) {
+  const L = (h.lanes ??= {})[k] ??= laneOf(h, k), { x0, x1, z0, z1, y } = L; drape(h, k === 'd' ? '#cfcac0' : '#e0cfae', x0, x1, z0, z1, y, near ? 0 : .12, near ? .008 : .012, k === 'd');   // 먼 땅은 성긴 격자라 조금 솟는다: 간략 모형은 살짝 띄운다
+  if (!near) return L;
+  let m = 9; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 20; j++) m = Math.min(m, y(...toW(h, lerp(x0, x1, i / 4), lerp(z0, z1, j / 20))) - h.y); col(x0, m - 1, z0, x1, m - .05, z1).arc = y; return L;
+}
+function drape(h, c, x0, x1, z0, z1, Y, up, tol, side) {   // 땅에 덮는 띠: .8m 칸으로 재되, 고르게 이어지는 칸은 합쳐서 삼각형을 아낀다
+  const nx = Math.max(1, Math.ceil((x1 - x0) / .8)), nz = Math.max(1, Math.ceil((z1 - z0) / .5)), X = i => lerp(x0, x1, i / nx), Z = j => lerp(z0, z1, j / nz), H = Array.from({ length: nz + 1 }, (_, j) => Array.from({ length: nx + 1 }, (_, i) => Y(...toW(h, X(i), Z(j))) - h.y + up));
+  const R = [0]; for (let a = 0; a < nz;) { let b = a + 1; while (b < nz && H.slice(a + 1, b + 1).every((r, k) => r.every((v, i) => Math.abs(v - lerp(H[a][i], H[b + 1][i], (k + 1) / (b + 1 - a))) < tol))) b++; R.push(a = b); }
+  const flat = R.every(j => H[j].every((v, i) => Math.abs(v - lerp(H[j][0], H[j][nx], i / nx)) < tol)), C = flat ? [0, nx] : H[0].map((_, i) => i), ps = [], ns = [], ix = [], w = C.length;
+  R.forEach((j, r) => C.forEach((i, k) => { const j0 = R[Math.max(0, r - 1)], j1 = R[Math.min(R.length - 1, r + 1)], i0 = C[Math.max(0, k - 1)], i1 = C[Math.min(w - 1, k + 1)], u = -(H[j][i1] - H[j][i0]) / (X(i1) - X(i0)), v = -(H[j1][i] - H[j0][i]) / (Z(j1) - Z(j0)), l = Math.hypot(u, 1, v); ps.push(X(i), H[j][i], Z(j)); ns.push(u / l, 1 / l, v / l); if (r && k) { const q = r * w + k; ix.push(q - w - 1, q - 1, q, q - w - 1, q, q - w); } }));
+  if (side) for (const [k, s] of [[0, -1], [w - 1, 1]]) for (let r = 1; r < R.length; r++) {   // 땅에서 뜬 비탈의 옆면
+    const e = [R[r - 1], R[r]].map(j => { const [a, b] = toW(h, X(C[k]), Z(j)); return [Z(j), H[j][C[k]], TY(a, b) - h.y - .1]; }); if (e.every(q => q[1] - q[2] < .2 + up)) continue; const q = ps.length / 3; for (const [z, a, b] of e) { ps.push(X(C[k]), a, z, X(C[k]), b, z); ns.push(s, 0, 0, s, 0, 0); } ix.push(...(s > 0 ? [q, q + 2, q + 3, q, q + 3, q + 1] : [q, q + 3, q + 2, q, q + 1, q + 3])); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(ns, 3)); g.setIndex(ix); addGeo(g, null, c);
 }
 function porchP({ px0: a, px1: b, dx, base: B, st, Fy }) {   // 현관 지붕 높이와 기둥 자리
   const ps = [a + .15, b - .15]; for (const x of [dx - 1.12, dx + 1.12]) if (ps.every(q => Math.abs(q - x) > .7)) ps.push(x); for (const [u, v] of [[a, dx - 1.12], [dx + 1.12, b]]) { const n = Math.floor((v - u) / 2.3); for (let i = 1; i <= n; i++) { const x = lerp(u, v, i / (n + 1)); if (ps.every(q => Math.abs(q - x) > .9)) ps.push(x); } } return { beam: Math.min(st > 1 ? Fy(1) - .62 : 9, B + 2.36), ps: ps.sort((u, v) => u - v) };
@@ -282,7 +303,7 @@ function lodHouse(h) {
     if (p.gar) { const { gx1, gz0, gz1, gh } = p, cx = (xR + gx1) / 2, w = p.gar === 2 ? 2.35 : 1.7; B(SIDING, xR, -3, gz0 - .1, gx1 + .1, gh, gz1 + .1); for (const [x, s] of [[gx1, 1], [xR, -1]]) face(WHITE, 'h', gz1, 1, x + (s > 0 ? -.06 : -.16), x + (s > 0 ? .16 : .06), 0, gh); face(WHITE, 'v', gx1, 1, gz1 - .06, gz1 + .16, 0, gh); face(WHITE, 'h', gz1, 1, cx - w - .16, cx + w + .16, 0, 2.66); for (let i = 0; i < 5; i++) for (let k = 0; k < (i < 4 ? 1 : 4); k++) { const e = i < 4 ? w - .1 : w / 4 - .08, x = i < 4 ? cx : cx + (k - 1.5) * w / 2; face(i < 4 ? '#d5dadd' : '#7fc4e6', 'h', gz1, 1, x - e, x + e, .19 + i * .48, .5 + i * .48, .22); } }
     // 앞마당 덤불 (yard와 같은 자리)
     let j = 0; for (let x = xL + .7; x < xR - .5; x += 1.35, j++) { if (Math.abs(x - dx) < 1.6 || (h.i + j) % 4 === 3) continue; const z = Math.max(ZF, x < hL + .4 ? zL : 0, x > p.px0 - .5 && x < p.px1 + .5 ? ZF + p.pd : 0) + .72; addGeo(bushG, new THREE.Matrix4().makeScale(.52, .42, .44).setPosition(x + .08, .3, z + .04), '#549f58'); }
-    B('#cfcac0', h.drive[0], -1.2, p.gar ? p.gz1 : -1, h.drive[1], .05, 13.4); B('#e0cfae', dx - .8, -1.2, h.stepZ - .3, dx + .8, .04, 13.4);
+    lane(h, 'd'); lane(h, 'p');
   }); curPal = s0; matSet = s1; return g;
 }
 const bushG = new THREE.SphereGeometry(1, 6, 4);

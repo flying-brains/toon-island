@@ -87,7 +87,7 @@ let mkCar = null;   // (종류, 색, 번호) → 자동차 모형
   }, KO = Object.keys(KIND);
   // 합쳐진 차체가 첫 번째 자식이어야 멀리서 전조등만 숨는다 (updVehs)
   const make = (k, c, i) => { const q = k === 'pickup' ? i % 3 : 0; return (G0[k + c + q] ??= (() => { const g = part(() => KIND[k](c, q)); g.children.unshift(g.children.pop()); return g; })()).clone(); };
-  mkCar = make; houses.forEach((h, i) => { const p = h.p, k = KO[(i * 3 + (i / 7 | 0)) % 7], cx = (p.xR + p.gx1) / 2, l = p.gar ? [p.gar === 2 ? cx - 1.25 : cx + .2, .1, p.gz1 - 3.1] : [p.xR + 2.6, .05, 4], [x, z] = toW(h, l[0], l[2]); addVeh('car', make(k, h.pal.car, i), x, Math.max(h.y + l[1], p.gar ? -9 : TY(x, z)), z, h.a, { S: CARS[k], kind: k, c: h.pal.car, house: p.gar ? h : null, rent: 1 }); }); matSet = m0; }
+  mkCar = make; houses.forEach((h, i) => { const p = h.p, k = KO[(i * 3 + (i / 7 | 0)) % 7], cx = (p.xR + p.gx1) / 2, l = p.gar ? [p.gar === 2 ? cx - 1.25 : cx + .2, .1, p.gz1 - 3.1] : [p.xR + 2.6, .05, 4], [x, z] = toW(h, l[0], l[2]); addVeh('car', make(k, h.pal.car, i), x, p.gar ? h.y + l[1] : laneY(x, z), z, h.a, { S: CARS[k], kind: k, c: h.pal.car, house: p.gar ? h : null, rent: 1 }); }); matSet = m0; }
 
 // ---------------------------------------------------------------- 지붕 막힌 차의 1인칭: 차체를 숨기고 운전석(계기판·핸들·창틀·보닛)을 대신 그린다. 처음 볼 때 만들어 둔다
 const CPIT = {}; let cpit = null;
