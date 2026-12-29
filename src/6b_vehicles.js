@@ -415,19 +415,24 @@ function flyVeh(v, dt, ix, iz) {
   v.pitch = 0; v.roll = Math.sin(v.bob * .8) * .012; P.speed = 0;
 }
 const S_AIR = VS.air.r;
+// 80m 밖에 세워 둔 승용차는 상자 대여섯 개짜리 간략 모양을 대신 그린다 (주민 차와 같은 거리).  메쉬는 그대로 두고 모양만 바꿔 끼우며, 원래 것은 m.fO에 둔다
+// [객실 뒤 z, 앞 z, 아래 y, 위 y, 앞 기울기, 뒤 기울기, 뒷바퀴 z, 앞바퀴 z, 바퀴 반지름, 차체 아래 y]
+const FVK = { sedan: [-1.6, .87, .8, 1.35, .45, .28, -1.3, 1.3, .32, .3], taxi: [-1.6, .87, .8, 1.35, .45, .28, -1.3, 1.3, .32, .3], suv: [-2.05, 1.05, 1.02, 1.72, .5, .12, -1.32, 1.36, .4, .42], van: [-2.12, 1.98, .94, 1.85, .7, .08, -1.35, 1.4, .35, .36], sport: [-1.45, .76, .69, 1.1, .68, .5, -1.28, 1.3, .33, .24], mini: [-1.46, .78, .86, 1.49, .4, .14, -.98, .98, .3, .32], jeep: [-.95, .5, 1.02, 1.74, 0, 0, -1.28, 1.28, .41, .5], pickup: [-.35, 1.15, 1.02, 1.54, .4, .06, -1.35, 1.35, .38, .4] }, FVG = {};
+const farV = v => FVK[v.kind] && (FVG[v.kind + v.c] ??= (() => { const S = v.S, [z0, z1, y0, y1, f, b, w0, w1, r, u] = FVK[v.kind], D = '#2b2e3d', GL = '#7fc4e6', m0 = matSet; matSet = 'w'; const g = part(() => { cb(v.c, 0, u, 0, S.hw * 1.95, y0 - u, S.hl * 1.95); if (v.kind === 'jeep') { cb(GL, 0, y0, z1, 1.3, .48, .06); for (const q of [-.64, .64]) cb(D, q, y0, z0, .08, y1 - y0, .08); cb(D, 0, y1 - .08, z0, 1.36, .08, .08); } else { extrude(GL, [[z0, y0], [z1, y0], [z1 - f, y1], [z0 + b, y1]], 'x', -.76, .76); cb(v.kind === 'mini' ? '#fffdf5' : v.c, 0, y1 - .08, (z0 + b + z1 - f) / 2, 1.54, .09, z1 - f - z0 - b); } for (const z of [w0, w1]) cb(D, 0, 0, z, S.hw * 2, r * 2, r * 1.8); if (v.kind === 'taxi') cb('#fffdf5', 0, 1.36, .22, .62, .2, .24); }); matSet = m0; return g.children[0].geometry; })());
+function vfar(v, on) { const m = v.g.children[0]; if (on === !!m.fO) return; if (!on) { m.geometry = m.fO; m.fO = null; return; } if (v.dn || m.stO || m.g0 && m.geometry !== m.g0) return; const g = farV(v); if (g) { m.fO = m.geometry; m.geometry = g; } }
 // --- 모든 탈것: 보이기, 물결, 원래 자리로 복귀
 const S_TOP = v => v.S.h + 1.6;   // 이보다 깊이 잠기면 물에 가려 보이지 않는다
 function updVehs(dt) {
   if (P.veh?.npc) npcDrive(P.veh); headMat.color.set(night > .4 || P.veh && !P.veh.S.boat && !P.veh.S.air ? '#fffbe0' : '#b8b59e');
   for (const v of vehs) {
     if (v.wk && (v === P.veh || v.g.visible)) v.wk(v, dt);
-    if (v === P.veh) { v.pos.set(P.pos.x, P.vis, P.pos.z); pose(v); v.g.visible = true; for (const m of v.g.children) m.visible = true; continue; }
+    if (v === P.veh) { v.pos.set(P.pos.x, P.vis, P.pos.z); pose(v); v.g.visible = true; for (const m of v.g.children) m.visible = true; vfar(v, false); continue; }
     if (v.held) continue; if (v.away) { v.g.visible = false; continue; } if ((v.k || v.sh || v.tp && (!v.tp.r || v.tp.up !== undefined)) && !v.sink) shoved(v, dt);
     const d = Math.hypot(v.pos.x - P.pos.x, v.pos.z - P.pos.z), e = Math.hypot(v.pos.x - camera.position.x, v.pos.z - camera.position.z);
     if (v.out && !v.jb && d > (v.jam > clock && !jobCar(v) ? 25 : HOME_D)) { const h = v.home, near = Math.hypot(h.x - P.pos.x, h.z - P.pos.z) < 7 || vehs.some(o => o !== v && !(v.H && o.hk === v.H) && Math.hypot(o.pos.x - h.x, o.pos.z - h.z) < Math.min(3, Math.hypot(o.home.x - h.x, o.home.z - h.z) - .3)); if (v.pool) { if (!inView(v.pos)) { v.rs = (v.rs || 0) + 1; toPool(v); } } else if (!near) { if (v.H) { if (v.H.v && !(v.H.k === 'haul' && v.H.v.pool)) hkOff(v.H); v.H.up = 1; } if (v.lf) liftFree(v); if (v.S.work) v.up = 0; v.pos.set(h.x, h.y, h.z); v.yaw = h.yaw; v.pitch = v.roll = v.sink = v.fell = v.fa = 0; v.k = v.sh = v.lie = v.tp = null; saveHp(v); fixHome(v); v.out = false; v.rs = (v.rs || 0) + 1; vsync(v); pose(v); } }
     if (v.sink) { sinkStep(v, v.pos, dt); vsync(v); pose(v); v.g.visible = e < 260 && waterY(v.pos.x, v.pos.z) - v.pos.y < S_TOP(v); if (!v.g.visible) continue; }
     if (v.oars) { if (v.amp) setOars(v, v.amp = 0); for (const o of v.oars) o.visible = e < 120; }
-    if (!v.sink) v.g.visible = v.S.air && !v.S.heli ? true : v.house && !v.out ? cur === v.house.i : e < (v.S.ride ? 140 : v.type === 'car' || v.type === 'truck' || v.S.near ? 260 : 420); if (!v.g.visible) continue; if (v.type === 'car') for (let i = 1; i < v.g.children.length; i++) v.g.children[i].visible = e < 80;
+    if (!v.sink) v.g.visible = v.S.air && !v.S.heli ? true : v.house && !v.out ? cur === v.house.i : e < (v.S.ride ? 140 : v.type === 'car' || v.type === 'truck' || v.S.near ? 260 : 420); if (!v.g.visible) continue; if (v.type === 'car') { for (let i = 1; i < v.g.children.length; i++) v.g.children[i].visible = e < 80; vfar(v, e >= 80); }
     if (v.S.boat && e < 200) { const t = clock + v.ph; v.g.position.y = v.pos.y + Math.sin(t) * .07; v.g.rotation.set(Math.sin(t * .8) * .02, v.yaw, Math.sin(t * 1.1) * .035); } else if (v.S.air && !v.S.heli) v.g.position.y = v.pos.y + Math.abs(Math.sin(clock)) * .1;
   }
 }
