@@ -222,7 +222,7 @@ function* buildHouse(h) {   // yield마다 끊어서 여러 프레임에 나눠 
     use('s0'); const E = (d, c, a, b, s) => wall(SIDING, d, c, a, b, 0, gh, Math.min(0, s * .1), Math.max(0, s * .1), 'siding'); E('h', gz0, xR, gx1 + .1, -1); E('h', gz1, xR - .1, gx1 + .1, 1); E('v', gx1, gz0, gz1, 1); E('v', xR, ZF + .1, gz1, -1); for (const [x, z] of [[gx1 + .1, gz1 + .1], [gx1 + .1, gz0 - .1], [xR - .1, gz1 + .1]]) cb(WHITE, x, 0, z, .14, gh, .14); for (const [a, b, c, d] of [[o.a0 - .16, o.a0, 0, 2.66], [o.a1, o.a1 + .16, 0, 2.66], [o.a0, o.a1, 2.5, 2.66]]) box(WHITE, a, c, gz1 - .14, b, d, gz1 + .16);
     use(top); box(WHITE, xR + .1, gh - .1, gz0, gx1, gh, gz1, 2); col(xR, gh, gz0, gx1, gh + .8, gz1, true); garageShutter(o); carGroup = 'f0'; const px = p.gar === 2 ? cx - 1.25 : cx + .2; at(px, .1, gz1 - 3.1, 0, F.car); use('f0'); at(Math.min(cx + .7, gx1 - 1.5), .1, gz0 + .38, 0, F.workbench); lamp('garage', '차고', cx, gh - .1, (gz0 + gz1) / 2, [xR, gx1, gz0, gz1, 0, gh], 'dome', { dir: 'v', c: xR, a: gdoor.a1 + .35, s: 1 }, p.base > .5 ? .5 : .3);
     use('s0'); h.zones.push(['차고', xR, gx1, gz0, gz1, 0, 1]); h.drive = [o.a0 - .25, o.a1 + .25]; lane(h, 'd', 1);
-  } else { use('s0'); const x = xR + 2.6; carGroup = 's0'; at(x, .05, 4, 0, F.car); h.drive = [x - 1.5, x + 1.5]; lane(h, 'd', 1); }
+  } else { use('s0'); const x = xR + 2.6; carGroup = 's0'; at(x, .05, 4, 0, F.car); h.drive = [x - 1.5, x + 1.5]; use('s0'); lane(h, 'd', 1); }   // F.car가 실내 묶음(f0)으로 바꿔 놓으므로 되돌린다
   use('s0'); { const L = lane(h, 'p', 1); for (let z = 8.5; z < 13; z++) drape(h, '#b9a987', L.x0, L.x1, z, z + .04, L.y, .006, .01); } at(p.dx + 1.9, MAIL[h.i].y - h.y, 12.2, 0, () => F.mailbox(h));
   // --- 가구 + 조명 (스위치는 문 옆)
   const deco = (m, i) => {
