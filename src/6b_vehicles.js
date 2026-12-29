@@ -35,7 +35,7 @@ const CARS = Object.fromEntries(Object.entries({
 }).map(([k, o]) => [k, { ...VS.car, ...o }]));
 // 차종별 제원: [최고속도 m/s, 험로에서 낼 수 있는 속도 비율, 등판각(도), 튼튼함].  최고속도는 도로 위 주민 차(승용차 평균 11)의 1.5배쯤
 const SPEC = { sedan: [17.5, .6, 20, 1], taxi: [17.5, .6, 20, 1], camper: [15, .5, 19, 1.4], pickup: [17, .82, 26, 1.4], suv: [18, .85, 27, 1.35], van: [16, .55, 19, 1.2], sport: [22, .4, 18, .7], mini: [15.5, .55, 19, .75], jeep: [17, .95, 32, 1.5], police: [18.5, .65, 21, 1.2], truck: [14.5, .5, 19, 1.6], fire: [14.5, .5, 19, 2], amb: [17, .55, 19, 1.4],
-  tractor: [8, 1, 26, 1.8], scooter: [12.5, .5, 18, .5], moto: [19.5, .7, 25, .6], cycle: [9, .6, 18, .4], board: [8, .25, 18, .5], kick: [10.5, .35, 18, .4], atv: [14, .95, 35, .9], dump: [11.5, .8, 24, 2.6], dozer: [6, 1, 30, 3], digger: [5, 1, 28, 2.6], roller: [6, .75, 19, 2.6], lift: [8, .4, 18, 1.4] };
+  tractor: [8, 1, 26, 1.8], scooter: [12.5, .5, 18, .5], moto: [19.5, .7, 25, .6], cycle: [9, .6, 18, .4], board: [8, .25, 18, .5], kick: [10.5, .35, 18, .4], atv: [14, .95, 35, .9], dump: [11.5, .8, 24, 2.6], mixer: [11.5, .7, 21, 2.6], dozer: [6, 1, 30, 3], digger: [5, 1, 28, 2.6], roller: [6, .75, 19, 2.6], lift: [8, .4, 18, 1.4] };
 for (const k of ['cycle', 'board', 'kick']) VS[k].lite = 1;   // 가벼워서 울타리를 부수지 못한다
 VS.moto.whl = [.7, .3, .78]; VS.cycle.whl = [.5, .3, .6]; VS.atv.whl = [.52, .27, .5];   // 윌리: [뒷바퀴 축 거리, 바퀴 반지름, 드는 각]
 const KTOP = 14.5, FAST = 1.15;   // KTOP 카트의 최고속도.  FAST 플레이어가 모는 땅·물 탈것 전체의 속도 배율 (표의 최고속도와 후진 속도에 곱한다)
@@ -48,7 +48,7 @@ function addVeh(type, g, x, y, z, yaw, o = {}) {
   v.item = { pos: V3(), label: () => S.n + (v.sink ? ' (물에 잠김)' : v.cube ? ' (고철 덩어리)' : v.tp ? canUp(v) ? ' 바로 세우기' : ' (뒤집힘)' : v.hp === 0 ? ' (고장)' : rideTag(v) ?? (S.air || S.ride ? ' 타기' : ' 운전하기')), act: () => enterVeh(v), r: S.reach || (type === 'boat' || type === 'fire' ? 3.9 : type === 'row' ? 2.7 : S.ride ? 2.1 : type === 'truck' ? 3.7 : 3.1), tall: S.boat ? 1.9 : 1, id: S.n }; worldItems.push(v.item); vsync(v); pose(v); vehs.push(v); return v;
 }
 // 작은 돌을 밟으면 덜컹: 내가 모는 것 하나만, 둘레의 돌(nearProps)만 본다.  o.jl = { y, p, r 들썩임과 기울기 / vy, vp, vr 그 빠르기 / h 잇따라 밟은 정도 / on 바퀴마다 지금 밟은 돌 }
-const JOLT = { board: 1.5, kick: 1.5, scooter: 1.25, cycle: 1.15, moto: .95, atv: .6, monster: .3, tractor: .4, dozer: .22, digger: .22, roller: .25, dump: .4 }, JR = { src: null, n: 0, l: [], t: 0 };
+const JOLT = { board: 1.5, kick: 1.5, scooter: 1.25, cycle: 1.15, moto: .95, atv: .6, monster: .3, tractor: .4, dozer: .22, digger: .22, roller: .25, dump: .4, mixer: .4 }, JR = { src: null, n: 0, l: [], t: 0 };
 function joltStep(o, S, v, dt, k) {   // v 앞으로 가는 빠르기, k 차종별 세기.  0이면 땅에 닿아 있지 않다
   const j = o.jl ??= { y: 0, p: 0, r: 0, vy: 0, vp: 0, vr: 0, h: 0, on: [] }, a = Math.abs(v); if (JR.src !== nearProps || JR.n !== nearProps.length) { JR.src = nearProps; JR.n = nearProps.length; JR.l = nearProps.filter(q => q[0] === 'rock'); }
   j.h *= Math.exp(-dt * .9); if (k && a > 1.5) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw), two = S.hw < .5, W = two ? 0 : S.hw * .82, L = S.hl * .64, m = a * dt * .5; for (let i = 0; i < (two ? 2 : 4); i++) {
@@ -106,6 +106,7 @@ const INN = {
   fire: { in: '#9c3228', dk: '#2b2e3d', dash: '#b8382b', face: '#fffdf5', ink: '#33364a', nd: '#e8433b', g: 'three', wh: [4, .2, .02, '#2b2e3d'] },
   amb: { in: '#dfe7ec', dk: '#33506e', dash: '#8fa3b5', face: '#fffdf5', ink: '#33364a', nd: '#e8433b', g: 'pod', wh: [3, .18, .019, '#33506e'] },
   dump: { in: '#5c5a55', dk: '#2b2a28', dash: '#e0a92e', face: '#23211f', ink: '#ffd45e', nd: '#ff5a4a', g: 'three', wh: [4, .21, .022, '#2b2a28'] },
+  mixer: { in: '#8f9a96', dk: '#2f3a38', dash: '#4d5f5a', face: '#fffdf5', ink: '#33364a', nd: '#e8433b', g: 'three', wh: [4, .21, .02, '#2f3a38'] },
 };
 // 실내는 화면에서 늘 바깥 풍경보다 앞이다: 깊이 범위를 앞쪽 10%로 좁혀 그려서 울퉁불퉁한 땅이나 풀이 바닥을 뚫고 보이지 않는다
 const dNear = r => r.getContext().depthRange(0, .1), dFar = r => r.getContext().depthRange(0, 1);
@@ -143,7 +144,7 @@ function cabOf(v) {
       { const y = Math.max(B - .72, .13); cb('#2f3240', 0, y, (F + Zr) / 2, W * 2, .03, F - Zr); cb('#2f3240', 0, y, F - .04, W * 2, B - .3 - y, .04); cb('#3a3d4c', 0, y + .03, (F + Zr) / 2 - .1, W * 1.5, .012, (F - Zr) * .5); }   // 바닥과 발밑 벽
       for (const s of [-1, 1]) { cb(IN, s * W, B - .7, (F + Zr) / 2, .07, .7, F - Zr); cb(c, s * W, B - .02, (F + Zr) / 2, .1, .05, F - Zr); if (kd === 'sedan' || kd === 'mini') cb(DS, s * (W - .04), B - .2, (F + Zr) / 2, .03, .06, F - Zr - .2); ln([s * W, B, F], [s * (W - .1), T, Zt], .07); if (!op) ln([s * W, B, E[1] - .3], [s * (W - .1), T, E[1] - .3], .08); ln([s * W, B, Zr], [s * (W - .1), T, Zr + (op ? 0 : .1)], .1); }
       // 뒤쪽 차체: 돌아봤을 때 땅이 바로 보이지 않게 트렁크·짐칸·뒷벽을 채운다
-      { const Z = -S.hl + .05, L = Zr - Z, m = (Zr + Z) / 2; if (kd === 'truck' || kd === 'dump' || kd === 'fire' || kd === 'amb' || kd === 'haul' || kd === 'tow' || kd === 'trash' || kd === 'sweep' || kd === 'camper') { cb(IN, 0, B, Zr, S.hw * 2, T - B, .09); { cb(DK, 0, B + .16, Zr + .05, W * .9, .34, .02); cb('#8fb4c6', 0, B + .19, Zr + .056, W * .82, .28, .02); } }
+      { const Z = -S.hl + .05, L = Zr - Z, m = (Zr + Z) / 2; if (kd === 'truck' || kd === 'dump' || kd === 'mixer' || kd === 'fire' || kd === 'amb' || kd === 'haul' || kd === 'tow' || kd === 'trash' || kd === 'sweep' || kd === 'camper') { cb(IN, 0, B, Zr, S.hw * 2, T - B, .09); { cb(DK, 0, B + .16, Zr + .05, W * .9, .34, .02); cb('#8fb4c6', 0, B + .19, Zr + .056, W * .82, .28, .02); } }
         else if (kd === 'pickup') { cb(DK, 0, B - .3, m, S.hw * 2 - .1, .05, L); for (const s of [-1, 1]) cb(c, s * (S.hw - .07), B - .3, m, .1, .32, L); cb(c, 0, B - .3, Z, S.hw * 2 - .04, .32, .1); }
         else { cb(kd === 'jeep' ? DK : c, 0, B - .1, m, S.hw * 2 - .08, .09, L); if (kd === 'jeep') { cb('#a5653a', 0, B, Zr - .4, 1.1, .3, .5); cyl('#2b2e3d', 0, B, Z, .3, .18, .3, 14, 'z'); } } }
       if (op) cb(DK, 0, T - .05, Zt, W * 2 - .16, .07, .07); if (kd === 'jeep') cb(DK, 0, T - .05, Zr, W * 2 - .16, .08, .08);
@@ -181,14 +182,14 @@ function holdView() {
 // ---------------------------------------------------------------- 몸이 드러나는 작은 탈것: 몸체 + 핸들(fork, 좌우로 돈다) + 페달(crank)
 const RIDE = {}; { const DK = '#33364a', SL = '#dfe5ea', TY_ = '#2b2e3d', tyre = (x, r, z, w, h = .5) => { cyl(TY_, x, r, z, r, w, r, 16, 'x'); cyl(SL, x, r, z, r * h, w + .02, r * h, 10, 'x'); }, ln = (c, a, b, w) => beam(c, V3(...a), V3(...b), w);
   const bar = (x, y, z, w = .035) => { cb(DK, 0, y - w / 2, z, x * 2 - .16, w, w); for (const s of [-1, 1]) cb(TY_, s * x, y - .028, z, .15, .056, .056); }, lamp = (y, z, r = .09) => { cyl(SL, 0, y, z, r + .025, .07, r + .025, 12, 'z'); mesh(new THREE.CylinderGeometry(r, r, .03, 12).rotateX(Math.PI / 2), headMat, 0, y, z + .035); }, side = (y, z) => ln(DK, [.05, y, z], [.13, .02, z - .06], .03);
-  const hoop = z => { addGeo(new THREE.TorusGeometry(.27, .028, 5, 18).rotateY(Math.PI / 2), new THREE.Matrix4().setPosition(0, .3, z), TY_); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3, y = Math.sin(a) * .26, q = Math.cos(a) * .26; ln(SL, [0, .3 - y, z - q], [0, .3 + y, z + q], .012); } };
+  const hoop = () => { addGeo(new THREE.TorusGeometry(.27, .028, 5, 18).rotateY(Math.PI / 2), null, TY_); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3, y = Math.sin(a) * .26, q = Math.cos(a) * .26; ln(SL, [0, -y, -q], [0, y, q], .012); } cb('#ffb347', 0, .13, 0, .03, .05, .07); };   // 자전거 바퀴 (축이 원점).  살 하나에 단 반사판이 도는 모습을 보여 준다
   RIDE.scooter = { body: c => { tyre(0, .2, -.54, .13); extrude(c, [[-.8, .34], [-.12, .3], [-.12, .52], [-.72, .58]], 'x', -.17, .17); cb(c, 0, .18, .1, .34, .08, .56); cb(DK, 0, .26, .1, .28, .012, .46); extrude(c, [[.3, .2], [.42, .2], [.38, .82], [.27, .82]], 'x', -.2, .2); extrude('#fffdf5', [[.42, .3], [.44, .3], [.4, .74], [.37, .74]], 'x', -.1, .1); extrude(DK, [[-.72, .56], [-.1, .52], [-.12, .6], [-.7, .66]], 'x', -.15, .15); cb('#c0392f', 0, .42, -.79, .18, .08, .04); cyl(SL, -.16, .22, -.6, .04, .3, .04, 8, 'z'); side(.2, -.1); },
     fork: c => { tyre(0, .2, .13, .12); extrude(c, [[-.02, .34], [.3, .34], [.2, .44], [.02, .44]], 'x', -.09, .09); for (const s of [-1, 1]) ln(SL, [s * .08, .2, .13], [s * .06, .8, -.06], .035); cb(c, 0, .78, -.05, .22, .14, .16); lamp(.85, .04); bar(.25, .9, -.12); for (const s of [-1, 1]) { ln(DK, [s * .17, .9, -.11], [s * .24, 1.06, -.06], .018); cb(DK, s * .25, 1.03, -.06, .11, .08, .02); } } };
   RIDE.moto = { body: c => { tyre(0, .3, -.7, .17, .45); for (const s of [-1, 1]) { ln(DK, [s * .12, .3, -.7], [s * .1, .34, -.1], .05); ln(DK, [s * .07, .66, .4], [s * .1, .28, .14], .045); cb(DK, s * .2, .24, -.06, .14, .035, .07); } cb('#8d8a92', 0, .24, .05, .24, .26, .4); for (let i = 0; i < 3; i++) cb(SL, 0, .34 + i * .055, .05, .28, .02, .32); extrude(c, [[-.06, .56], [.38, .5], [.42, .7], [.3, .78], [0, .72]], 'x', -.13, .13); extrude(DK, [[-.62, .62], [-.04, .56], [-.04, .65], [-.6, .72]], 'x', -.13, .13); extrude(c, [[-.98, .74], [-.56, .58], [-.52, .68], [-.96, .84]], 'x', -.09, .09); cb('#c0392f', 0, .74, -.98, .14, .07, .03); for (const s of [-1, 1]) cyl(SL, s * .17, .27, -.5, .05, .56, .04, 9, 'z'); side(.26, -.14); },
     fork: c => { tyre(0, .3, .3, .14, .45); for (const s of [-1, 1]) ln(SL, [s * .1, .3, .3], [s * .08, .86, -.02], .04); extrude(c, [[.1, .6], [.46, .56], [.34, .66], [.12, .66]], 'x', -.08, .08); extrude(c, [[-.02, .72], [.12, .66], [.14, .9], [.02, 1.02]], 'x', -.13, .13); lamp(.79, .13, .085); bar(.27, .92, -.17); } };
-  RIDE.cycle = { body: c => { hoop(-.5); const B = [0, .3, -.03], T = [0, .6, -.14], H_ = [0, .62, .34]; ln(c, B, [0, .7, -.18], .04); ln(c, T, H_, .04); ln(c, B, [0, .5, .37], .045); for (const s of [-1, 1]) { ln(c, B, [s * .05, .3, -.5], .025); ln(c, T, [s * .05, .3, -.5], .025); } cb(DK, 0, .68, -.2, .2, .06, .27); cb(DK, 0, .59, -.52, .2, .025, .32); cb('#c0392f', 0, .55, -.69, .09, .05, .03); side(.3, -.2); },
-    fork: c => { hoop(.14); for (const s of [-1, 1]) ln(c, [s * .05, .3, .14], [s * .04, .64, -.01], .028); ln(c, [0, .6, 0], [0, .9, -.06], .04); bar(.23, .95, -.12, .03); cb('#c98d5a', 0, .66, .17, .32, .03, .24); for (const [x, z, w, d] of [[0, .05, .34, .02], [0, .29, .34, .02], [-.16, .17, .02, .24], [.16, .17, .02, .24]]) cb('#d9a870', x, .67, z, w, .18, d); },
-    crank: () => { cyl(SL, 0, 0, 0, .06, .02, .06, 10, 'x'); for (const s of [-1, 1]) { cb(DK, s * .06, s > 0 ? 0 : -.1, 0, .02, .1, .03); cb(DK, s * .11, s * .1 - .015, 0, .1, .03, .09); } } };
+  RIDE.cycle = { body: c => { const B = [0, .3, -.03], T = [0, .6, -.14], H_ = [0, .62, .34]; ln(c, B, [0, .7, -.18], .04); ln(c, T, H_, .04); ln(c, B, [0, .5, .37], .045); for (const s of [-1, 1]) { ln(c, B, [s * .05, .3, -.5], .025); ln(c, T, [s * .05, .3, -.5], .025); } cb(DK, 0, .68, -.2, .2, .06, .27); cb(DK, 0, .59, -.52, .2, .025, .32); cb('#c0392f', 0, .55, -.69, .09, .05, .03); side(.3, -.2); },
+    fork: c => { for (const s of [-1, 1]) ln(c, [s * .05, .3, .14], [s * .04, .64, -.01], .028); ln(c, [0, .6, 0], [0, .9, -.06], .04); bar(.23, .95, -.12, .03); cb('#c98d5a', 0, .66, .17, .32, .03, .24); for (const [x, z, w, d] of [[0, .05, .34, .02], [0, .29, .34, .02], [-.16, .17, .02, .24], [.16, .17, .02, .24]]) cb('#d9a870', x, .67, z, w, .18, d); },
+    wheel: hoop, crank: () => { cyl(SL, 0, 0, 0, .06, .02, .06, 10, 'x'); for (const s of [-1, 1]) { cb(DK, s * .06, s > 0 ? 0 : -.1, 0, .02, .1, .03); cb(DK, s * .11, s * .1 - .015, 0, .1, .03, .09); } } };
   RIDE.board = { body: c => { cb(c, 0, .13, 0, .27, .025, .66); cb(DK, 0, .155, 0, .25, .008, .64); for (const s of [-1, 1]) { extrude(c, [[s * .32, .13], [s * .48, .19], [s * .48, .215], [s * .32, .155]], 'x', -.12, .12); cb(SL, 0, .06, s * .24, .16, .07, .05); for (const q of [-1, 1]) cyl('#ffd45e', q * .1, .05, s * .24, .05, .05, .05, 10, 'x'); } } };
   RIDE.kick = { body: c => { tyre(0, .09, -.42, .06); cb(DK, 0, .11, -.02, .19, .05, .7); cb(c, 0, .1, -.02, .21, .03, .72); extrude(c, [[-.54, .18], [-.34, .2], [-.34, .22], [-.52, .21]], 'x', -.04, .04); ln(c, [0, .13, .32], [0, .26, .4], .06); },
     fork: c => { tyre(0, .09, .07, .06); ln(c, [0, .1, .06], [0, .98, -.04], .05); bar(.2, .98, -.04, .035); lamp(.86, .03, .04); } };
@@ -197,14 +198,15 @@ const RIDE = {}; { const DK = '#33364a', SL = '#dfe5ea', TY_ = '#2b2e3d', tyre =
 }
 const rideG = {}; function rideModel(k, c) {   // 종류와 색이 같으면 모양을 공유한다
   const S = VS[k], m0 = matSet; matSet = 'w'; const R = RIDE[k], q = rideG[k + c] ??= Object.keys(R).map(n => { const g = part(() => R[n](c)); return [n, g]; }); matSet = m0;
-  const g = new THREE.Group(), o = {}; for (const [n, p] of q) { const e = p.clone(); if (n === 'fork') { e.position.z = S.fz; e.rotation.y = .3; } if (n === 'crank') e.position.set(0, .3, -.03); g.add(e); o[n] = e; } return [g, { fork: o.fork, crank: o.crank, cr: 0 }];
+  const g = new THREE.Group(), o = {}; for (const [n, p] of q) { const e = p.clone(); if (n === 'fork') { e.position.z = S.fz; e.rotation.y = .3; } if (n === 'crank') e.position.set(0, .3, -.03); if (n === 'wheel') { e.position.set(0, .3, -.5); const f = p.clone(); f.position.set(0, .3, .14); o.fork.add(f); o.sp = [e, f]; } g.add(e); o[n] = e; } return [g, { fork: o.fork, crank: o.crank, cr: 0, ...(o.sp && { sp: o.sp }) }];
 }
 function addRide(k, c, x, y, z, yaw) { const [g, o] = rideModel(k, c); return addVeh(k, g, x, y, z, yaw, o); }
 // 팔·다리 하나를 목표점까지 뻗는다. t: 목표(세계 좌표), len: 팔다리 길이
 function reach3(l, t, len, lo = .6, hi = 1.5) { bot.worldToLocal(t).sub(l.position); const d = t.length() || 1; t.divideScalar(d); l.rotation.z = Math.asin(clamp(t.x, -1, 1)); l.rotation.x = Math.atan2(-t.z, -t.y); l.scale.y = clamp(d / len, lo, hi); }
+const softV = (v, m) => m * Math.tanh(v / m);   // 도는 빠르기의 위쪽을 눌러, 30fps에서 거꾸로 도는 것처럼 보이지 않게 한다
 function ridePose(v, dt) {
   const S = v.S, sp = Math.abs(v.v), k = 1 - Math.exp(-dt * 8), M4 = v.g.matrixWorld; v.sa = lerp(v.sa || 0, v.sink ? 0 : -(v.st || 0) * lerp(.55, .16, clamp(sp / 14, 0, 1)), k); if (v.fork) v.fork.rotation.y = v.sa;
-  const go = !v.sink && Math.abs(v.th) > .12; if (v.crank && go) v.cr += dt * (2 + sp * .85) * Math.sign(v.th); if (v.crank) v.crank.rotation.x = v.cr; v.g.updateMatrixWorld();
+  const go = !v.sink && Math.abs(v.th) > .12; if (v.crank && go) v.cr += dt * (2 + sp * .85) * Math.sign(v.th); if (v.crank) v.crank.rotation.x = v.cr; if (v.sp) for (const w of v.sp) w.rotation.x = (w.rotation.x + softV(v.v / .3, 12) * dt) % (Math.PI * 2); v.g.updateMatrixWorld();
   if (v.type === 'board') {   // 옆으로 서서 고개만 앞을 본다. 밀 때는 뒷발로 땅을 찬다
     const push = go && v.v > 0 && sp < S.top * .93 && !v.vy; v.pu = push || v.pu % 1 > .05 ? ((v.pu || 0) + dt * 1.15) % 1 : 0; const u = v.pu, f = u > 0 && u < .62 ? Math.sin(u / .62 * Math.PI) : 0; v.tw = lerp(v.tw ?? 1, push ? .55 : 1, 1 - Math.exp(-dt * 5)); if (push && u > .2 && u - dt * 1.15 <= .2) noise(.12, 700, .1, 'bandpass');
     const cr = v.vy > 0 ? 0 : .03 + .03 * f; _oq.setFromAxisAngle(_oy, -1.35 * v.tw); bot.quaternion.copy(v.g.quaternion).multiply(_oq); bot.position.set(0, S.seat[0] - cr, S.seat[1]).applyMatrix4(M4); bot.updateMatrixWorld(); head.rotation.y = 1.1 * v.tw;
@@ -422,7 +424,7 @@ function vfar(v, on) { const m = v.g.children[0]; if (on === !!m.fO) return; if 
 // --- 모든 탈것: 보이기, 물결, 원래 자리로 복귀
 const S_TOP = v => v.S.h + 1.6;   // 이보다 깊이 잠기면 물에 가려 보이지 않는다
 function updVehs(dt) {
-  if (P.veh?.npc) npcDrive(P.veh); headMat.color.set(night > .4 || P.veh && !P.veh.S.boat && !P.veh.S.air ? '#fffbe0' : '#b8b59e');
+  if (P.veh?.npc) { npcDrive(P.veh); P.veh.wk?.(P.veh, dt); } headMat.color.set(night > .4 || P.veh && !P.veh.S.boat && !P.veh.S.air ? '#fffbe0' : '#b8b59e');
   for (const v of vehs) {
     if (v.wk && (v === P.veh || v.g.visible)) v.wk(v, dt);
     if (v === P.veh) { v.pos.set(P.pos.x, P.vis, P.pos.z); pose(v); v.g.visible = true; for (const m of v.g.children) m.visible = true; vfar(v, false); continue; }
