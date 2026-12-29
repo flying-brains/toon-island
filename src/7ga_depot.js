@@ -18,8 +18,8 @@ INN.sweep = { in: '#d9cfae', dk: '#4a4334', dash: '#b98f35', face: '#fffdf5', in
     cyl('#5b8fd0', 0, .27, -.75, .24, 1.8, .24, 14, 'x');
     for (const s of [-1, 1]) { const b = part(() => { cyl(D, 0, .2, 0, .14, .1, .14, 10); cyl(O, 0, .13, 0, .3, .08, .24, 14); for (let i = 0; i < 9; i++) { const a = i * .698; beam('#5b8fd0', V3(Math.cos(a) * .24, .15, Math.sin(a) * .24), V3(Math.cos(a) * .44, .02, Math.sin(a) * .44), .075); } }); b.name = 'br'; b.position.set(s * 1.04, .02, -.3); G.add(b); } };
 }
-function parkDepot(k, q, x, z, turn = 0) { const [a, b] = toW(q, x, z), m0 = matSet; matSet = 'w'; const v = addVeh(k, part(EMG[k]), a, q.y + .02, b, q.a + turn, { c: k === 'trash' ? '#3f9a6b' : '#f2b63c' }); matSet = m0; return v; }
-{ const S = k => shops.find(q => q.k === k), R = S('recy'), F = S('cfix'), A = S('auto'), lift = (q, v) => { v.home.y = v.pos.y = q.y + .02; vsync(v); pose(v); };
+function parkDepot(k, q, x, z, turn = 0) { const [a, b] = toW(q, x, z), m0 = matSet; matSet = 'w'; const v = addVeh(k, part(EMG[k]), a, yardY(q, a, b), b, q.a + turn, { c: k === 'trash' ? '#3f9a6b' : '#f2b63c' }); matSet = m0; return v; }
+{ const S = k => shops.find(q => q.k === k), R = S('recy'), F = S('cfix'), A = S('auto'), lift = (q, v) => { v.home.y = v.pos.y = yardY(q, v.pos.x, v.pos.z); vsync(v); pose(v); };
   if (R) { parkDepot('trash', R, -9.9, 4.9); const v = parkDepot('sweep', R, -6.7, 4.2), B = v.g.children.filter(c => c.name === 'br'); let t = 0;
     v.wk = (v, dt) => { const on = v === P.veh && !v.sink && v.hp !== 0, w = on ? 3 + Math.min(6, Math.abs(v.v)) * 1.6 : 0; v.bw = lerp(v.bw || 0, w, 1 - Math.exp(-dt * 3)); if (v.bw > .02) B.forEach((b, i) => { b.rotation.y += (i ? 1 : -1) * v.bw * dt; }); if (on && Math.abs(v.v) > .5 && (t -= dt) < 0) { t = .22; noise(.24, 1500, .035, 'bandpass'); } }; }
   if (F) { const [x, z] = toW(F, 8.7, 5.2); lift(F, parkHaul('tow', x, z, F.a)); }

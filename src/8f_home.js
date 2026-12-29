@@ -17,13 +17,13 @@ const catS = k => CARS[k] || VS[k], catN = k => k === 'kart' ? '카트' : k === 
 const COLS = ['#e8433b', '#ff8a3c', '#f2c14e', '#5aa37c', '#4d86c4', '#8a6bbf', '#ff9db0', '#fffdf5', '#8d93a8', '#33364a'];
 ME.cars = ME.cars.filter(r => CPRI[r.k]).slice(0, 8);
 const mine = () => [BIKE, ...ME.cars], limbo = i => ({ x: 5000 + i * 40, y: -999, z: 5000, yaw: 0 });
-function homeVeh(v) { saveHp(v); const h = v.home; Object.assign(v, { yaw: h.yaw, pitch: 0, roll: 0, sink: 0, fell: 0, fa: 0, v: 0, vy: 0, k: null, sh: null, lie: null, tp: null, away: false, out: false }); v.pos.set(h.x, h.y, h.z); fixHome(v); v.rs = (v.rs || 0) + 1; v.space.cols = v.cols; vsync(v); pose(v); }
+function homeVeh(v) { saveHp(v); const h = v.home; Object.assign(v, { yaw: h.yaw, pitch: 0, roll: 0, sink: 0, fell: 0, fa: 0, v: 0, vy: 0, k: null, sh: null, lie: null, tp: null, away: false, out: false }); if (h.lie) [v.pitch, v.roll] = h.lie; v.pos.set(h.x, h.y, h.z); fixHome(v); v.rs = (v.rs || 0) + 1; v.space.cols = v.cols; vsync(v); pose(v); }
 function myVeh(r) {   // 산 탈것 하나의 실물 (카트는 K를 그대로 쓴다)
   if (r.k === 'kart') return null; let v = HS.v.find(v => v.rec === r) || HS.v.find(v => !v.rec && v.mk === r.k && v.mc === r.c); if (!v) { const m0 = matSet, l = limbo(HS.v.length); matSet = 'w'; v = CARS[r.k] ? addVeh('car', mkCar(r.k, r.c, r.k === 'pickup' ? 2 : 0), l.x, l.y, l.z, 0, { S: CARS[r.k], kind: r.k, c: r.c }) : addRide(r.k, r.c, l.x, l.y, l.z, 0); matSet = m0; v.mk = r.k; v.mc = r.c; v.mine = 1; HS.v.push(v); } v.rec = r; return v;
 }
 // 세워 두는 자리: 차고 안 → 진입로.  자리가 모자라면 지하 차고(보이지 않는 곳)에 둔다
 function spots() {
-  if (!ME.home) { const q = hutQ, p = (x, z) => { const [a, b] = toW(q, x, z); return { x: a, y: q.y + .02, z: b, yaw: q.a }; }; return { bike: p(-2.6, 2.6), L: [p(4.9, 3.4)] }; }
+  if (!ME.home) { const q = hutQ, p = (x, z) => { const [a, b] = toW(q, x, z); return { x: a, y: yardY(q, a, b), z: b, yaw: q.a }; }; return { bike: p(-2.6, 2.6), L: [p(4.9, 3.4)] }; }
   const h = houses[HM[ME.home].i], p = h.p, cx = (p.xR + p.gx1) / 2, X = p.gar === 2 ? [cx - 1.25, cx + 1.25] : [cx + .2], at_ = (x, z, in_) => { const [a, b] = toW(h, x, z); return { x: a, y: in_ ? h.y + .1 : laneY(a, b), z: b, yaw: h.a, in: in_ ? h : null }; }; return { bike: at_(p.gar === 2 ? cx - 2.8 : cx - 1.9, p.gz1 + 2.6), L: [...X.map(x => at_(x, p.gz1 - 3.1, 1)), ...X.map(x => at_(x, p.gz1 + 3.5))] };
 }
 function dock() {   // 산 탈것마다 집에 자리를 준다.  밖에 나와 있는 것은 멀어지면 그리로 돌아간다

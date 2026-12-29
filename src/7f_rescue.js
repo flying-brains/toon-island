@@ -10,7 +10,7 @@ EMG.amb = () => {
     for (const z of [1.6, -1.6]) { cyl(D, s * .87, .4, z, .48, .14, .48, 18, 'x'); cyl(T, s * .86, .38, z, .38, .24, .38, 16, 'x'); cyl(SL, s * .88, .38, z, .2, .24, .2, 12, 'x'); } mesh(new THREE.BoxGeometry(.62, .16, .24), s < 0 ? sirenA : sirenB, s * .36, 2.05, .86); mesh(new THREE.BoxGeometry(.16, .1, .12), s > 0 ? sirenA : sirenB, s * .82, 2.1, -2.42); }
   cb(D, 0, 1.95, .86, 1.5, .03, .28);
 };
-{ const q = shops.find(q => q.k === 'clinic'), [x, z] = toW(q, 5.9, 3.7), m0 = matSet; matSet = 'w'; addVeh('amb', part(EMG.amb), x, TY(x, z) + .02, z, q.a, { c: '#fffdf5' }); matSet = m0; }
+{ const q = shops.find(q => q.k === 'clinic'), [x, z] = toW(q, 5.9, 3.7), m0 = matSet; matSet = 'w'; addVeh('amb', part(EMG.amb), x, yardY(q, x, z), z, q.a, { c: '#fffdf5' }); matSet = m0; }
 // ---------------------------------------------------------------- 튜닝카: 낮고 넓은 차체, 큰 뒷날개, 바닥 네온.  경적 버튼이 니트로
 SPEC.tuned = [23, .45, 20, 1.2]; MOTOR_R.tuned = [62, 225, 6, .065];
 CARS.tuned = { ...VS.car, n: '튜닝카', i: '🏎️', acc: 1.1, minR: 4, w: 1.6, gl: 13.5, off: 1.15, r: .96, hw: .98, hl: 2.15, h: 1.16, seat: [.46, -.4], eye: 1.7, zoom: 7.6, cab: [.66, -1.3, .75] };

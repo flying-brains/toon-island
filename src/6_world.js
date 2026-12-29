@@ -35,6 +35,26 @@ function LM(x, z, a, fn, { y = TY(x, z), far = false } = {}) {   // 명소 하�
   const keep = [groups, cols, items, anims, onMove, lamps, G, M, matSet, curPal], g = new THREE.Group(); groups = { s0: g, f0: g, roof: g, idle: new THREE.Group() }; cols = []; items = []; anims = []; onMove = []; lamps = {}; G = g; M = new THREE.Matrix4(); matSet = 'w'; curPal = houses[0].pal; carGroup = 's0';
   const s = { x, z, y, a, c: Math.cos(a), s: Math.sin(a), sx: 1 }; fn(g, s); flush(); s.cols = cols; spaceR(s); g.position.set(x, y, z); g.rotation.y = a; scene.add(g); LMS.push(g); spaces.push(s); itemsToWorld(items, s); worldItems.push(...items); if (anims.length) worldAnims.push({ x, z, far, fns: anims }); [groups, cols, items, anims, onMove, lamps, G, M, matSet, curPal] = keep; return g;
 }
+// 가게 앞마당: 가운데는 평평하고, 가장자리는 땅(찻길) 높이까지 완만하게(YARD_K) 이어진다.  보이는 면을 그대로 밟는다
+const YARD_K = .17, yardF = q => q.f + (q.k === 'hut' ? .6 : .75), yardZ = q => q.k === 'hut' ? .5 : .14;
+function yardY(q, x, z) {
+  const [u, v] = toL(q, x, z), W = q.lw / 2, F = yardF(q), Z = yardZ(q), cu = clamp(u, -W, W), cv = clamp(v, Z, F), flat = q.y + .02, up = TY(x, z) + .03; let lo = flat, hi = -1e9;
+  for (const [a, b, d] of [[cu, F, F - cv], [-W, cv, cu + W], [W, cv, W - cu], [cu, Z, Math.hypot(cv - Z, Math.max(0, q.w / 2 - Math.abs(cu)))]]) { if (d > 6) continue; const [X, Y] = toW(q, a, b), e = TY(X, Y) + .045; lo = Math.min(lo, e + YARD_K * d); hi = Math.max(hi, e - YARD_K * d); }
+  return Math.max(lo, hi, up);
+}
+function yardLie(q, v) {   // 비탈에 걸쳐 세워 둔 탈것은 바닥 기울기대로 선다
+  const p = v.pos, s = Math.sin(v.yaw), c = Math.cos(v.yaw), a = v.S.hl * .7, b = v.S.hw, h = (f, r) => yardY(q, p.x + s * f + c * r, p.z + c * f - s * r), F = h(a, 0), B = h(-a, 0); v.pitch = Math.atan2(B - F, a * 2); v.roll = b < .5 ? 0 : Math.atan2(h(0, b) - h(0, -b), b * 2); v.home.y = p.y = Math.max(yardY(q, p.x, p.z), (F + B) / 2); v.home.lie = [v.pitch, v.roll]; vsync(v); pose(v);
+}
+function shopYard(q, c) {   // 가게 터의 지역 좌표에서 부른다
+  const W = q.lw / 2, F = yardF(q), Z = yardZ(q), Y = (x, z) => yardY(q, x, z); drape(q, c, -W, W, Z, F, Y, 0, .012); if (q.k === 'school') drape(q, '#e6c98f', -11.4, 11.4, 4.4, 14.8, Y, .012, .012);
+  let m = 9; for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) m = Math.min(m, Y(...toW(q, lerp(-W, W, i / 12), lerp(Z, F, j / 12))) - q.y); col(-W, m - 1, Z, W, m - .05, F).arc = Y;
+}
+// 바깥 소품: fn이 새로 만든 것(꼭짓점·부품·부딪힘·누를 것)을 마당 높이에 맞춰 올리고 내린다
+function onYard(q, fn) {
+  const gm = buckets.get(G) || {}, n0 = {}, k0 = new Set(G.children), c0 = cols.length, i0 = items.length, D = (x, z) => z < .5 ? 0 : yardY(q, ...toW(q, x, z)) - q.y - .02; for (const t in gm) n0[t] = gm[t].p.length; fn();
+  const g2 = buckets.get(G) || {}; for (const t in g2) { const p = g2[t].p; for (let i = n0[t] || 0; i < p.length; i += 3) p[i + 1] += D(p[i], p[i + 2]); } for (const m of G.children) if (!k0.has(m)) m.position.y += D(m.position.x, m.position.z);
+  for (const c of cols.slice(c0)) { const d = D((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2); c.y0 += Math.min(0, d); c.y1 += d; } for (const it of items.slice(i0)) it.pos.y += D(it.pos.x, it.pos.z);
+}
 function beam(c, a, b, w) { const d = b.clone().sub(a), l = d.length(); addGeo(unitBox, new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(V3(1, 0, 0), d.normalize()), V3(l, w, w)), c); }
 const rotAt = (x, y, z, a, fn) => { const s = M; M = M.clone().multiply(new THREE.Matrix4().makeRotationY(a).setPosition(x, y, z)); fn(); M = s; };
 const rigAt = (g, x, y, z, o = {}) => ({ g, m: (o.base || new THREE.Matrix4()).clone().multiply(new THREE.Matrix4().makeRotationY(o.yaw || 0).setPosition(x, y, z)), ...o });   // 놀이기구 좌석: 로봇을 모형 g의 (x, y, z)에 앉힌다

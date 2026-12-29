@@ -93,7 +93,7 @@ let twT = 0, twQ = null; function towTip(pr) {
 }
 // ---------------------------------------------------------------- 세워 둔 두 대: 주유소의 렉카, 서킷 옆의 운반 트럭
 function parkHaul(k, x, z, yaw) { const m0 = matSet; matSet = 'w'; const H = hauler(k, {}), v = addVeh(k, part(EMG[k]), x, TY(x, z) + .02, z, yaw, { c: k === 'haul' ? '#3f7fb5' : '#f07f2e' }); matSet = m0; H.o = v; v.H = H; v.act = () => haulAct(H); v.spc = () => haulSpc(H); H.sp = v.space; if (k === 'haul') { v.cols = v.space.cols = haulCols(H); v.space.R = 8; loadCar(H, fromPool()); } return v; }
-{ const q = shops.find(q => q.k === 'gas'), [x, z] = toW(q, 8.2, 4); parkHaul('tow', x, z, q.a); parkHaul('haul', 262, 372, HPI); }
+{ const q = shops.find(q => q.k === 'gas'), [x, z] = toW(q, 8.2, 4); parkHaul('tow', x, z, q.a).home.y = yardY(q, x, z); parkHaul('haul', 262, 372, HPI); }
 // ================================================================ 로드 롤러: 드럼이 지나간 자리의 점들을 바닥까지 누른다.  작은 차만 (무거운 차는 그냥 부딪힌다)
 const CRS = new Set(), flatten = (S, type) => !S.work && !S.mech && !S.boat && !S.air && type !== 'tractor' && massB(S) < 5.2;
 function rollOver(v, dt) {

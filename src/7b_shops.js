@@ -69,7 +69,7 @@ function shell(s, q, o) {
   const span = (a, b) => { if (b - a < 1) return; const n = Math.max(1, Math.round((b - a) / 2.6)), u = (b - a) / n; for (let i = 0; i < n; i++) wins.push(op('h', 0, a + i * u + .1, a + (i + 1) * u - .1, .55, 2.5)); };
   const cuts = [[-W, -W + .35], [dx - 1.2, dx + 1.2], ...(o.bay ? [[o.bay[0] - .35, o.bay[1] + .35]] : []), [W - .35, W]].sort((a, b) => a[0] - b[0]); for (let i = 1; i < cuts.length; i++) span(cuts[i - 1][1], cuts[i][0]); if (o.side) for (const v of [-1, 1]) wins.push(op('v', v * W, -D * .7, -D * .3, .9, 2.4));
   use('s0'); const T = o.tex || ''; wall(o.wall, 'h', 0, -W - .14, W + .14, -1.2, H, 0, .14, T); wall(o.wall, 'h', -D, -W - .14, W + .14, -1.2, H, -.14, 0, T); wall(o.wall, 'v', -W, -D, 0, -1.2, H, -.14, 0, T); wall(o.wall, 'v', W, -D, 0, -1.2, H, 0, .14, T);
-  box('#cfcac0', -q.lw / 2, -1.2, .14, q.lw / 2, .02, q.f + .75, 1); box(o.floor || '#e9dcc4', -W, -1.2, -D, W, .1, .16, 1, o.ftex ?? 'tile'); for (const [a, b, c, d] of [[-W - .24, -.04, W + .24, .24], [-W - .24, -D - .24, W + .24, -D + .04], [-W - .24, -D, -W + .04, 0], [W - .04, -D, W + .24, 0]]) box(o.trim, a, H, b, c, H + .14, d);
+  shopYard(q, '#cfcac0'); box(o.floor || '#e9dcc4', -W, -1.2, -D, W, .1, .16, 1, o.ftex ?? 'tile'); for (const [a, b, c, d] of [[-W - .24, -.04, W + .24, .24], [-W - .24, -D - .24, W + .24, -D + .04], [-W - .24, -D, -W + .04, 0], [W - .04, -D, W + .24, 0]]) box(o.trim, a, H, b, c, H + .14, d);
   use('nr'); const n = o.inn || '#fbf3df'; wall(n, 'h', 0, -W, W, .1, h, -.1, 0); wall(n, 'h', -D, -W, W, .1, h, 0, .1); wall(n, 'v', -W, -D, 0, .1, h, 0, .1); wall(n, 'v', W, -D, 0, .1, h, -.1, 0);
   use('rf'); box(o.roof || '#8d8a9a', -W, h, -D, W, h + .14, 0, 2); mesh(new THREE.BoxGeometry(q.w - .1, .02, D - .1), ceilMat, 0, h - .012, -D / 2); cb('#c6d0d6', -W * .45, h + .14, -D * .6, 1.4, .75, 1.1); cb('#8d93a8', -W * .45, h + .4, -D * .6 + .56, 1, .35, .04);
   for (const w of wins) {
@@ -182,7 +182,7 @@ const KIND = {
     poster(0, 2, -D + .13, 0, 3.4, .9, ['환영합니다', '섬 초등학교'], '#fff3d6', '#c4694c'); for (const x of [-2.6, 2.6]) at(x, 0, -8, x < 0 ? 1 : 3, () => { for (let i = 0; i < 4; i++) cb(GOODS[i], -1.2 + i * .8, 0, 0, .74, 1.5, .4); col(-1.6, 0, -.2, 1.6, 1.5, .2); });
   }, (s, q, W) => {
     for (let i = 0; i < 8; i++) { const x = -W + 2 + i * 2.857; cb('#fffdf5', x, 4.7, .16, 1.9, 1.7, .08); cb('#fff', x, 4.82, .2, 1.66, 1.46, .02, 0, '$pane'); cb('#fffdf5', x, 4.82, .22, .06, 1.46, .02); }
-    mesh(new THREE.CircleGeometry(.62, 24), board(1.5, 1.5, (g, w) => { g.fillStyle = '#fffdf5'; g.fillRect(0, 0, w, w); g.strokeStyle = '#23283a'; g.lineWidth = 8; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 6, 0, 7); g.moveTo(w / 2, w * .2); g.lineTo(w / 2, w / 2); g.lineTo(w * .72, w * .6); g.stroke(); }), 0, 6.75, .3); box('#e6c98f', -11.4, .02, 4.4, 11.4, .03, 14.8); flag(W - .9, .02, 2, 7, '#ff8a4c');
+    mesh(new THREE.CircleGeometry(.62, 24), board(1.5, 1.5, (g, w) => { g.fillStyle = '#fffdf5'; g.fillRect(0, 0, w, w); g.strokeStyle = '#23283a'; g.lineWidth = 8; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 6, 0, 7); g.moveTo(w / 2, w * .2); g.lineTo(w / 2, w / 2); g.lineTo(w * .72, w * .6); g.stroke(); }), 0, 6.75, .3); flag(W - .9, .02, 2, 7, '#ff8a4c');
     at(-8, .02, 9, 0, () => {   // 미끄럼틀
       for (let i = 0; i < 6; i++) { cb('#4d86c4', 0, i * .34, -2.4 + i * .3, .9, .1, .34); col(-.45, 0, -2.57 + i * .3, .45, i * .34 + .1, -2.2 + i * .3); } cb('#ffd45e', 0, 1.94, -.3, 1, .1, 1); col(-.5, 0, -.8, .5, 2.04, .2); for (const v of [-1, 1]) { for (const z of [-.75, .15]) cb('#e8433b', v * .5, 0, z, .08, 2.9, .08); beam('#e8433b', V3(v * .45, 2.1, .2), V3(v * .45, .4, 3.3), .09); }
       extrude('#ffd45e', [[.2, 1.94], [.2, 2.04], [3.3, .35], [3.3, .25]], 'x', -.42, .42); extrude('#ffd45e', [[3.3, .25], [3.3, .35], [3.9, .32], [3.9, .22]], 'x', -.42, .42); col(-.45, 0, .2, .45, 1, 2.4); let t = 0; const a = wpos(0, 2.05, .1), b = wpos(0, .42, 3.3), e = wpos(0, .02, 4.6);
@@ -201,7 +201,7 @@ const KIND = {
 // 오두막: 판자벽과 구멍 난 지붕.  문은 늘 열려 있다
 function hutShell(s, q, o) {
   const keep = ops, W = q.w / 2, D = q.d, H = 2.5; ops = []; const dr = op('h', 0, -.6, .6, .1, 2.15), wn = [op('h', 0, 1.35, 2.35, 1, 1.9), op('v', -W, -3.7, -2.7, 1, 1.9), op('v', W, -3.7, -2.7, 1, 1.9)];
-  use('s0'); for (const [d, c, a, b, u, v] of [['h', 0, -W, W, 0, .1], ['h', -D, -W, W, -.1, 0], ['v', -W, -D, 0, -.1, 0], ['v', W, -D, 0, 0, .1]]) wall(o.wall, d, c, a, b, -1, H, u, v, 'wood'); box('#b98f63', -W - .1, -1, -D - .1, W + .1, .1, .5, 1, 'wood'); box('#cbb894', -q.lw / 2, -1, .5, q.lw / 2, .02, q.f + .6);
+  use('s0'); for (const [d, c, a, b, u, v] of [['h', 0, -W, W, 0, .1], ['h', -D, -W, W, -.1, 0], ['v', -W, -D, 0, -.1, 0], ['v', W, -D, 0, 0, .1]]) wall(o.wall, d, c, a, b, -1, H, u, v, 'wood'); box('#b98f63', -W - .1, -1, -D - .1, W + .1, .1, .5, 1, 'wood'); shopYard(q, '#cbb894');
   casing(dr); for (const w of wn) casing(w, true); cb('#8a5a3a', -1.12, .1, .2, 1.02, 2, .07); for (const y of [.4, 1.7]) cb('#6d4630', -1.12, y, .25, .96, .1, .03); cyl('#ffcf4d', -1.5, 1.1, .26, .035, .05, .035, 8, 'z'); col(-1.65, 0, .1, -.6, 2.1, .3); for (const [x, y, a] of [[2.55, .5, 1.1], [-2.6, 1.6, .9]]) cb('#d3ab7c', x, y, .11, a * .7, .16, .03);
   use('nr'); for (const [d, c, a, b, u, v] of [['h', 0, -W, W, -.06, 0], ['h', -D, -W, W, 0, .06], ['v', -W, -D, 0, 0, .06], ['v', W, -D, 0, -.06, 0]]) wall(o.inn, d, c, a, b, .1, H, u, v, 'wood');
   use('rf'); for (const v of [-1, 1]) { extrude('#8a4f45', [[0, 4.1], [v * 3.55, 2.27], [v * 3.6, 2.39], [0, 4.24]], 'z', -D - .45, .75); extrude('#b0735f', [[v * 1.1, 3.67], [v * 2, 3.21], [v * 2.02, 3.25], [v * 1.12, 3.71]], 'z', v > 0 ? -2.4 : -4.6, v > 0 ? -1.2 : -3.6); } for (const z of [[-.02, .1], [-D - .1, -D + .02]]) extrude(o.wall, [[-W, H - .02], [W, H - .02], [0, 4.06]], 'z', ...z); cb('#a9a29a', 1.7, 2.7, -D + 1.2, .5, 1.6, .5); use('s0'); ops = keep;
@@ -247,7 +247,7 @@ Object.assign(KIND, {
 function paintBot(c) { const o = new THREE.Color('#ff7a3c'), n = new THREE.Color(c); bot.traverse(m => { const a = m.geometry?.attributes.color; if (!a || m.parent === ring || m.parent === wearG?.helmet || m.parent === wearG?.mask) return; const k = m.userData.paint ??= [...Array(a.count).keys()].filter(i => Math.abs(a.getX(i) - o.r) + Math.abs(a.getY(i) - o.g) + Math.abs(a.getZ(i) - o.b) < .01); for (const i of k) a.setXYZ(i, n.r, n.g, n.b); a.needsUpdate = true; }); }
 for (const q of shops) {
   SH.bk = q; const [o, inside, outside] = KIND[q.k], tint = q.v ? ['', '#ffe9c4', '#dff3fa'][q.v] : o.wall;
-  const g = LM(q.x, q.z, q.a, (g, s) => { q.space = s; for (const k of ['nr', 'fr', 'rf']) { q[k] = groups[k] = new THREE.Group(); g.add(q[k]); } blobN(9, () => { (o.shell || shell)(s, q, { ...o, wall: tint }); use('nr'); at(0, .1, 0, 0, () => inside(s, q, q.w / 2, q.d)); if (outside) { use('s0'); outside(s, q, q.w / 2, q.d); } }); }, { y: q.y });
+  const g = LM(q.x, q.z, q.a, (g, s) => { q.space = s; for (const k of ['nr', 'fr', 'rf']) { q[k] = groups[k] = new THREE.Group(); g.add(q[k]); } blobN(9, () => { (o.shell || shell)(s, q, { ...o, wall: tint }); use('nr'); at(0, .1, 0, 0, () => inside(s, q, q.w / 2, q.d)); if (outside) { use('s0'); onYard(q, () => outside(s, q, q.w / 2, q.d)); } }); }, { y: q.y });
   q.g = g; g.updateMatrixWorld(true); q.inv = g.matrixWorld.clone().invert(); for (const k of [q.nr, q.fr]) k.traverse(m => { m.castShadow = false; });
 }
 // 경찰차와 소방차
@@ -275,7 +275,7 @@ const sirenA = glow('#ff4a3c'), sirenB = glow('#4d86ff'), EMG = {};   // EMG 소
   }, copCar = EMG.cop = () => {
     const N = '#2f4d8a'; carBody('@car'); for (const [a, b] of [[-.9, .9], [1.69, 2], [-2, -1.69]]) skin(N, quad(a, b, .4, .6), .895); skin('#ffd45e', quad(-.9, .9, .62, .645), .895); band(N, [[.95, .815], [1.4, .8], [1.84, .757]], -.5, .5, .022); cb('#23283a', 0, 1.35, .24, 1.2, .05, .22); mesh(new THREE.BoxGeometry(.5, .13, .2), sirenA, -.3, 1.46, .24); mesh(new THREE.BoxGeometry(.5, .13, .2), sirenB, .3, 1.46, .24);
   };
-  for (const q of shops) if (q.k === 'police' || q.k === 'fire') { const f = q.k === 'fire', [x, z] = toW(q, f ? -3.5 : 4.55, f ? -4.6 : 5); addVeh(q.k, part(f ? fireCar : copCar), x, q.y + (f ? .1 : .02), z, q.a, { c: '#f4f8fb' }); } matSet = m0; curPal = p0; }
+  for (const q of shops) if (q.k === 'police' || q.k === 'fire') { const f = q.k === 'fire', [x, z] = toW(q, f ? -3.5 : 4.55, f ? -4.6 : 5); addVeh(q.k, part(f ? fireCar : copCar), x, f ? q.y + .1 : yardY(q, x, z), z, q.a, { c: '#f4f8fb' }); } matSet = m0; curPal = p0; }
 // ---------------------------------------------------------------- 매 프레임: 가까운 가게만 실내를 켠다
 function updShops(dt, A) {
   ceilMat.emissiveIntensity = lerp(.42, .16, A);
