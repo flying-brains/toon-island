@@ -154,11 +154,12 @@ function flush() {
 }
 function* flushSteps() { for (const [g, gm] of [...buckets]) for (const t in gm) { const all = buckets; buckets = new Map([[g, { [t]: gm[t] }]]); flush(); buckets = all; yield; } buckets.clear(); }
 // 움직이는 부품: 원점 기준으로 만든 뒤 Group으로 돌려준다
+let huTag = []; const vertN = () => (buckets.get(G)?.['']?.p.length || 0) / 3;   // 차체 껍데기의 꼭짓점 범위 [처음, 끝): 찌그러질 때 유리와 장식이 그 면을 따라간다 (6c_crash.js bindOf)
 let whTag = [];   // 이 부품에 든 바퀴 [x, z, 반지름, 폭]: 앞바퀴 꺾임(8b_life.js steerW)이 쓴다
 function part(fn) {
-  const s = [G, M, inPart, new Map(buckets), whTag]; buckets.clear(); whTag = [];
+  const s = [G, M, inPart, new Map(buckets), whTag, huTag]; buckets.clear(); whTag = []; huTag = [];
   const g = G = new THREE.Group(); M = new THREE.Matrix4(); inPart = true; fn(g); G = g; flush();
-  if (whTag.length) g.userData.wh = whTag; whTag = s[4]; [G, M, inPart] = s; for (const [k, v] of s[3]) buckets.set(k, v); return g;
+  if (whTag.length) g.userData.wh = whTag; whTag = s[4]; if (huTag.length) g.children.find(m => m.isMesh && m.userData.t === '').geometry.userData.hu = huTag; huTag = s[5]; [G, M, inPart] = s; for (const [k, v] of s[3]) buckets.set(k, v); return g;
 }
 // 지역 좌표계 (k: 90도 단위 회전, 정면은 +z)
 function at(x, y, z, k, fn) { const s = M; M = M.clone().multiply(new THREE.Matrix4().makeRotationY(k * Math.PI / 2).setPosition(x, y, z)); fn(); M = s; }

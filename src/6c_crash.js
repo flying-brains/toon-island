@@ -56,6 +56,15 @@ const near3 = (a, i, c) => Math.abs(a[i] - c.r * 65535) < 3 && Math.abs(a[i + 1]
 function wheelsOf(geo) {   // 바퀴는 찌그러지지 않게 자리를 찾아 둔다
   let l = whl.get(geo); if (l) return l; whl.set(geo, l = []); const p = geo.attributes.position, c = geo.attributes.color.array; for (let i = 0; i < p.count; i++) { if (!near3(c, i * 3, TYRE)) continue; const x = p.getX(i), y = p.getY(i), z = p.getZ(i); let w = l.find(w => w.s === Math.sign(x) && z > w.z0 - .4 && z < w.z1 + .4); if (!w) l.push(w = { s: Math.sign(x), x0: x, x1: x, y0: y, y1: y, z0: z, z1: z }); w.x0 = Math.min(w.x0, x); w.x1 = Math.max(w.x1, x); w.y0 = Math.min(w.y0, y); w.y1 = Math.max(w.y1, y); w.z0 = Math.min(w.z0, z); w.z1 = Math.max(w.z1, z); } return l;
 }
+// 유리·줄무늬·등처럼 차체에 붙은 것의 꼭짓점마다 가장 가까운 껍데기 삼각형을 한 번만 찾아 둔다: [꼭짓점, 삼각형 꼭짓점 셋, 무게 셋] …
+const bnd = new WeakMap(), _hb0 = V3(), _hb1 = V3(), _hb2 = V3();
+function bindOf(geo) {
+  let B = bnd.get(geo); if (B !== undefined) return B; const hu = geo.userData.hu; if (!hu) { bnd.set(geo, null); return null; } const P = geo.attributes.position, I = geo.index.array, T = [], W = wheelsOf(geo), ix = [], wt = [], inH = i => hu.some(h => i >= h[0] && i < h[1]);
+  for (let i = 0; i < I.length; i += 3) if (inH(I[i])) T.push([I[i], I[i + 1], I[i + 2], new THREE.Triangle(...[0, 1, 2].map(k => V3().fromBufferAttribute(P, I[i + k])))]); for (const t of T) t.push(new THREE.Box3().setFromPoints([t[3].a, t[3].b, t[3].c]));
+  const near = (i, T) => { let d = .09, b = null; for (const t of T) { if (t[4].distanceToPoint(_hb0) ** 2 >= d) continue; t[3].closestPointToPoint(_hb0, _hb1); const e = _hb1.distanceToSquared(_hb0); if (e < d) { d = e; b = t; } } return b; };
+  for (let i = 0; i < P.count; i++) { if (inH(i)) continue; _hb0.fromBufferAttribute(P, i); const { x, y, z } = _hb0; if (W.some(q => x > q.x0 - .05 && x < q.x1 + .05 && y < q.y1 + .02 && z > q.z0 - .02 && z < q.z1 + .02)) continue; const t = near(i, T); if (!t) continue; t[3].closestPointToPoint(_hb0, _hb1); t[3].getBarycoord(_hb1, _hb2); ix.push(i, t[0], t[1], t[2]); wt.push(_hb2.x, _hb2.y, _hb2.z); }
+  bnd.set(geo, B = { ix, wt }); return B;
+}
 const bodyC = new WeakMap(); function paintOf(o) { const g = carG(o), m = g?.children.find(m => m.isMesh && m.geometry.attributes.color); if (!m) return null; let c = bodyC.get(m.geometry); if (!c) { const a = m.geometry.attributes.color.array; bodyC.set(m.geometry, c = new THREE.Color(a[0] / 65535, a[1] / 65535, a[2] / 65535)); } return c; }
 function thaw(m) { if (m.stO) { m.geometry = m.stO; m.stO = null; } if (m.g0) { if (m.geometry === m.g0) m.geometry = m.g1; return; } const g = m.g0 = m.geometry, n = m.g1 = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, k === 'position' ? g.attributes[k].clone() : g.attributes[k]); n.setIndex(g.index); n.boundingSphere = (g.boundingSphere || (g.computeBoundingSphere(), g.boundingSphere)).clone(); m.dead = new Set(); m.geometry = n; }
 const jit = (x, y, z) => { const s = Math.sin(x * 12.99 + y * 78.23 + z * 37.72) * 43758.5; return s - Math.floor(s); };
@@ -67,6 +76,7 @@ function dent(o, S, lx, lz, dx, dz, depth, roof) {
     thaw(m); const W = wheelsOf(m.g0), p0 = m.g0.attributes.position.array, A = m.geometry.attributes.position, p = A.array;
     for (let k = 0, j = 0; k < p.length; k += 3, j++) { const x = p0[k], y = p0[k + 1], z = p0[k + 2]; if (y < .14 || m.dead.has(j)) continue; let w = roof ? clamp((y - top) / (S.h * .2), 0, 1) : 1 - Math.hypot(x - lx, z - lz) / R; if (w <= 0 || W.some(q => x > q.x0 - .05 && x < q.x1 + .05 && y < q.y1 + .02 && z > q.z0 - .02 && z < q.z1 + .02)) continue; const h = jit(x, y, z);
       if (roof) { p[k + 1] = Math.max(y - .3, p[k + 1] - depth * w * (.5 + h)); p[k] += (h - .5) * depth * .5; continue; } w *= clamp((y - .1) / .3, .2, 1) * (y > S.h * .8 ? .45 : 1); const ax = p[k] + dx * depth * w * (.6 + .8 * h) - x, az = p[k + 2] + dz * depth * w * (.6 + .8 * h) - z, l = Math.hypot(ax, az), f = l > .5 ? .5 / l : 1; p[k] = x + ax * f; p[k + 2] = z + az * f; p[k + 1] += (h - .5) * depth * w * .35; }
+    const B = bindOf(m.g0); if (B) for (let i = 0, k = 0; i < B.ix.length; i += 4, k += 3) { const j = B.ix[i]; if (m.dead.has(j)) continue; for (let a = 0; a < 3; a++) { let s = 0; for (let q = 0; q < 3; q++) { const h = B.ix[i + 1 + q] * 3 + a; s += B.wt[k + q] * (p[h] - p0[h]); } p[j * 3 + a] = p0[j * 3 + a] + s; } }
     A.needsUpdate = true; });
   if (!roof && Math.abs(lz) > S.hl * .7) { const e = lz > 0 ? 1 : 0; if ((o.dmg[e] += depth) > .24) loosen(o, S, e ? 1 : -1); }
 }

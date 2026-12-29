@@ -27,10 +27,6 @@ let night = 0, dusk = 0, tod = 9, todGo = null; const skipTo = h => { todGo = to
 const CAB = '@cab*.75', TOP = '#f0e2cb';
 let CH = 2.7, carGroup = 's0';   // 현재 방 천장 높이
 function rearGlass(z0, y0, z1, y1, w, c = '#7fc4e6') { const z = z1 - z0, y = y1 - y0, l = Math.hypot(z, y), p = (t, o) => [z0 + z * t - y / l * o, y0 + y * t + z / l * o]; extrude(c, [p(.12, -.02), p(.88, -.02), p(.88, .016), p(.12, .016)], 'x', -w, w); }   // 뒤로 기운 지붕 뒷면(아래 z0,y0 → 위 z1,y1)의 유리
-function carBody(c) {
-  cb(c, 0, .3, 0, 1.75, .5, 4.1); cb('#33364a', 0, .22, 0, 1.6, .12, 3.9); extrude(c, [[-1.6, .8], [.85, .8], [.35, 1.35], [-1.3, 1.35]], 'x', -.78, .78); extrude('#7fc4e6', [[-1.45, .84], [.7, .84], [.27, 1.29], [-1.22, 1.29]], 'x', -.795, .795); extrude('#7fc4e6', [[.55, .84], [.87, .8], [.38, 1.33], [.3, 1.33]], 'x', -.68, .68); rearGlass(-1.6, .8, -1.3, 1.35, .66); cb(c, 0, .82, -.35, 1.6, .5, .1);
-  for (const x of [-.82, .82]) for (const z of [-1.3, 1.3]) { cyl('#2b2e3d', x, .32, z, .32, .22, .32, 22, 'x'); cyl('#dfe5ea', x + Math.sign(x) * .02, .32, z, .17, .22, .17, 16, 'x'); } cb('#dfe5ea', 0, .32, 2.08, 1.7, .14, .1); cb('#dfe5ea', 0, .32, -2.08, 1.7, .14, .1); cb('#33364a', 0, .5, 2.05, .8, .18, .04);
-}
 const headMat = glow('#fff7d0');
 
 const F = {
