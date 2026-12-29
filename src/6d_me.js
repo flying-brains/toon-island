@@ -40,7 +40,7 @@ try {   // 저장된 값은 모양이 맞는 것만 받아들인다
     if (Array.isArray(o.jobs)) for (const m of o.jobs.slice(0, 40)) if (m && typeof m.t === 'string' && typeof m.i === 'string' && Number.isInteger(m.id) && Number.isFinite(m.pay) && (m.left === null || Number.isFinite(m.left)) && Array.isArray(m.steps) && m.steps[m.st] && m.steps.every(s => s && typeof s.a === 'string' && Number.isFinite(s.x) && Number.isFinite(s.z)) && !ME.jobs.some(q => q.id === m.id)) { if (m.k === 'fire' && m.state === 'on') { m.state = 'fail'; m.why = '자리를 비운 사이에 불이 꺼졌어요'; } ME.jobs.push(m); } }
 } catch { }
 if (!ME.flag.starter) { ME.flag.starter = 1; for (const [id, n] of [['bandage', 3], ['coldmed', 2]]) ME.bag[id] = (ME.bag[id] || 0) + n; BG.dirty = true; }   // 처음 지니는 내구도 회복 물건 (이미 하던 사람도 한 번 받는다)
-function saveMe() { if (BG.off) return; BG.dirty = false; BG.saveT = 3; try { localStorage.setItem(ME_KEY, JSON.stringify(ME)); } catch { } }
+function saveMe() { if (BG.off) return; posKeep(); BG.dirty = false; BG.saveT = 3; try { localStorage.setItem(ME_KEY, JSON.stringify(ME)); } catch { } }
 addEventListener('pagehide', () => saveMe()); document.addEventListener('visibilitychange', () => { if (document.hidden) saveMe(); });
 // ---------------------------------------------------------------- 돈과 물건
 const onNote = [], note = (k, n = 1) => { ME.log[k] = (ME.log[k] || 0) + n; BG.dirty = true; for (const f of onNote) f(k, n); };
@@ -76,7 +76,7 @@ function updMe(dt, run) {   // step 안에서 매 프레임
   if (ME.en <= 0 && !BG.tired) { BG.tired = true; say('⚡ 에너지가 다 떨어졌어요 · 무언가 먹거나 내 집에서 자고 오세요'); msgT = 3.4; beep(330, .4, 'triangle', .06, 0, 160); } else if (BG.tired && ME.en > 12) BG.tired = false;
   if (ME.hp < 25 && BG.lowT < clock && msgT <= 0) { BG.lowT = clock + 90; say('🛡️ 내구도가 얼마 안 남았어요 · 약국이나 의원, 온천에 들러 보세요'); msgT = 3.4; }
   if (ME.mail > 0 && (BG.mailT = (BG.mailT ?? 200) - dt) < 0 && msgT <= 0) { BG.mailT = 200; ME.mail--; const q = ITEMS[REPLY[rint(REPLY.length)]]; addItem(q.id); say(`✉️ 육지에서 답장이 왔어요! ${q.i} ${jo(q.name, '이', '가')} 들어 있어요`); msgT = 4; }
-  if ((BG.saveT -= dt) < 0 && BG.dirty) saveMe(); meHud();
+  posTick(dt); if ((BG.saveT -= dt) < 0 && BG.dirty) saveMe(); meHud();
 }
 function meHud() { const w = won(ME.won), h = Math.ceil(ME.hp / hpMax() * 100), e = Math.ceil(ME.en / enMax() * 100); if (w !== BG.wonT) el_('mw').textContent = BG.wonT = w; if (h !== BG.hpT) { BG.hpT = h; const q = el_('mh'); q.style.width = h + '%'; q.classList.toggle('low', h < 25); } if (e !== BG.enT) { BG.enT = e; const q = el_('mn'); q.style.width = e + '%'; q.classList.toggle('low', e < 15); } }
 // 쓰고 있는 것: 로봇 머리에 붙는다

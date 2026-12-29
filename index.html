@@ -2052,7 +2052,7 @@ try {   // 저장된 값은 모양이 맞는 것만 받아들인다
     if (Array.isArray(o.jobs)) for (const m of o.jobs.slice(0, 40)) if (m && typeof m.t === 'string' && typeof m.i === 'string' && Number.isInteger(m.id) && Number.isFinite(m.pay) && (m.left === null || Number.isFinite(m.left)) && Array.isArray(m.steps) && m.steps[m.st] && m.steps.every(s => s && typeof s.a === 'string' && Number.isFinite(s.x) && Number.isFinite(s.z)) && !ME.jobs.some(q => q.id === m.id)) { if (m.k === 'fire' && m.state === 'on') { m.state = 'fail'; m.why = '자리를 비운 사이에 불이 꺼졌어요'; } ME.jobs.push(m); } }
 } catch { }
 if (!ME.flag.starter) { ME.flag.starter = 1; for (const [id, n] of [['bandage', 3], ['coldmed', 2]]) ME.bag[id] = (ME.bag[id] || 0) + n; BG.dirty = true; }   // 처음 지니는 내구도 회복 물건 (이미 하던 사람도 한 번 받는다)
-function saveMe() { if (BG.off) return; BG.dirty = false; BG.saveT = 3; try { localStorage.setItem(ME_KEY, JSON.stringify(ME)); } catch { } }
+function saveMe() { if (BG.off) return; posKeep(); BG.dirty = false; BG.saveT = 3; try { localStorage.setItem(ME_KEY, JSON.stringify(ME)); } catch { } }
 addEventListener('pagehide', () => saveMe()); document.addEventListener('visibilitychange', () => { if (document.hidden) saveMe(); });
 // ---------------------------------------------------------------- 돈과 물건
 const onNote = [], note = (k, n = 1) => { ME.log[k] = (ME.log[k] || 0) + n; BG.dirty = true; for (const f of onNote) f(k, n); };
@@ -2088,7 +2088,7 @@ function updMe(dt, run) {   // step 안에서 매 프레임
   if (ME.en <= 0 && !BG.tired) { BG.tired = true; say('⚡ 에너지가 다 떨어졌어요 · 무언가 먹거나 내 집에서 자고 오세요'); msgT = 3.4; beep(330, .4, 'triangle', .06, 0, 160); } else if (BG.tired && ME.en > 12) BG.tired = false;
   if (ME.hp < 25 && BG.lowT < clock && msgT <= 0) { BG.lowT = clock + 90; say('🛡️ 내구도가 얼마 안 남았어요 · 약국이나 의원, 온천에 들러 보세요'); msgT = 3.4; }
   if (ME.mail > 0 && (BG.mailT = (BG.mailT ?? 200) - dt) < 0 && msgT <= 0) { BG.mailT = 200; ME.mail--; const q = ITEMS[REPLY[rint(REPLY.length)]]; addItem(q.id); say(`✉️ 육지에서 답장이 왔어요! ${q.i} ${jo(q.name, '이', '가')} 들어 있어요`); msgT = 4; }
-  if ((BG.saveT -= dt) < 0 && BG.dirty) saveMe(); meHud();
+  posTick(dt); if ((BG.saveT -= dt) < 0 && BG.dirty) saveMe(); meHud();
 }
 function meHud() { const w = won(ME.won), h = Math.ceil(ME.hp / hpMax() * 100), e = Math.ceil(ME.en / enMax() * 100); if (w !== BG.wonT) el_('mw').textContent = BG.wonT = w; if (h !== BG.hpT) { BG.hpT = h; const q = el_('mh'); q.style.width = h + '%'; q.classList.toggle('low', h < 25); } if (e !== BG.enT) { BG.enT = e; const q = el_('mn'); q.style.width = e + '%'; q.classList.toggle('low', e < 15); } }
 // 쓰고 있는 것: 로봇 머리에 붙는다
@@ -4081,12 +4081,34 @@ function titleStep(dt) {
 const titleRest = () => TTL.on && TTL.t > TT_REST;   // 오래 두면 마지막 그림에서 멈춘다 (발열)
 function titleGo() {
   if (!TTL.on || !TTL.ok) return; TTL.on = false; TTL.sw = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1; document.body.classList.remove('tt'); const e = $('title'); e.classList.add('bye'); setTimeout(() => e.remove(), 450);
-  P.yaw = Math.PI; cam.yaw = 0;   // 제목 화면과 같은 쪽(마을과 산)을 보고 시작한다
+  if (!posBack()) { P.yaw = Math.PI; cam.yaw = 0; }   // 처음이면 제목 화면과 같은 쪽(마을과 산)을 보고 시작한다
   audio(); [392, 523, 659, 784].forEach((f, i) => beep(f, .16, 'triangle', .08, i * .08)); const r = document.documentElement; if (touch && !fsEl() && (r.requestFullscreen || r.webkitRequestFullscreen)) fullscreen(); canvas.focus();
 }
 $('go').addEventListener('click', titleGo); $('tset').addEventListener('click', () => { TTL.t = Math.min(TTL.t, 5); setMenu(); }); $('thow').addEventListener('click', () => $('title').classList.toggle('how'));
 // 시작하기 전에는 키가 게임으로 넘어가지 않는다 (엔터·스페이스는 초점이 있는 단추를 누른다)
 addEventListener('keydown', e => { if (!TTL.on) return; e.stopImmediatePropagation(); if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Escape') { setMenu(false); $('title').classList.remove('how'); } else if (e.code === 'KeyF') fullscreen(); else if ((e.code === 'Enter' || e.code === 'Space') && $('set').style.display !== 'flex' && !document.activeElement?.closest?.('button,a')) { e.preventDefault(); titleGo(); } }, true);
+
+// ---------------------------------------------------------------- 이어 하기: 게임 시각과 있던 자리를 ME.flag.at = { t 시각, p [x, y, z, 방향, 1 = 탈것에 타고 있었다] }에 적는다
+// 화면이 가려지거나 닫힐 때(saveMe) 적고, 그럴 틈 없이 꺼질 때를 위해 10초마다도 적는다.  물 위·하늘·놀이기구·UFO 안에서는 마지막으로 땅을 디딘 자리를 쓴다
+var PS = { on: false, p: null, t: 0, s: 10 };
+function posOk() {
+  if (BG.ko || ST.fd || inShip() || P.sit?.follow || P.fly || P.swim || P.dip) return false; const S = P.veh?.S; if (S && (S.air || S.boat)) return false;
+  return (P.sit || P.ground) && (P.sit ? P.sit.e : P.pos).y > waterY(P.pos.x, P.pos.z) - .55;
+}
+function posKeep() {
+  if (!PS?.on) return; if (posOk()) { const q = P.sit ? P.sit.e : P.pos; PS.p = [q.x, q.y, q.z, P.yaw, P.veh || P.kart ? 1 : 0].map(v => +v.toFixed(2)); }
+  ME.flag.at = { t: +((todGo ?? tod) % 24).toFixed(3), p: PS.p };
+}
+function posTick(dt) { if (!PS?.on || (PS.t -= dt) > 0) return; PS.t = .5; posKeep(); if ((PS.s -= .5) <= 0) { PS.s = 10; BG.dirty = true; } }
+// 시작을 누르면 되돌린다.  자리까지 되돌렸으면 true
+function posBack() {
+  PS.on = true; const o = ME.flag.at; if (!o || typeof o !== 'object') return false; if (Number.isFinite(o.t)) { tod = ((o.t % 24) + 24) % 24; todGo = null; }
+  const q = o.p; if (!Array.isArray(q) || q.length < 5 || !q.every(Number.isFinite) || Math.max(Math.abs(q[0]), Math.abs(q[2])) > HALF) return false;
+  const [x, y, z, yaw, car] = q; P.kart = false; P.fly = P.k = null; go(x, z, yaw, y); const h = y - TY(x, z) > 25 ? null : lotAt(x, z, .5); if (h) { ensure(h.i); if (cur !== h.i) moveIn(h.i); }   // 집 안의 바닥과 벽부터 있어야 그 자리에 설 수 있다
+  gather(P.pos, 7); let b = null; for (const road of car ? [0, 1] : [1]) for (const r of [0, .7, 1.4, 2.2, 3.2, 4.5, 6]) for (let i = 0; i < (r ? 12 : 1) && !b; i++) { const a = fanYaw(yaw + Math.PI / 2, i), X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (!road && roadGap(X, Z) < 1) continue; b = clearAt(X, Z, r ? P.pos.y : floorAt(P.pos, .16, y + .6), P.r, P.H); if (!r && b) P.pos.y = b.y; }
+  if (b) P.pos.copy(b); else P.pos.y = floorAt(P.pos, .16, y + .6); P.vis = P.pos.y; PS.p = [P.pos.x, P.pos.y, P.pos.z, yaw, 0]; if (Math.hypot(x - 60, z - 474) > 150) TTL.sw = 0; return true;   // 먼 곳이면 제목 카메라에서 날아가지 않고 바로 바뀐다
+}
+Object.assign(window.demo, { PS, posOk, posKeep, posBack, titleGo });
 
 // ==== 8b_life.js ====
 // ================================================================ 섬의 생활: 도로를 달리는 차와 걸어 다니는 주민
