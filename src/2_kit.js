@@ -59,14 +59,14 @@ function slider(o, f, label) {
   item(V3(o.a0 + w / 2, o.y0 + 1.1, o.c), () => label + (a.to ? ' 닫기' : ' 열기'), () => { a.to = 1 - a.to; c.on = !a.to; noise(.35, 900, .15); }, { own: c, id: label });
 }
 function garageShutter(o) { // 차고 셔터: 패널이 레일을 따라 천장으로 말려 올라간다
-  use('f0'); const n = 5, ph = 2.4 / n, W = o.a1 - o.a0, ps = [];
+  use('f0'); const n = 5, H = o.y1 - .1, ph = H / n, W = o.a1 - o.a0, ps = [];
   for (let i = 0; i < n; i++) {
     const pf = () => {
       cb('#fdfaf2', 0, -ph / 2 + .008, 0, W, ph - .016, .06);
       for (let k = 0; k < 4; k++) { const x = (k - 1.5) * W / 4; cb(i < 4 ? '#d5dadd' : '#7fc4e6', x, -ph / 2 + .09, .012, W / 4 - .16, ph - .18, .06); }
     }, p = part(pf); G.add(p); use('idle'); at((o.a0 + o.a1) / 2, .1 + (i + .5) * ph, o.c - .03, 0, pf); use('f0'); ps.push(p);
   }
-  const c = col(o.a0, .1, o.c - .1, o.a1, 2.5, o.c + .05, true);
-  const a = tween(v => ps.forEach((p, i) => { const s = (i + .5) * ph + v * 2.42, t = clamp((s - 2.36) / .3, 0, 1); p.position.set((o.a0 + o.a1) / 2, .1 + Math.min(s, 2.36 + t * .1), o.c - .03 - Math.max(0, s - 2.36)); p.rotation.x = -t * Math.PI / 2; }), .7);
+  const c = col(o.a0, .1, o.c - .1, o.a1, o.y1, o.c + .05, true);
+  const a = tween(v => ps.forEach((p, i) => { const s = (i + .5) * ph + v * (H + .02), t = clamp((s - H + .04) / .3, 0, 1); p.position.set((o.a0 + o.a1) / 2, .1 + Math.min(s, H - .04 + t * .1), o.c - .03 - Math.max(0, s - H + .04)); p.rotation.x = -t * Math.PI / 2; }), .7);
   item(V3((o.a0 + o.a1) / 2, 1.2, o.c), () => '차고 셔터 ' + (a.to ? '내리기' : '올리기'), () => { a.to = 1 - a.to; c.on = !a.to; for (let i = 0; i < 9; i++) beep(70 + i % 2 * 12, .12, 'sawtooth', .03, i * .14); }, { own: c, r: 2.3, id: '차고 셔터' });
 }

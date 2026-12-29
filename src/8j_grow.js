@@ -6,10 +6,10 @@ const chN = () => ME.flag.stc | 0, sqD = k => !!ME.sq[k]?.d;
 var UNL = { kart: 2, mini: 3, atv: 3, van: 4, sedan: 4, taxi: 4, moto: 5, pickup: 5, suv: 6, camper: 6, jeep: 7, sport: 8 };
 function unl(k) { return chN() >= (UNL[k] || 0); }
 const topSpd = k => k === 'kart' ? KTOP : SPEC[k]?.[0] || 0;
-function nextCar() { const b = Math.max(...mine().map(r => topSpd(r.k))); return Object.keys(CPRI).filter(k => k !== 'board' && k !== 'kick' && topSpd(k) > b).sort((a, b) => CPRI[a] - CPRI[b])[0] || null; }   // 지금 가진 것보다 빠른 것 가운데 가장 싼 것
+function nextCar() { const b = Math.max(...mine().map(r => topSpd(r.k))); return Object.keys(CPRI).filter(k => !PORT.has(k) && topSpd(k) > b).sort((a, b) => CPRI[a] - CPRI[b])[0] || null; }   // 지금 가진 것보다 빠른 것 가운데 가장 싼 것
 function nextRow() {
-  const k = nextCar(); if (!k) return ''; const d = CPRI[k] - ME.won, full = ME.cars.length >= slots();
-  return rowH('💡', `다음 추천 · ${catN(k)} <b>${won(CPRI[k])}</b>`, (!unl(k) ? `이야기 ${UNL[k]}장을 마치면 들어와요` : d > 0 ? `${won(d)}만 더 모으면 살 수 있어요` : full ? '돈은 충분해요 · 가진 것을 팔거나 큰 집으로 이사하세요' : '지금 바로 살 수 있어요!') + ` · 최고 시속 ${kmh(topSpd(k))}km`, '');
+  const k = nextCar(); if (!k) return ''; const d = CPRI[k] - ME.won, no = buyNo(k);
+  return rowH('💡', `다음 추천 · ${catN(k)} <b>${won(CPRI[k])}</b>`, (!unl(k) ? `이야기 ${UNL[k]}장을 마치면 들어와요` : d > 0 ? `${won(d)}만 더 모으면 살 수 있어요` : no ? '돈은 충분해요 · ' + no : '지금 바로 살 수 있어요!') + ` · 최고 시속 ${kmh(topSpd(k))}km`, '');
 }
 // ---------------------------------------------------------------- 특수 차량.  ok 몰 수 있다, own 불러낼 수 있다, t 못 탈 때 하는 말
 const RACEK = { formula: 1, gt: 1, rally: 1, classic: 1 }, WORK = { police: ['patrol', '파출소에서 순찰', 7000], amb: ['amb', '포근의원에서 구급차', 6000], fire: ['fire', '소방서에서 화재 진압', 9000], truck: ['truck', '트럭 운송', 5500], tow: ['tow', '카센터에서 견인', 5000], haul: ['haul', '오토샵에서 차 배송', 6000], trash: ['trash', '재활용센터에서 쓰레기 수거', 5000], sweep: ['sweep', '재활용센터에서 길 청소', 4500] };   // 끝낸 기록, 알바 이름, 빌리는 값
@@ -27,7 +27,8 @@ const onDuty = v => !!WORK[v.type] && (v.type === 'fire' && EVT.fire?.ph === 'bu
 const dutyRow = m => { const k = dutyK(m); return k ? `<small>🔑 알바하는 동안 ${vehOf(k)?.S.n || catN(k)} 사용이 허가돼요(무료) · 끝나면 다시 유료예요</small>` : ''; };
 const dutyEnd = m => { const k = dutyK(m), v = k && vehOf(k); return v && rentDue(v) ? ` · 이제 ${jo(v.S.n, '은', '는')} 다시 유료예요 (${won(rentW(v))})` : ''; };
 for (const k in WORK) GATE[k] = { ok: v => !!ME.log['done:' + WORK[k][0]] || onDuty(v), t: () => `${WORK[k][1]} 알바를 맡으면 몰 수 있어요 · 한 번 끝내면 빌릴 수도 있어요` };
-const SPR = Object.fromEntries(['tuned', 'monster', 'hover', 'heli', 'mech'].map(k => [k, { k, sp: 1 }])), specials = () => Object.values(SPR).filter(r => GATE[r.k].own()), spVeh = r => vehs.find(v => (v.kind || v.type) === r.k);
+// 몬스터 트럭은 차고에 들어가지 않아 폐차장에서만 탄다
+const SPR = Object.fromEntries(['tuned', 'hover', 'heli', 'mech'].map(k => [k, { k, sp: 1 }])), specials = () => Object.values(SPR).filter(r => GATE[r.k].own()), spVeh = r => vehs.find(v => (v.kind || v.type) === r.k);
 function callL() { return [...mine(), ...specials()]; }
 function lockOf(v) { if (v.mine || v.npc) return ''; const q = GATE[RACEK[v.kind] ? 'race' : v.kind === 'tuned' ? 'tuned' : v.type]; return q && !q.ok(v) ? q.t() : ''; }
 // 주민이 세워 둔 차는 삯을 내고 빌려 탄다.  제자리로 돌아가기 전까지는 다시 타도 더 내지 않는다
@@ -64,9 +65,9 @@ function ptStep() {
 }
 // ---------------------------------------------------------------- 알림: 새로 들어온 차, 얻은 특수 차량, 살 만큼 모았을 때
 function newsStep() {
-  const c = chN(), F = ME.flag, G = [...Object.keys(SPR).filter(k => GATE[k].own()), ...(sqD('racer') ? ['race'] : [])].filter(k => !F.gf[k]), N = G.filter(k => k !== 'race'); if (G.length) { for (const k of G) F.gf[k] = 1; if (N.length) VG.q.push(`🎁 이제 ${jo(N.map(catN).join(', '), '을', '를')} 언제든 부를 수 있어요!`); if (G.includes('race')) VG.q.push('🎁 이제 서킷에 서 있는 경주차를 모두 몰 수 있어요!'); }
+  const c = chN(), F = ME.flag, G = [...Object.keys(SPR).filter(k => GATE[k].own()), ...['race', 'monster'].filter(k => sqD(k === 'race' ? 'racer' : k))].filter(k => !F.gf[k]), N = G.filter(k => SPR[k]); if (G.length) { for (const k of G) F.gf[k] = 1; if (N.length) VG.q.push(`🎁 이제 ${jo(N.map(catN).join(', '), '을', '를')} ${storyOver() ? '언제든 부를 수 있어요' : '내 집 차고에서 부를 수 있어요'}!`); if (G.includes('monster')) VG.q.push('🎁 이제 덜컹 폐차장의 몬스터 트럭을 몰 수 있어요!'); if (G.includes('race')) VG.q.push('🎁 이제 서킷에 서 있는 경주차를 모두 몰 수 있어요!'); }
   if (F.stk !== c) { const L = Object.keys(UNL).filter(k => UNL[k] <= c && UNL[k] > F.stk); F.stk = c; if (L.length) VG.q.push(`🔓 부릉 오토샵에 ${jo(L.map(catN).join(', '), '이', '가')} 들어왔어요`); }
-  const k = nextCar(); if (k && k !== F.aff && unl(k) && ME.won >= CPRI[k] && !partJobs().length && c > 1) { F.aff = k; VG.q.push(`💡 ${jo(catN(k), '을', '를')} 살 만큼 모았어요 · ${ME.cars.length < slots() ? '부릉 오토샵에 들러 보세요' : '차고가 꽉 찼으니 집도 넓혀 보세요'}`); }
+  const k = nextCar(); if (k && k !== F.aff && unl(k) && ME.won >= CPRI[k] && !partJobs().length && c > 1) { F.aff = k; VG.q.push(`💡 ${jo(catN(k), '을', '를')} 살 만큼 모았어요 · ${!buyNo(k) ? '부릉 오토샵에 들러 보세요' : ME.home ? '차고가 꽉 찼으니 집도 넓혀 보세요' : '차고가 있는 집도 알아보세요'}`); }
 }
 { const F = ME.flag, ob = k => { if (!F[k] || typeof F[k] !== 'object') F[k] = {}; }, old = !!F.hut; ob('gf'); if (!F.wp || typeof F.wp !== 'object') {   // 이미 하던 사람은 이야기와 단서로 가 본 곳을 열어 준다
     const W = F.wp = {}, c = chN(); if (old) { for (const [n, ...L] of [[1, 'port'], [2, 'mush'], [3, 'race'], [4, 'obs', 'spa'], [6, 'lab'], [10, 'can', 'heli']]) if (c >= n) for (const id of L) W[id] = 1; const Q = [...SQK.flatMap(k => (ME.sq[k]?.c || []).map(i => ({ x: SQ[k].c[i][0], z: SQ[k].c[i][1] })))].filter(Boolean); for (const p of PLACES) if (Q.some(q => hyp(q, p) < p.r)) W[p.id] = 1; for (const q of shops) if (PLACES.some(p => W[p.id] && hyp(p, q) < 260)) W[ptKey(q)] = 1; } }

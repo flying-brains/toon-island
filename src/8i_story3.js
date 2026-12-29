@@ -147,7 +147,7 @@ function endChk(dt) {
     else stTalk([['fisher', '밥은 꼭 챙겨 먹게. 충전도 잊지 말고.'], ['me', '다녀올게요. 자전거는 잘 부탁드려요.'], ['mom', '“막내야, 문에 기대지 말고 타렴!”'], ['me', '네, 네!']], () => { ST.u = 10; stFade(() => { ufoGone(); chapCard('그리고', '다음 날 아침'); tod = 8; todGo = null; calm(); const [x, z] = HUTD(), g = ground(x, z); go(x, z, hutQ.a + Math.PI - .25); ST.dp = g + 9; ST.u = 11; ST.t = 0; }, { hold: 2.6 }); }, up); return false; }
   if (ST.u === 2) return (ST.t += dt) > 8; if (ST.u === 11) { if (ST.dp || !P.ground) return false; ST.u = 12; noise(.3, 240, .3); const [x, z] = HUTD(); stTalk([['me', '아야야… 착지는 아직 연습이 필요해.'], ['sys', '「배달 완료. 받는 곳: 카툰 아일랜드. 내용물: 막내.」'], ['fisher', '자, 자네?! 간 지 하루도 안 됐는데?'], ['me', '휴가 받았어요!'], ['fisher', '허허, 며칠이나?'], ['me', '음… 백 년쯤이요. 삐빅!']], () => { ST.u = 13; }, { at: { x: x + 2, z } }); } return ST.u === 13;
 }
-function storyEnd() { chapCard('별에서 온 배달부 · 끝', ME.flag.end === 2 ? '휴가 받았어요!' : '여기가 제 집이에요'); jsay('🛸 이제 탈것을 부르면 가족이 UFO로 배달해 줘요!', 7); note('st:end'); saveMe(); }
+function storyEnd() { chapCard('별에서 온 배달부 · 끝', ME.flag.end === 2 ? '휴가 받았어요!' : '여기가 제 집이에요'); jsay('🛸 이제 섬 어디서나 탈것을 부르면 가족이 UFO로 배달해 줘요!', 7); note('st:end'); saveMe(); }
 const storyOver = () => (ME.flag.stc | 0) >= STORY.length;
 function endRows() { return rowH('🎬', '이야기를 모두 마쳤어요', ME.flag.end === 2 ? '결말: 떠났다가 다음 날 돌아왔어요 · 휴가 받았어요!' : '결말: 섬에 남았어요 · 여기가 제 집이에요', '') + rowH('🛸', 'UFO 배송', '탈것을 부르면 하늘에서 내려 줘요', ''); }
 // ---------------------------------------------------------------- UFO 배송: 이야기를 마치면 부른 탈것이 하늘에서 내려온다

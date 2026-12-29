@@ -175,6 +175,6 @@ function updLoose(L, dt) {
 // 던진 차가 땅이나 벽에 부딪힐 때.  a 부딪힌 속도, wall이면 (nx, nz)로 튕긴다
 function thud(o, S, p, a, wall, nx = 0, nz = 0) {
   const T = o.thr, s = Math.sin(o.yaw), c = Math.cos(o.yaw), e = Math.random() < .5 ? 1 : -1; FX.t = 0; boom(clamp(a / 17, .2, 1), p.x, p.y + .4, p.z, false, paintOf(o), nx, nz); if (wall) dent(o, S, (nx * c - nz * s) * -S.hw, (nx * s + nz * c) * -S.hl, nx * c - nz * s, nx * s + nz * c, clamp(a * .022, .05, .4)); else { dent(o, S, e * S.hw * .6, (Math.random() < .5 ? 1 : -1) * S.hl * .9, 0, -.6, clamp(a * .02, .05, .3)); if (T.n < 2 && a > 4) tipPush(o, S, e * (1 + Math.random() * a * .22)); }
-  if (!o.npc && S.tough) { o.hp = Math.max(0, (o.hp ?? 1) - Math.max(0, a - 4) * .035 / S.tough); if (o.hp < .03) o.hp = 0; } if (!NOENG.has(o.type) && a > 6) smO = o; if (a > 5) hazard(o, S);
+  if (!o.npc && S.tough) { o.hp = Math.max(0, (o.hp ?? 1) - Math.max(0, a - 4) * .035 / toughOf(o)); if (o.hp < .03) o.hp = 0; } if (!NOENG.has(o.type) && a > 6) smO = o; if (a > 5) hazard(o, S);
   if (!wall && !T.n++) { const d = Math.hypot(p.x - T.x, p.z - T.z), b = d > (GT.best || 0) + .5; if (b) GT.best = d; say(`🦾 ${nameOf(o)} ${d.toFixed(0)}m 던지기!` + (b ? ' 최고 기록' : '')); msgT = 3; if (b) [523, 659, 784].forEach((q, i) => beep(q, .12, 'triangle', .07, .2 + i * .07)); }
 }

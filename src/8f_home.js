@@ -2,7 +2,7 @@
 // ME.home 사는 집(HM의 번호, 0 = 오두막), ME.cars 산 탈것 [{k 종류, c 색}], ME.up 개조 단계, ME.sq 사이드 퀘스트 { 이름: { c 찾은 단서 번호들, d 끝냄 } }
 var HS = { v: [], buy: null, sell: -1, open: null, last: null, t: 0, clue: null, near: null, txt: null, pr: {} };
 // ---------------------------------------------------------------- 집: i houses 번호, slots 차고 칸, hp 자고 나면 회복되는 내구도
-var HM = [{ n: '오두막', slots: 1, won: 0, hp: 30 }, { i: 37, n: '아담한 단층집', slots: 2, won: 100000, hp: 50 }, { i: 127, n: '차고 넓은 단층집', slots: 4, won: 350000, hp: 70 }, { i: 133, n: '언덕 위 이층집', slots: 6, won: 800000, hp: 100 }, { i: 43, n: '삼층 저택', slots: 8, won: 1500000, hp: 100 }];
+var HM = [{ n: '오두막', slots: 0, won: 0, hp: 30 }, { i: 37, n: '아담한 단층집', slots: 2, won: 100000, hp: 50 }, { i: 127, n: '차고 넓은 단층집', slots: 4, won: 350000, hp: 70 }, { i: 133, n: '언덕 위 이층집', slots: 6, won: 800000, hp: 100 }, { i: 43, n: '삼층 저택', slots: 8, won: 1500000, hp: 100 }];
 if (!HM[ME.home]) ME.home = 0;
 const hutQ = shops.find(q => q.k === 'hut'), homeP = j => j ? housePos(houses[HM[j].i]) : shopPos(hutQ), slots = () => HM[ME.home].slots, homeOff = j => j === 1 && !ME.home && ME.flag.hd ? 50000 : 0, homeCost = j => Math.max(0, HM[j].won - HM[ME.home].won / 2 - homeOff(j));   // homeOff: 이야기에서 어부가 깎아 준 값
 function myHome(h) { return ME.home > 0 && !!HM && houses[HM[ME.home].i] === h; }
@@ -11,40 +11,78 @@ function rested() {
   if (!atHome()) { say('남의 집이라 푹 쉬지 못했어요 · 내 집에서 자야 에너지가 차요'); msgT = 3.4; return; }
   const h = HM[ME.home].hp; ME.en = enMax(); ME.hp = Math.min(hpMax(), ME.hp + h); note('sleep'); say(`푹 잤어요 · 에너지 가득, 내구도 +${h}`); msgT = 3; saveMe();
 }
-// ---------------------------------------------------------------- 탈것: 값.  처음에는 낡은 자전거뿐이고, 자전거는 차고 칸을 차지하지 않는다
-const CPRI = { board: 8000, kick: 15000, scooter: 35000, kart: 70000, mini: 110000, atv: 130000, van: 160000, sedan: 210000, taxi: 240000, moto: 260000, pickup: 280000, suv: 340000, jeep: 400000, sport: 700000, camper: 900000 }, BIKE = { k: 'cycle', c: '#9a6b4a' };
+// ---------------------------------------------------------------- 탈것: 값.  처음에는 낡은 자전거뿐이고, 접어서 들고 다니는 것(PORT)과 스쿠터는 차고 칸을 차지하지 않는다
+const CPRI = { board: 8000, fbike: 12000, kick: 15000, scooter: 35000, kart: 70000, mini: 110000, atv: 130000, van: 160000, sedan: 210000, taxi: 240000, moto: 260000, pickup: 280000, suv: 340000, jeep: 400000, sport: 700000, camper: 900000 }, BIKE = { k: 'cycle', c: '#9a6b4a' };
 const catS = k => CARS[k] || VS[k], catN = k => k === 'kart' ? '카트' : k === 'cycle' ? '낡은 자전거' : catS(k).n, catI = k => k === 'kart' ? '🏎️' : catS(k).i, kmh = v => Math.round(v * FAST * 3.6), catD = k => { if (k === 'heli') return '하늘을 날며 자석으로 차를 들어요'; const q = SPEC[k] || [KTOP, .7, 22, .8]; return `최고 시속 ${kmh(q[0])}km · 험한 길 ${q[1] >= .8 ? '아주 잘 달림' : q[1] >= .55 ? '보통' : '약함'} · ${q[3] >= 1.3 ? '아주 튼튼' : q[3] >= .8 ? '튼튼' : '가벼움'}` + (k === 'taxi' ? ' · 길가 손님을 태우고 요금을 벌어요' : k === 'camper' ? ' · 어디서든 옆문으로 들어가 잘 수 있어요 · 짐 나르기 알바 가능' : k === 'van' || k === 'pickup' ? ' · 짐 나르기 알바 가능' : ''); };
 const COLS = ['#e8433b', '#ff8a3c', '#f2c14e', '#5aa37c', '#4d86c4', '#8a6bbf', '#ff9db0', '#fffdf5', '#8d93a8', '#33364a'];
-ME.cars = ME.cars.filter(r => CPRI[r.k]).slice(0, 8);
+ME.cars = ME.cars.filter(r => CPRI[r.k]).slice(0, 24);
+const PORT = new Set(['cycle', 'fbike', 'board', 'kick']), isP = r => PORT.has(r.k), carsN = () => ME.cars.filter(r => !isP(r) && r.k !== 'scooter').length;
+const garTxt = () => ME.home ? `차고 ${carsN()}/${slots()}칸` : '스쿠터 한 대만 세워 둘 수 있어요';
+function buyNo(k) {   // 살 수 없는 까닭 (값은 빼고)
+  if (PORT.has(k) || k === 'scooter') return ME.cars.some(r => r.k === k) ? '이미 갖고 있어요' : ''; return !ME.home ? '오두막에는 둘 곳이 없어요 · 차고가 있는 집으로 이사하면 살 수 있어요' : carsN() >= slots() ? '차고가 꽉 찼어요 · 큰 집으로 이사하거나 가진 것을 팔아 주세요' : '';
+}
 const mine = () => [BIKE, ...ME.cars], limbo = i => ({ x: 5000 + i * 40, y: -999, z: 5000, yaw: 0 });
 function homeVeh(v) { saveHp(v); const h = v.home; Object.assign(v, { yaw: h.yaw, pitch: 0, roll: 0, sink: 0, fell: 0, fa: 0, v: 0, vy: 0, k: null, sh: null, lie: null, tp: null, away: false, out: false }); if (h.lie) [v.pitch, v.roll] = h.lie; v.pos.set(h.x, h.y, h.z); fixHome(v); v.rs = (v.rs || 0) + 1; v.space.cols = v.cols; vsync(v); pose(v); }
 function myVeh(r) {   // 산 탈것 하나의 실물 (카트는 K를 그대로 쓴다)
   if (r.k === 'kart') return null; let v = HS.v.find(v => v.rec === r) || HS.v.find(v => !v.rec && v.mk === r.k && v.mc === r.c); if (!v) { const m0 = matSet, l = limbo(HS.v.length); matSet = 'w'; v = CARS[r.k] ? addVeh('car', mkCar(r.k, r.c, r.k === 'pickup' ? 2 : 0), l.x, l.y, l.z, 0, { S: CARS[r.k], kind: r.k, c: r.c }) : addRide(r.k, r.c, l.x, l.y, l.z, 0); matSet = m0; v.mk = r.k; v.mc = r.c; v.mine = 1; HS.v.push(v); } v.rec = r; return v;
 }
-// 세워 두는 자리: 차고 안 → 진입로.  자리가 모자라면 지하 차고(보이지 않는 곳)에 둔다
+// 세워 두는 자리: 차고 안에는 고른 차 한 대(gar), 스쿠터는 집 앞(front).  나머지는 보이지 않는 곳에 두고, 차고 안에서 불러 바꾼다
 function spots() {
-  if (!ME.home) { const q = hutQ, p = (x, z) => { const [a, b] = toW(q, x, z); return { x: a, y: yardY(q, a, b), z: b, yaw: q.a }; }; return { bike: p(-2.6, 2.6), L: [p(4.9, 3.4)] }; }
-  const h = houses[HM[ME.home].i], p = h.p, cx = (p.xR + p.gx1) / 2, X = p.gar === 2 ? [cx - 1.25, cx + 1.25] : [cx + .2], at_ = (x, z, in_) => { const [a, b] = toW(h, x, z); return { x: a, y: in_ ? h.y + .1 : laneY(a, b), z: b, yaw: h.a, in: in_ ? h : null }; }; return { bike: at_(p.gar === 2 ? cx - 2.8 : cx - 1.9, p.gz1 + 2.6), L: [...X.map(x => at_(x, p.gz1 - 3.1, 1)), ...X.map(x => at_(x, p.gz1 + 3.5))] };
+  if (!ME.home) { const q = hutQ, p = (x, z) => { const [a, b] = toW(q, x, z); return { x: a, y: yardY(q, a, b), z: b, yaw: q.a }; }; return { front: p(-2.6, 2.6), gar: p(4.9, 3.4) }; }
+  const h = houses[HM[ME.home].i], p = h.p, cx = (p.xR + p.gx1) / 2, at_ = (x, z, in_) => { const [a, b] = toW(h, x, z); return { x: a, y: in_ ? h.y + .1 : laneY(a, b), z: b, yaw: h.a, in: in_ ? h : null }; }; return { front: at_(p.gar === 2 ? cx - 2.8 : cx - 1.9, p.gz1 + 2.6), gar: at_(p.gar === 2 ? cx : cx + .2, p.gz1 - 3.1, 1) };
 }
+const keyR = r => r.sp ? 'sp:' + r.k : r.k + r.c;
+function garR() { const L = [...ME.cars.filter(r => !isP(r)), ...(VG?.on ? specials() : [])], C = L.filter(r => !r.sp && r.k !== 'scooter'); return ME.home && L.find(r => keyR(r) === ME.flag.gr) || (C.includes(HS.last) ? HS.last : C[0]) || null; }   // 차고에 넣어 둔 한 대
 function dock() {   // 산 탈것마다 집에 자리를 준다.  밖에 나와 있는 것은 멀어지면 그리로 돌아간다
-  for (const v of HS.v) if (v.rec && !mine().includes(v.rec)) v.rec = null; const S = spots(), T = new Map(); for (const r of ME.cars) if (r.k === 'camper') { const i = S.L.findIndex(p => !p.in); T.set(r, i < 0 ? null : S.L.splice(i, 1)[0]); } let j = 0; for (const r of mine()) { const v = myVeh(r); if (!v) continue; const p = r === BIKE ? S.bike : T.has(r) ? T.get(r) : S.L[j++];   // 캠핑카는 키가 커서 차고 대신 진입로에 둔다
+  for (const v of HS.v) if (v.rec && !mine().includes(v.rec)) v.rec = null; const S = spots(), g = garR(); let sc = 0; for (const r of mine()) { const v = myVeh(r); if (!v) continue; const p = r === g ? S.gar : r.k === 'scooter' && !sc++ ? S.front : null;
     v.home = p || limbo(HS.v.indexOf(v)); v.house = p?.in || null; if (!v.out && v !== P.veh) homeVeh(v); }
+  if (VG?.on) for (const r of Object.values(SPR)) { const v = spVeh(r); if (r === g) { v.hs ??= v.home; v.home = S.gar; v.house = S.gar.in; } else if (v.hs) { v.home = v.hs; v.hs = v.house = null; } else continue; if (!v.out && v !== P.veh) homeVeh(v); }
   HS.v.forEach((v, i) => { if (!v.rec && v !== P.veh) { v.home = limbo(i); v.house = null; homeVeh(v); } });
   HM.forEach((m, k) => { if (!k) return; const on = ME.home === k, h = houses[m.i]; if (m.sign) { m.sign.visible = !on; m.it.pos.y = on ? -999 : m.y; for (const c of m.cols) c.on = !on; } const v = m.car ??= vehs.find(v => v.house === h && !v.mine); if (v && !!v.sold !== on) { v.sold = on; v.h0 ??= v.home; v.home = on ? limbo(90 + k) : v.h0; if (v !== P.veh && !v.out) homeVeh(v); } });   // 새 집에 있던 주민 차는 이사 나간다
 }
 // ---------------------------------------------------------------- 부르기
+// 접어서 들고 다니는 것은 어디서나 꺼낸다.  나머지는 내 집 차고 안(오두막은 앞마당)에서만 바꿔 타고, 이야기를 모두 마치면 바깥 어디서나 부른다
+function inGar() { if (!ME.home) return false; const h = houses[HM[ME.home].i], p = h.p, [a, b] = toL(h, P.pos.x, P.pos.z); return a > p.xR + .05 && a < p.gx1 && b > p.gz0 && b < p.gz1 + .1 && Math.abs(P.pos.y - h.y) < 1.4; }
+const homeCall = () => inGar() || !ME.home && !here?.in && inShop(hutQ, P.pos.x, P.pos.z, 1), atH = r => homeCall() && (!!ME.home || !r.sp), canHere = r => isP(r) || atH(r) || storyOver(), BIGV = new Set(['heli', 'mech']);
+function foldUp(r) { if (!putAway(r)) return false; noise(.09, 1500, .12, 'bandpass'); noise(.07, 2200, .12, 'bandpass', .12); return true; }
 function callKey() {
-  if (P.sit) return; if (P.veh || P.kart) return getOff(); if (here?.in || P.swim) { say('탈것은 바깥 땅에서 부를 수 있어요'); return; }
-  const L = callL(); if (L.length < 2) return callVeh(BIKE); for (const r of L) if (r.br) putAway(r); L.sort((a, b) => (b === HS.last) - (a === HS.last)); openPick('🔔 무엇을 부를까요? (한 대만)', callRows(L));
+  if (P.sit) return; if (P.veh || P.kart) return getOff(); const hm = homeCall(); if (!hm && here?.in || P.swim) { say('탈것은 바깥 땅에서 꺼낼 수 있어요'); return; }
+  const o = !hm && callL().find(r => isP(r) && outR(r) && hyp(vehR(r).pos, P.pos) < 8); if (o && foldUp(o)) return;
+  const L = callL().filter(r => canHere(r) && !(inGar() && BIGV.has(r.k))); if (L.length < 2) return callVeh(L[0]); for (const r of L) if (r.br) putAway(r); L.sort((a, b) => (b === HS.last) - (a === HS.last)); openPick(hm ? '🏠 어느 탈것을 탈까요?' : storyOver() ? '🔔 무엇을 부를까요?' : '🎒 무엇을 꺼낼까요?', callRows(L));
+}
+// 차고 안에서 고른 차를 차고에 들인다.  먼저 있던 차와 밖에 나가 있던 차는 돌아간다
+function garCall(r) {
+  if (BIGV.has(r.k)) { say('너무 커서 차고에 들어가지 않아요 · 밖에서 불러 주세요'); return; } HS.last = r; const o = vehR(r); if (o && o !== K && (o.held || o.hk)) { say('지금은 다른 차에 실려 있어요'); return; } if (o && o !== K && jobCar(o)) { say('지금 임무에 쓰고 있는 차예요'); return; }
+  const A = callL().filter(q => !isP(q) && outR(q)); if (ME.home) ME.flag.gr = keyR(r); dock(); for (const q of A) { if (q.k === 'kart') { putAway(q); continue; } const v = vehR(q); if (jobCar(v) || v.held || v.hk) continue; if (v.arm) mechFree(v); if (v.mg) magFree(v); homeVeh(v); }
+  if (r.k === 'kart') kartHome(); aside(r.k === 'kart' ? { pos: K, yaw: K.yaw, S: KS } : vehR(r)); [330, 440, 660].forEach((f, i) => beep(f, .1, 'triangle', .08, i * .07)); saveMe();
+}
+function kartHome() {   // 차고에 넣어 둔 카트는 집 가까이 오면 다시 놓인다
+  const r = garR(); if (r?.k !== 'kart' || K.on || P.kart && !P.veh) return; const p = spots().gar; if (hyp(p, P.pos) > 50) return; kartSet(r, p, p.yaw);
+}
+function kartSet(r, p, yaw) { if (K.flat) { K.flat = 0; kartG.scale.y = 1; K.space.cols[0].on = true; } K.rec = r; K.tp = K.sk = K.k = null; K.slam = 0; if (!hurtR(r)) repair(K); K.hp = r.br ? 0 : hpR(r); if (smO === K) smO = null; putKart(p, yaw); }
+function aside(v) {   // 탈것이 놓인 자리에 서 있었으면 옆으로 비켜선다
+  const S = v.S, s = Math.sin(v.yaw), c = Math.cos(v.yaw), X = P.pos.x - v.pos.x, Z = P.pos.z - v.pos.z, a = X * c - Z * s, b = X * s + Z * c; if (v.pos.y < -99 || Math.abs(a) > S.hw + P.r || Math.abs(b) > S.hl + P.r) return; gather(P.pos, 8);
+  const e = S.hw + P.r + .08, L = []; for (const z of [b, 0, 1.2, -1.2, 2.2, -2.2]) for (const k of a < 0 ? [-1, 1] : [1, -1]) L.push([k * e, z], [k * (e + .3), z]); L.push([0, S.hl + .6], [0, -S.hl - .6]); for (const [x, z] of L) { const q = clearAt(v.pos.x + x * c + z * s, v.pos.z - x * s + z * c, P.pos.y, P.r, P.H); if (q) { P.pos.copy(q); P.vis = q.y; return; } }
+}
+// 새로 산 차는 한 번만 가게 앞에 내준다
+function shopOut(r) {
+  const q = shops.find(q => q.k === 'auto'), v = r.k === 'kart' ? null : myVeh(r), S = v ? v.S : KS, off = v ? S.off || 0 : 0; clearOut(r); if (v) homeVeh(v); else hideKart();
+  for (const z of [4.4, 5.6, 3.4]) for (const x of [2, -2, 5.4, -6, 8]) { const [X, Z] = toW(q, x, z), y = yardY(q, X, Z), f = [Math.sin(q.a), Math.cos(q.a)]; gather({ x: X, y, z: Z }, 6); if ([0, off, -off].some(o => !clearAt(X + f[0] * o, Z + f[1] * o, y, (S.r || S.hw) + .15, S.h))) continue; if (v) { v.pos.set(X, y, Z); v.yaw = q.a; v.out = true; vsync(v); pose(v); } else kartSet(r, { x: X, y, z: Z }, q.a); return true; } return false;
+}
+// 이어 하기: 집 밖에 나와 있던 차 [이름, x, y, z, 방향]
+function outSave() { const r = VG?.on && callL().find(r => !isP(r) && !BIGV.has(r.k) && outR(r)); if (!r) return 0; const v = r.k === 'kart' ? K.on ? { pos: K, yaw: K.yaw } : { pos: P.pos, yaw: P.yaw } : vehR(r) === P.veh ? { pos: P.pos, yaw: P.yaw } : vehR(r); return v.sink || v.held || v.tp || r.br ? 0 : [keyR(r), ...[v.pos.x, v.pos.y, v.pos.z, v.yaw].map(n => +n.toFixed(2))]; }
+function outBack(o) {
+  if (!Array.isArray(o) || o.length !== 5 || !o.slice(1).every(Number.isFinite)) return; const r = callL().find(r => keyR(r) === o[0]), p = { x: o[1], y: o[2], z: o[3] }; if (!r || r.br || hyp(p, P.pos) > 80 || p.y < waterY(p.x, p.z) - .5) return; if (r.k === 'kart') return kartSet(r, p, o[4]);
+  const v = vehR(r); if (!v || v.held) return; v.pos.set(p.x, p.y, p.z); v.yaw = o[4]; v.out = true; vsync(v); pose(v);
 }
 function callVeh(r) {
-  if (P.veh || P.kart || P.sit) return; if (here?.in || P.swim) { say('탈것은 바깥 땅에서 부를 수 있어요'); return; } HS.last = r; if (r.br) return brokeCall(r); if (r.k === 'kart') return kart(r); if (UF?.dv) { jsay('🛸 아직 배달하고 있어요 · 잠깐만 기다려 주세요', 2.4); return; } const v = r.sp ? spVeh(r) : myVeh(r), S = v.S, yaw = P.yaw, fs = Math.sin(yaw), fc = Math.cos(yaw); if (v.held || v.hk) { say('지금은 다른 차에 실려 있어요'); return; } if (r.sp) { if (jobCar(v)) { say('지금 임무에 쓰고 있는 차예요'); return; } if (v.arm) mechFree(v); if (v.mg) magFree(v); v.idle = 0; }
+  if (!r || P.veh || P.kart || P.sit) return; if (here?.in && !inGar() || P.swim) { say('탈것은 바깥 땅에서 꺼낼 수 있어요'); return; } if (!canHere(r)) { say(`${jo(catN(r.k), '은', '는')} 내 집 ${ME.home ? '차고 안' : '앞'}에서 부를 수 있어요`); msgT = 2.6; return; } if (r.br) { HS.last = r; return brokeCall(r); } if (!isP(r) && atH(r)) return garCall(r); HS.last = r; if (r.k === 'kart') return kart(r); if (UF?.dv) { jsay('🛸 아직 배달하고 있어요 · 잠깐만 기다려 주세요', 2.4); return; } const v = r.sp ? spVeh(r) : myVeh(r), S = v.S, yaw = P.yaw, fs = Math.sin(yaw), fc = Math.cos(yaw); if (v.held || v.hk) { say('지금은 다른 차에 실려 있어요'); return; } if (r.sp) { if (jobCar(v)) { say('지금 임무에 쓰고 있는 차예요'); return; } if (v.arm) mechFree(v); if (v.mg) magFree(v); v.idle = 0; }
   gather(P.pos, 16); QS = QS.filter(t => t.s !== v.space); const off = S.off || 0, R = S.ride ? .8 : S.r + .12;
   const fit = (x, z) => { const g = ground(x, z), y = Math.abs(g - P.pos.y) < 2.5 ? g : P.pos.y, c = clearAt(x, z, y, R, S.h); if (!c) return null; if (!S.ride) { const a = clearAt(x + fs * off, z + fc * off, y, R, S.h), b = clearAt(x - fs * off, z - fc * off, y, R, S.h); if (!a || !b || Math.abs(a.y - b.y) > off * .7) return null; } return c; };
   let q = null; for (const road of [0, 1]) for (const d of S.ride ? [2, 2.6, 3.4, 4.5] : [3.2, 4.4, 6, 8, 10.5]) for (let i = 0; i < 12 && !q; i++) { const a = fanYaw(yaw - .5, i), s = Math.sin(a), c = Math.cos(a), x = P.pos.x + s * d, z = P.pos.z + c * d; if (!road && roadGap(x, z) < (S.ride ? 1 : 1.8)) continue; let ok = true; for (let e = 1; e < d && ok; e += 1.2) { const u = P.pos.x + s * e, w = P.pos.z + c * e, g = ground(u, w); ok = !!clearAt(u, w, Math.abs(g - P.pos.y) < 2.5 ? g : P.pos.y, .25, 1.2); } if (ok) q = fit(x, z); }
   if (!q) { say(`여기는 ${jo(S.n, '을', '를')} 놓을 자리가 없어요 · 조금 넓은 곳에서 불러 보세요`); msgT = 2.6; return; }
-  const gone = clearOut(r); if (!r.sp && ufoPost(v, q, yaw, jo(catN(r.k), '이', '가') + ' 왔어요' + gone)) return;
-  const rs = v.rs; homeVeh(v); v.rs = rs || 0; v.pos.copy(q); v.yaw = yaw; v.out = true; v.jam = 0; if (v.hp < .6) smO = v; vsync(v); pose(v); [330, 440, 660].forEach((f, i) => beep(f, .1, 'triangle', .08, i * .07)); say(`${jo(catN(r.k), '이', '가')} 왔어요` + gone + (touch ? '' : ' · 다가가서 E로 타기')); msgT = 2.4;
+  const gone = clearOut(r); if (!r.sp && !isP(r) && ufoPost(v, q, yaw, jo(catN(r.k), '이', '가') + ' 왔어요' + gone)) return;
+  const rs = v.rs; homeVeh(v); v.rs = rs || 0; v.pos.copy(q); v.yaw = yaw; v.out = true; v.jam = 0; if (v.hp < .6) smO = v; vsync(v); pose(v); if (isP(r)) { HS.pop = { v, t: 0 }; v.g.scale.setScalar(.2); noise(.07, 2200, .12, 'bandpass'); noise(.09, 1500, .12, 'bandpass', .12); return; } [330, 440, 660].forEach((f, i) => beep(f, .1, 'triangle', .08, i * .07)); say(`${jo(catN(r.k), '이', '가')} 왔어요` + gone + (touch ? '' : ' · 다가가서 E로 타기')); msgT = 2.4;
 }
 // ---------------------------------------------------------------- 개조: 단계마다 값이 오른다
 const UPS = { hp: ['🛡️', '튼튼한 장갑', l => `내구도 최대치 ${100 + l * 20}`, 20000], en: ['🔋', '큰 배터리', l => `에너지 최대치 ${100 + l * 20 + (ME.read.robotbook ? 20 : 0)}`, 20000], leg: ['👟', '빠른 다리', l => `걷기·달리기·수영 속도 +${l * 6}%`, 25000], eco: ['🍃', '절전 회로', l => `에너지가 ${l * 10}% 덜 닳아요`, 25000], pad: ['🧽', '충격 흡수재', l => `받는 피해 -${l * 8}%`, 25000], jump: ['🏀', '점프 스프링', l => `뛰는 힘 +${l * 8}%`, 30000], fix: ['🔧', '자가 수리', l => `내구도가 ${l * 3}씩 1분마다 저절로 회복돼요`, 40000] }, UPX = [1, 2, 3.5, 5, 7], upCost = k => UPS[k][3] * UPX[upL(k)];
@@ -52,27 +90,29 @@ const UPS = { hp: ['🛡️', '튼튼한 장갑', l => `내구도 최대치 ${10
 const hb = (j, t, c = '', dis) => `<button data-h="${j}" class="${c}"${dis ? ' disabled' : ''}>${t}</button>`, rowH = (i, n, d, b) => `<div class="it"><span class="ic">${i}</span><div>${n}<small>${d}</small></div>${b}</div>`, sw = c => `<u class="sw" style="background:${c}"></u>`;
 const VIEW = {
   up: () => ['🤖 로봇 개조실', `<div class="list">${Object.keys(UPS).map(k => { const [i, n, d] = UPS[k], l = upL(k), m = UPN[k]; return rowH(i, `${n} <span class="pip">${'●'.repeat(l)}${'○'.repeat(m - l)}</span>`, l < m ? d(l + 1).replace(/\d+/, v => `${d(l).match(/\d+/)[0]} → ${v}`) : d(l), l < m ? hb('up:' + k, won(upCost(k)), 'go', ME.won < upCost(k)) : '<span class="nw">끝까지 개조함</span>'); }).join('')}</div>`],
-  auto: () => {
-    const n = ME.cars.length, m = slots(), full = n >= m; if (HS.buy) { const k = HS.buy; return ['🚘 색 고르기', rowH(catI(k), `${catN(k)} <b>${won(CPRI[k])}</b>`, catD(k), hb('back', '뒤로')) + `<div class="sws">${(k === 'kart' ? ['#e8433b'] : k === 'taxi' ? ['#ff9a3c', '#f2c14e', '#8d93a8'] : COLS).map(c => `<button data-h="col:${c}" style="background:${c}" aria-label="색 ${c}"></button>`).join('')}</div><small>색을 누르면 바로 사요</small>`]; }
-    return ['🚘 부릉 오토샵', `<small class="fx">내 차고 ${n}/${m}칸${full ? ' · 꽉 찼어요. 큰 집으로 이사하거나 가진 것을 팔아 주세요' : ''}</small><div class="list">${nextRow()}${ME.cars.map((r, j) => rowH(catI(r.k), `${catN(r.k)} ${sw(r.c)}`, '내 탈것 · 팔면 산 값의 절반을 받아요', hb('sell:' + j, HS.sell === j ? '정말?' : `팔기 ${won(CPRI[r.k] / 2)}`))).join('')}${Object.keys(CPRI).map(k => rowH(unl(k) ? catI(k) : '🔒', catN(k), unl(k) ? catD(k) : `이야기 ${UNL[k]}장을 마치면 들어와요 · 최고 시속 ${kmh(topSpd(k))}km`, hb('buy:' + k, won(CPRI[k]), 'go', !unl(k) || full || ME.won < CPRI[k]))).join('')}</div>`];
-  },
+  auto: () => store('🚘 부릉 오토샵', garTxt(), k => !PORT.has(k)),
+  cyc: () => store('🚲 따르릉 자전거포', '접어서 들고 다니는 탈것이에요 · 바깥 어디서나 탈것 버튼으로 꺼내요', k => PORT.has(k)),
   tale: () => { const q = HS.tale.q; return [`${q.i} ${q.by.n}`, `<div class="list"><p class="cl">“${q.by.tell}”</p></div><div class="sum"><span>📜 사이드 퀘스트 <b>${won(q.won)}</b></span><span class="yn">${hb('no', '다음에요')}${hb('yes', '도와줄게요', 'go')}</span></div>`]; },
   clue: () => { const [q, i] = HS.clue, s = sqOf(q.id), n = s.c.length, m = q.c.length; return [`📜 ${q.n}`, `<div class="list"><p class="cl">${q.c[i][2]}</p></div><div class="sum"><span>단서 ${n}/${m}${n === m ? ' · 이제 할 수 있어요!' : ''}</span><button data-a="close" class="go">알겠어요</button></div>`]; },
 };
-const openAuto = () => { HS.buy = null; HS.sell = -1; openBag('auto'); }, openUp = () => openBag('up');
+function store(t, s, f) {   // 사고파는 창.  f 이 가게에서 다루는 종류
+  if (HS.buy) { const k = HS.buy; return ['🎨 색 고르기', rowH(catI(k), `${catN(k)} <b>${won(CPRI[k])}</b>`, catD(k), hb('back', '뒤로')) + `<div class="sws">${(k === 'kart' ? ['#e8433b'] : k === 'taxi' ? ['#ff9a3c', '#f2c14e', '#8d93a8'] : COLS).map(c => `<button data-h="col:${c}" style="background:${c}" aria-label="색 ${c}"></button>`).join('')}</div><small>색을 누르면 바로 사요</small>`]; }
+  return [t, `<small class="fx">${s}</small><div class="list">${f('kart') ? nextRow() : ''}${ME.cars.map((r, j) => f(r.k) ? rowH(catI(r.k), `${catN(r.k)} ${sw(r.c)}`, '내 탈것 · 팔면 산 값의 절반을 받아요', hb('sell:' + j, HS.sell === j ? '정말?' : `팔기 ${won(CPRI[r.k] / 2)}`)) : '').join('')}${Object.keys(CPRI).filter(f).map(k => { const n = unl(k) ? buyNo(k) : `이야기 ${UNL[k]}장을 마치면 들어와요 · 최고 시속 ${kmh(topSpd(k))}km`; return rowH(unl(k) ? catI(k) : '🔒', catN(k), n || catD(k), hb('buy:' + k, won(CPRI[k]), 'go', !!n || ME.won < CPRI[k])); }).join('')}</div>`];
+}
+const openCyc = () => { HS.buy = null; HS.sell = -1; openBag('cyc'); }, openAuto = () => { HS.buy = null; HS.sell = -1; openBag('auto'); }, openUp = () => openBag('up');
 function homeTab() {
-  const out = !here?.in && !P.veh && !P.kart && !P.swim && !P.sit, S = shops.filter(q => q.k === 'auto' || q.k === 'tune');
-  return rowH('🏡', `내 집 · ${HM[ME.home].n}`, `차고 ${ME.cars.length}/${slots()}칸 · 자면 에너지가 가득 차요 · ${distT(homeP(ME.home))}`, hb('home:' + ME.home, '안내') + (jobBusy() ? '' : hb('hgo', '바로 이동', 'go'))) + nextRow() + callL().map((r, j) => rowH(catI(r.k), catN(r.k) + (r === BIKE || r.sp ? '' : ' ' + sw(r.c)), (hurtR(r) ? hpTxt(r) + ' · ' : '') + catD(r.k), garBtn(r, j, out))).join('') + S.map(q => rowH(q.i, q.n, `${q.k === 'auto' ? '차와 탈것을 사고파는 곳' : '능력치를 올리는 곳'} · ${distT(shopPos(q))}`, hb('shop:' + q.k, '안내', 'go'))).join('') + HM.map((m, j) => j && j !== ME.home ? rowH('🏠', `${m.n} <b>${won(homeCost(j))}</b>`, `차고 ${m.slots}칸 · ${houses[m.i].no}번지 · ${distT(homeP(j))}`, hb('home:' + j, '안내')) : '').join('');
+  const out = (!here?.in || homeCall()) && !P.veh && !P.kart && !P.swim && !P.sit, D = { auto: '차를 사고파는 곳', cyc: '들고 다니는 자전거, 킥보드, 스케이트보드를 사고파는 곳', tune: '능력치를 올리는 곳' }, S = shops.filter(q => D[q.k]);
+  return rowH('🏡', `내 집 · ${HM[ME.home].n}`, `${garTxt()} · 자면 에너지가 가득 차요 · ${distT(homeP(ME.home))}`, hb('home:' + ME.home, '안내') + (jobBusy() ? '' : hb('hgo', '바로 이동', 'go'))) + nextRow() + callL().map((r, j) => rowH(catI(r.k), catN(r.k) + (r === BIKE || r.sp ? '' : ' ' + sw(r.c)), (hurtR(r) ? hpTxt(r) + ' · ' : '') + catD(r.k), garBtn(r, j, out))).join('') + S.map(q => rowH(q.i, q.n, `${D[q.k]} · ${distT(shopPos(q))}`, hb('shop:' + q.k, '안내', 'go'))).join('') + HM.map((m, j) => j && j !== ME.home ? rowH('🏠', `${m.n} <b>${won(homeCost(j))}</b>`, `차고 ${m.slots}칸 · ${houses[m.i].no}번지 · ${distT(homeP(j))}`, hb('home:' + j, '안내')) : '').join('');
 }
 function openHouse(j) { const m = HM[j], w = homeCost(j); openPick(`🏠 ${houses[m.i].no}번지 ${m.n}`, [['🏡', '이 집으로 이사하기', `차고 ${m.slots}칸 (지금 ${slots()}칸) · 자면 내구도 +${m.hp}` + (ME.home ? ' · 지금 집을 절반 값에 넘긴 가격이에요' : homeOff(j) ? ' · 어부 할아버지가 깎아 준 값이에요' : ''), w, () => moveHome(j), '이사하기']]); }
-function moveHome(j) { if (ME.cars.length > HM[j].slots) { say('그 집 차고에는 지금 가진 차가 다 들어가지 않아요'); msgT = 3; return; } ME.home = j; note('home'); dock(); [523, 659, 784, 1047].forEach((f, i) => beep(f, .16, 'triangle', .08, i * .09)); say(`🏡 이제 ${houses[HM[j].i].no}번지가 내 집이에요! 차고 ${HM[j].slots}칸`); msgT = 4; saveMe(); }
+function moveHome(j) { if (carsN() > HM[j].slots) { say('그 집 차고에는 지금 가진 차가 다 들어가지 않아요'); msgT = 3; return; } ME.home = j; note('home'); dock(); [523, 659, 784, 1047].forEach((f, i) => beep(f, .16, 'triangle', .08, i * .09)); say(`🏡 이제 ${houses[HM[j].i].no}번지가 내 집이에요! 차고 안에서 탈것 버튼을 누르면 내 차를 골라 탈 수 있어요`); msgT = 6; saveMe(); }
 const navH = (i, p, n) => { NAV = { n, x: p.x, z: p.z, y: p.y, F: null }; JB.nT = 0; closeBag(); jsay(`🧭 ${i} ${n}까지 안내할게요`, 2.4); };
 function homeClick(j) {
   const a = j.slice(0, j.indexOf(':') < 0 ? 99 : j.indexOf(':')), b = j.slice(a.length + 1); BG.note = ''; if (a !== 'sell') HS.sell = -1;
   if (a === 'mend' || a === 'away' || a === 'fixs') garClick(a, b);
   if (a === 'up') { const w = upCost(b); if (upL(b) < UPN[b] && ME.won >= w) { spend(w); ME.up[b] = upL(b) + 1; if (b === 'hp') ME.hp = Math.min(hpMax(), ME.hp + 20); if (b === 'en') ME.en = Math.min(enMax(), ME.en + 20); note('up:' + b); BG.note = `${UPS[b][0]} ${UPS[b][1]} ${upL(b)}단계! ${UPS[b][2](upL(b))}`; for (let i = 0; i < 4; i++) noise(.06, 2400, .12, 'bandpass', i * .12); saveMe(); } }
   if (a === 'buy' && unl(b)) HS.buy = b; if (a === 'back') HS.buy = null;
-  if (a === 'col') { const k = HS.buy; if (CPRI[k] && unl(k) && ME.cars.length < slots() && ME.won >= CPRI[k]) { spend(CPRI[k]); const r = { k, c: b }; ME.cars.push(r); HS.last = r; HS.buy = null; dock(); note('car:' + k); BG.note = `${jo(catN(k), '을', '를')} 샀어요! 밖에서 호출하면 바로 와요`; saveMe(); } }
+  if (a === 'col') { const k = HS.buy; if (CPRI[k] && unl(k) && !buyNo(k) && ME.won >= CPRI[k]) { spend(CPRI[k]); const r = { k, c: b }; ME.cars.push(r); HS.last = r; HS.buy = null; if (ME.home && !isP(r) && k !== 'scooter') ME.flag.gr = keyR(r); dock(); note('car:' + k); BG.note = `${jo(catN(k), '을', '를')} 샀어요! ` + (isP(r) ? '접어서 챙겼어요 · 밖에서 탈것 버튼으로 꺼내세요' : (shopOut(r) ? '가게 앞에 세워 뒀어요 · ' : '집으로 보냈어요 · ') + (k === 'scooter' ? '두고 가면 집 앞에 서 있어요' : '두고 가면 집 차고로 돌아가요')); saveMe(); } }
   if (a === 'sell') { const r = ME.cars[+b]; if (r && HS.sell !== +b) HS.sell = +b; else if (r) { HS.sell = -1; const v = HS.v.find(v => v.rec === r); if (v && jobCar(v)) BG.note = '지금 임무에 쓰고 있는 차예요'; else { if (v) v.out = false; if (r.k === 'kart') hideKart(); ME.cars.splice(+b, 1); if (HS.last === r) HS.last = null; earn(CPRI[r.k] / 2, 'sell'); dock(); BG.note = `${jo(catN(r.k), '을', '를')} 팔았어요`; saveMe(); } } }
   if (a === 'call') { const r = callL()[+b]; closeBag(); return callVeh(r); } if (a === 'hgo') { closeBag(); return goHome(); } if (a === 'home') return navH('🏡', homeP(+b), HM[+b].n); if (a === 'shop') { const q = shops.find(q => q.k === b); return navH(q.i, shopPos(q), q.n); }
   if (a === 'tale') { closeBag(); return openTale(SQ[b], JB.src, 1); } if (a === 'yes') { const { q } = HS.tale; closeBag(); note('tale:' + q.id); return takeClue({ q, i: 0 }); } if (a === 'no') { const { b: t, o } = HS.tale; closeBag(); return o ? openOffers(t) : t && MENU[t.k] ? openTill(t) : undefined; }
@@ -176,9 +216,11 @@ function giveStep(dt) {
 }
 dock(); clueOn(); if (!ME.flag.hut) { const [x, z] = toW(hutQ, 1.6, 5.2); go(x, z, hutQ.a + Math.PI - .25); }   // 처음에는 내 오두막 앞에서 시작한다
 function homeStep(dt) {
-  if (TTL.on) return; if (!ME.flag.hut && msgT <= 0 && !BG.on) { ME.flag.hut = 1; jsay('🏚️ 항구 옆 오두막이 내 집이에요 · 호출하면 낡은 자전거가 와요', 6); saveMe(); }
+  if (TTL.on) return; if (!ME.flag.hut && msgT <= 0 && !BG.on) { ME.flag.hut = 1; jsay('🏚️ 항구 옆 오두막이 내 집이에요 · ' + (touch ? '탈것 버튼을' : 'R을') + ' 누르면 낡은 자전거를 꺼내요', 6); saveMe(); }
   if ((HS.t -= dt) < 0) { HS.t = .3; let b = null, e = 70; for (const o of CLUE) { if (!o.on) continue; const d = hyp(o, P.pos); o.g.visible = d < 120; if (d < e) { e = d; b = o; } if (d < 16 && !o.h && msgT <= 0) { o.h = 1; jsay('📜 가까이에 쪽지가 꽂혀 있어요', 2.4); beep(1180, .14, 'sine', .05, 0, 1480); } } HS.near = b; const U = new Set(); for (const m of onJobs()) { const s = m.sq && stepOf(m), k = s && s.o; if (k && !(s.nt && night < .5) && !U.has(k) && hyp(s, P.pos) < 140) { U.add(k); const g = propOf(k); g.position.set(s.x, s.oy ?? TY(s.x, s.z), s.z); g.visible = true; } } for (const k in HS.pr) if (!U.has(k)) HS.pr[k].visible = false; }
+  if (HS.pop) { const q = HS.pop, u = Math.min(1, q.t += dt / .28); q.v.g.scale.setScalar(.2 + .8 * u * (2 - u)); if (u >= 1) HS.pop = null; }
+  if (HS.t === .3) kartHome(); if (P.kart && !P.veh && cur >= 0 && (P.speed > .5 || Math.hypot(stick.x, stick.y) > .12 || keys.KeyW || keys.KeyS || keys.ArrowUp || keys.ArrowDown) && !(HS.gt0 > clock)) { const s = items.find(t => t.own?.on && /셔터$/.test(t.id)); if (s && Math.hypot(s.pos.x - P.pos.x, s.pos.z - P.pos.z) < 7) { s.act(); HS.gt0 = clock + 3; } }   // 카트로 다가가도 차고 셔터가 열린다
   giveStep(dt); if (HS.near) HS.near.g.rotation.y += dt * .8; const h = HS.pr.ghost; if (h?.visible) { h.position.y = TY(h.position.x, h.position.z) + .15 + Math.sin(clock * 2) * .12; h.rotation.y = Math.atan2(P.pos.x - h.position.x, P.pos.z - h.position.z); }
 }
 { const base = updLife; updLife = dt => { base(dt); homeStep(dt); }; }
-Object.assign(window.demo, { taleOn, taleOf, openTale, HS, HM, CPRI, SQ, SQK, CLUE, UPS, BIKE, mine, myVeh, callVeh, callKey, dock, homeClick, openAuto, openUp, openHouse, moveHome, sideJob, startSide, takeClue, sqOf, atHome, rested, hpMax, enMax, upL, slots, homeP, spots, jobBusy, homeCost });
+Object.assign(window.demo, { inGar, homeCall, garR, garCall, foldUp, shopOut, outSave, outBack, buyNo, carsN, openCyc, kartHome, isP, keyR, taleOn, taleOf, openTale, HS, HM, CPRI, SQ, SQK, CLUE, UPS, BIKE, mine, myVeh, callVeh, callKey, dock, homeClick, openAuto, openUp, openHouse, moveHome, sideJob, startSide, takeClue, sqOf, atHome, rested, hpMax, enMax, upL, slots, homeP, spots, jobBusy, homeCost });

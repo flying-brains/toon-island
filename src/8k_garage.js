@@ -17,16 +17,16 @@ function putAway(r) {
   if (r.k === 'kart') { if (!K.on || K.rec !== r) return false; takeHp(r, K.hp ?? 1); hideKart(); if (smO === K) smO = null; return true; }
   const v = vehR(r); if (!v || !v.out || v === P.veh || jobCar(v)) return false; if (v.hk) hkOff(v.hk); if (v.held) return false; if (v.arm) mechFree(v); if (v.mg) magFree(v); if (r.sp && !homeFree(v)) return false; homeVeh(v); return true;
 }
-function clearOut(r) { const L = callL().filter(o => o !== r && putAway(o)).map(o => catN(o.k)); return L.length ? ` · ${jo(L.join(', '), '은', '는')} 돌아갔어요` : ''; }
+function clearOut(r) { const L = callL().filter(o => o !== r && isP(o) === isP(r) && putAway(o)).map(o => catN(o.k)); return L.length ? ` · ${jo(L.join(', '), '은', '는')} 돌아갔어요` : ''; }
 function mendDone(r) { const was = r.br; vhSet(r, 1); note('mend'); for (let i = 0; i < 4; i++) noise(.06, 2400, .14, 'bandpass', i * .13); saveMe(); return was; }
-const mendRow = r => [r.br ? catI(r.k) : '🔧', catN(r.k) + (r.br ? ' <b>고장</b>' : ' 수리'), r.br ? hpTxt(r) + ' · 수리비를 내면 바로 부를 수 있어요' : `내구도 ${pctR(r)}% → 100% · 그냥 두면 돌아가 있는 동안 저절로 회복돼요`, mendW(r), () => { if (mendDone(r)) return callVeh(r); jsay(`🔧 ${jo(catN(r.k), '을', '를')} 새것처럼 고쳤어요!`, 3); }, '', `수리 ${won(mendW(r))}`];
-const callRows = L => [...L.map(r => r.br ? mendRow(r) : [catI(r.k), catN(r.k), (outR(r) ? '📍 나와 있음 · ' : '') + (hurtR(r) ? hpTxt(r) + ' · ' : '') + catD(r.k), 0, () => callVeh(r), '부르기']), ...L.filter(r => !r.br && hurtR(r)).map(mendRow)];
-function brokeCall(r) { putAway(r); openPick(`🔧 ${jo(catN(r.k), '이', '가')} 고장 났어요`, callRows([r, ...callL().filter(o => o !== r)])); }
+const mendRow = r => [r.br ? catI(r.k) : '🔧', catN(r.k) + (r.br ? ' <b>고장</b>' : ' 수리'), r.br ? hpTxt(r) + ' · 수리비를 내면 바로 부를 수 있어요' : `내구도 ${pctR(r)}% → 100% · 그냥 두면 돌아가 있는 동안 저절로 회복돼요`, mendW(r), () => { if (mendDone(r) && canHere(r)) return callVeh(r); jsay(`🔧 ${jo(catN(r.k), '을', '를')} 새것처럼 고쳤어요!`, 3); }, '', `수리 ${won(mendW(r))}`];
+const callRows = L => [...L.map(r => r.br ? mendRow(r) : [catI(r.k), catN(r.k), (outR(r) ? '📍 나와 있음 · ' : '') + (hurtR(r) ? hpTxt(r) + ' · ' : '') + catD(r.k), 0, () => isP(r) && outR(r) ? foldUp(r) : callVeh(r), isP(r) ? outR(r) ? '접기' : '꺼내기' : atH(r) ? '고르기' : '부르기']), ...L.filter(r => !r.br && hurtR(r)).map(mendRow)];
+function brokeCall(r) { putAway(r); openPick(`🔧 ${jo(catN(r.k), '이', '가')} 고장 났어요`, callRows([r, ...callL().filter(o => o !== r && canHere(o))])); }
 function brokeTxt(o) { const r = recOf(o); return r ? `🔧 ${jo(catN(r.k), '이', '가')} 완전히 망가졌어요 · 수리비를 내거나 ${Math.round(healT(r) / 60) || 1}분쯤 기다려야 다시 탈 수 있어요` : ''; }
 // 카센터 접수대: 20% 싸게 고친다
 VIEW.mend = () => { const L = callL(); return ['🔧 뚝딱 카센터', `<small class="fx">다른 곳에서 고칠 때보다 20% 싸요</small><div class="list">${L.map((r, j) => rowH(catI(r.k), catN(r.k) + (r === BIKE || r.sp ? '' : ' ' + sw(r.c)), hpTxt(r) || '🛡️ 멀쩡해요', hurtR(r) ? hb('fixs:' + j, `수리 ${won(mendW(r, 1))}`, 'go', ME.won < mendW(r, 1)) : '<span class="nw">100%</span>')).join('')}</div>`]; };
 function openMend() { openBag('mend'); }
-const garBtn = (r, j, out) => (hurtR(r) ? hb('mend:' + j, `수리 ${won(mendW(r))}`, 'go', ME.won < mendW(r)) : '') + (outR(r) ? hb('away:' + j, '보내기') : r.br ? '' : hb('call:' + j, '부르기', '', !out));
+const garBtn = (r, j, out) => (hurtR(r) ? hb('mend:' + j, `수리 ${won(mendW(r))}`, 'go', ME.won < mendW(r)) : '') + (outR(r) ? hb('away:' + j, isP(r) ? '접기' : '보내기') : r.br ? '' : canHere(r) ? hb('call:' + j, isP(r) ? '꺼내기' : '부르기', '', !out) : `<span class="nw">${ME.home ? '차고에서' : '집 앞에서'}</span>`);
 function garClick(a, b) {
   const r = callL()[+b]; if (!r) return; if (a === 'away') { BG.note = putAway(r) ? `${jo(catN(r.k), '을', '를')} 돌려보냈어요` : '지금은 돌려보낼 수 없어요'; return; }
   const w = mendW(r, a === 'fixs'); if (!hurtR(r) || !spend(w)) return; mendDone(r); BG.note = `🔧 ${jo(catN(r.k), '을', '를')} 새것처럼 고쳤어요!`;
@@ -38,6 +38,6 @@ function garStep(dt) {
 }
 function vhKeep() { const F = ME.flag.vh = {}; for (const r of [BIKE, ...Object.values(SPR)]) if (hurtR(r)) F[r.k] = [hpR(r), r.br ? 1 : 0]; }
 { const F = ME.flag.vh; if (F && typeof F === 'object') for (const r of [BIKE, ...Object.values(SPR)]) { const e = F[r.k]; if (Array.isArray(e) && Number.isFinite(e[0])) { r.hp = clamp(e[0], 0, 1); r.br = e[1] ? 1 : 0; } } for (const r of callL()) { const v = vehR(r); if (v && v !== K && hurtR(r)) v.hp = r.br ? 0 : hpR(r); } }
-addEventListener('pagehide', () => { vhKeep(); saveMe(); });
+dock(); addEventListener('pagehide', () => { vhKeep(); saveMe(); });   // 차고에 넣어 둔 특수 차량까지 제자리에
 { const base = updLife; updLife = dt => { base(dt); if (!TTL.on) garStep(dt); }; }
 Object.assign(window.demo, { GR, hpR, recOf, vehR, outR, mendW, hurtR, putAway, clearOut, callRows, brokeCall, brokeTxt, openMend, garClick, vhSet, takeHp, healT, vhKeep });

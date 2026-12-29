@@ -28,7 +28,7 @@ function posOk() {
 }
 function posKeep() {
   if (!PS?.on) return; if (posOk()) { const q = P.sit ? P.sit.e : P.pos; PS.p = [q.x, q.y, q.z, P.yaw, P.veh || P.kart ? 1 : 0].map(v => +v.toFixed(2)); }
-  ME.flag.at = { t: +((todGo ?? tod) % 24).toFixed(3), p: PS.p };
+  ME.flag.at = { t: +((todGo ?? tod) % 24).toFixed(3), p: PS.p }; ME.flag.vo = outSave();   // 집 밖에 나와 있는 내 차도 그 자리에 다시 둔다
 }
 function posTick(dt) { if (!PS?.on || (PS.t -= dt) > 0) return; PS.t = .5; posKeep(); if ((PS.s -= .5) <= 0) { PS.s = 10; BG.dirty = true; } }
 // 시작을 누르면 되돌린다.  자리까지 되돌렸으면 true
@@ -36,7 +36,7 @@ function posBack() {
   PS.on = true; const o = ME.flag.at; if (!o || typeof o !== 'object') return false; if (Number.isFinite(o.t)) { tod = ((o.t % 24) + 24) % 24; todGo = null; }
   const q = o.p; if (!Array.isArray(q) || q.length < 5 || !q.every(Number.isFinite) || Math.max(Math.abs(q[0]), Math.abs(q[2])) > HALF) return false;
   const [x, y, z, yaw, car] = q; P.kart = false; P.fly = P.k = null; go(x, z, yaw, y); const h = y - TY(x, z) > 25 ? null : lotAt(x, z, .5); if (h) { ensure(h.i); if (cur !== h.i) moveIn(h.i); }   // 집 안의 바닥과 벽부터 있어야 그 자리에 설 수 있다
-  gather(P.pos, 7); let b = null; for (const road of car ? [0, 1] : [1]) for (const r of [0, .7, 1.4, 2.2, 3.2, 4.5, 6]) for (let i = 0; i < (r ? 12 : 1) && !b; i++) { const a = fanYaw(yaw + Math.PI / 2, i), X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (!road && roadGap(X, Z) < 1) continue; b = clearAt(X, Z, r ? P.pos.y : floorAt(P.pos, .16, y + .6), P.r, P.H); if (!r && b) P.pos.y = b.y; }
+  outBack(ME.flag.vo); gather(P.pos, 7); let b = null; for (const road of car ? [0, 1] : [1]) for (const r of [0, .7, 1.4, 2.2, 3.2, 4.5, 6]) for (let i = 0; i < (r ? 12 : 1) && !b; i++) { const a = fanYaw(yaw + Math.PI / 2, i), X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (!road && roadGap(X, Z) < 1) continue; b = clearAt(X, Z, r ? P.pos.y : floorAt(P.pos, .16, y + .6), P.r, P.H); if (!r && b) P.pos.y = b.y; }
   if (b) P.pos.copy(b); else P.pos.y = floorAt(P.pos, .16, y + .6); P.vis = P.pos.y; PS.p = [P.pos.x, P.pos.y, P.pos.z, yaw, 0]; if (Math.hypot(x - 60, z - 474) > 150) TTL.sw = 0; return true;   // 먼 곳이면 제목 카메라에서 날아가지 않고 바로 바뀐다
 }
 Object.assign(window.demo, { PS, posOk, posKeep, posBack, titleGo });

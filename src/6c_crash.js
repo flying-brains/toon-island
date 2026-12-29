@@ -91,8 +91,8 @@ function updBump() { for (const o of BMP) { const g = carG(o); if (!g.visible) c
 function repair(o) { if (!o.dn) return; o.dn = 0; if (o !== K) unflat(o); o.dmg = null; const g = carG(o); if (o.bmp) for (const b of Object.values(o.bmp)) if (b.bump) { g.remove(b); b.geometry.dispose(); } o.bmp = null; BMP.delete(o); for (const m of g.children) { m.stO = m.fO = null; if (m.g0) { m.geometry = m.g0; m.g1.attributes.position.copy(m.g0.attributes.position); m.g1.attributes.position.needsUpdate = true; m.dead.clear(); } if (m.p0) m.position.copy(m.p0); } }
 // ---------------------------------------------------------------- 전복: 차를 옆으로 구르는 상자로 본다.  tp = { a 구른 각, w 도는 속도, r 멈춤, t 멈춘 시간, up 세우는 중 }
 // +a는 왼쪽(-x)으로 넘어가는 쪽.  받침 모서리 너머로 무게중심이 가면 넘어가고, 면이 땅에 닿을 때마다 힘을 잃는다
-// 넘어가기 쉬운 정도: g 비탈과 급회전, hit 충돌, slam 비탈에 떨어질 때, low 아주 낮은 턱에 걸렸을 때 (1보다 작을수록 잘 버틴다)
-const TK = { g: .77, hit: 1, slam: .77, low: .3 }, lowK = h => clamp(h / 1.3, TK.low, 1);
+// 넘어가기 쉬운 정도: g 비탈과 급회전, hit 차끼리 충돌, wall 벽이나 사물을 받았을 때(hit에 곱한다), slam 비탈에 떨어질 때, low 아주 낮은 턱에 걸렸을 때 (1보다 작을수록 잘 버틴다)
+const TK = { g: .77, hit: 1, wall: .65, slam: .77, low: .3 }, lowK = h => clamp(h / 1.3, TK.low, 1);
 const HPI = Math.PI / 2, tipB = S => S.tb ??= S.hw < .5 ? { w: .5, h: .6, g: 1.1 * TK.g } : S.ride ? { w: S.hw, h: .55, g: TK.g } : { w: S.hw, h: S.h * .5, g: (S.R ? 1 : 1.15) * TK.g };
 const canUp = o => o === K || !!o.S?.ride;   // 사람 힘으로 세울 수 있는 것: 카트와 작은 탈것(바이크, 사륜 바이크 등).  더 큰 차는 뒤집히면 끝이다
 const rolled = o => !!o.tp && (o.tp.up !== undefined || Math.cos(o.tp.a) < .93), tipable = S => !S.boat && !S.air && !S.mech && !S.hover && !S.trl;   // 메카는 네 발로 버틴다
@@ -128,7 +128,7 @@ function kartTip(dt) { const w = dt > 0 ? wrapA(P.yaw - (K.y0 ?? P.yaw)) / dt : 
 // 충돌 하나를 차 하나에 적용한다.  (nx, nz) 밀리는 방향, dv 잃은 속도
 function bumpX(o, S, n, cx, cz, dv, me = true) {
   if (me && (o !== K || dv > 4.5)) hurt(o, S, dv); if (dv < 2.2) return; const [x, y, z] = posO(o), yaw = me ? P.yaw : o.yaw, s = Math.sin(yaw), c = Math.cos(yaw), X = cx - x, Z = cz - z; boom(dv / 19, cx, y + .1, cz, me, paintOf(o), n.x, n.z);
-  dent(o, S, X * c - Z * s, X * s + Z * c, n.x * c - n.z * s, n.x * s + n.z * c, clamp((dv - 2) * .036, 0, .4) / Math.sqrt(S.tough || 1)); tipHit(o, S, (n.x * c - n.z * s) * dv * (n.top === undefined ? 1 : lowK(n.top - y + .5)));
+  dent(o, S, X * c - Z * s, X * s + Z * c, n.x * c - n.z * s, n.x * s + n.z * c, clamp((dv - 2) * .036, 0, .4) / Math.sqrt(S.tough || 1)); tipHit(o, S, (n.x * c - n.z * s) * dv * TK.wall * (n.top === undefined ? 1 : lowK(n.top - y + .5)));
 }
 function jolted(b, o, S, dx, dz, cx, cz, dv, side) {   // 차끼리 부딪혔을 때 (kick에서)
   if (b.me) hurt(o, S, dv); if (dv > 2.2) { const s = Math.sin(b.yaw), c = Math.cos(b.yaw), X = cx - b.x, Z = cz - b.z; dent(o, S, X * c - Z * s, X * s + Z * c, side / dv, (dx * s + dz * c) / dv, clamp((dv - 1.5) * .045, 0, .42) / Math.sqrt(S.tough || 1)); if (!b.me && dv > 1.5) hazard(o, S); } if (b.me || b.tc || !S.lean) tipHit(o, S, side);

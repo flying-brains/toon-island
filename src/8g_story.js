@@ -12,7 +12,7 @@ function stCar() { if (ST.car) return ST.car; const m0 = matSet; matSet = 'w'; c
 function stCarAt(x, z, yaw) { const v = stCar(); if (v === P.veh) { repair(v); v.hp = 1; return; } v.held = false; v.home = { x, z, y: TY(x, z), yaw }; homeVeh(v); }
 function stCarOff() { const v = ST.car; if (!v || v === P.veh) return; v.held = false; v.home = limbo(95); homeVeh(v); }
 const talkTo = k => { const y = SQ[k].by; return () => see(y.x, y.z, `${y.n}에게 가서 이야기하기`, { n: y.n }); };
-function hasCar() { return ME.cars.some(r => r.k !== 'board'); }   // 자전거보다 빠른 것을 샀다
+function hasCar() { return ME.cars.some(r => r.k !== 'board' && r.k !== 'fbike'); }   // 자전거보다 빠른 것을 샀다
 const STORY = [
   { n: '낯선 아침', won: 15000, re: '바다에서 건져졌다는 나는 아무것도 기억나지 않는다. 의사는 내 부품이 이 섬 것이 아니라고 했다. 가슴에는 별 모양 빈칸이 다섯 개 있다.', b: [
     { s: () => sh_(LETTER[0], LETTER[1], '편지 읽기', '오두막 앞에 놓인 편지 읽기', { o: 'letter' }), end: [
@@ -50,7 +50,7 @@ const STORY = [
       ...(hasCar() ? [] : [['tuner', '버섯 숲? 거기까지 1킬로미터가 넘는데, 설마 저 낡은 자전거로 가려고?'], ['me', '…안 되나요?'],
         ['tuner', '도착하기 전에 체인이 먼저 기억을 잃을걸. 자, 조사비 이만 원! 부릉 오토샵에서 스쿠터라도 한 대 사.'], ['me', '공짜 상담에 돈까지 주시다니. 이 가게, 괜찮은 거예요?']])] },
     { skip: hasCar, on: () => { if (!ME.flag.adv) { ME.flag.adv = 1; earn(20000, 'story'); } }, s: () => { const p = shopPos(shops.find(q => q.k === 'auto')); return see(p.x, p.z, '부릉 오토샵에서 새 탈것 사기', { y: p.y - .9, n: '부릉 오토샵' }); }, chk: () => hasCar() && !BG.on, end: () => ME.flag.adv !== 1 ? null : (ME.flag.adv = 2, [
-      ['sys', '「새 탈것 감지. 자전거가 조금 서운해합니다.」'], ['me', '미안해. 그래도 네가 영원한 1호야.'], ['sys', '「새 탈것은 섬 어디서든 부를 수 있습니다. 이제 통통 버섯 숲으로 가십시오.」']]) },
+      ['sys', '「새 탈것 감지. 자전거가 조금 서운해합니다.」'], ['me', '미안해. 그래도 네가 영원한 1호야.'], ['sys', '「새 탈것은 두고 가면 집으로 돌아갑니다. 자전거는 접어서 가지고 다닙니다. 이제 통통 버섯 숲으로 가십시오.」']]) },
     { mem: 1, s: () => see(CAP[0], CAP[1], '버섯 숲에서 첫 기억 조각 찾기', { y: TY(...CAP) + 5.2, oy: TY(...CAP) + 5.9, o: 'mem', n: '기억 조각' }), hint: '🍄 달리면서 작은 버섯부터 밟고 튀어 올라 보세요', end: [
       ['mem', '커다란 창밖으로 별이 강물처럼 흐른다. 작은 두 손이 유리창에 찰싹 붙어 있다.'],
       ['voice', '“창문에 기대지 말랬지. 그 문, 고장 났다니까.”'],

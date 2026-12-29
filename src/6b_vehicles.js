@@ -35,8 +35,9 @@ const CARS = Object.fromEntries(Object.entries({
 }).map(([k, o]) => [k, { ...VS.car, ...o }]));
 // 차종별 제원: [최고속도 m/s, 험로에서 낼 수 있는 속도 비율, 등판각(도), 튼튼함].  최고속도는 도로 위 주민 차(승용차 평균 11)의 1.5배쯤
 const SPEC = { sedan: [17.5, .6, 20, 1], taxi: [17.5, .6, 20, 1], camper: [15, .5, 19, 1.4], pickup: [17, .82, 26, 1.4], suv: [18, .85, 27, 1.35], van: [16, .55, 19, 1.2], sport: [22, .4, 18, .7], mini: [15.5, .55, 19, .75], jeep: [17, .95, 32, 1.5], police: [18.5, .65, 21, 1.2], truck: [14.5, .5, 19, 1.6], fire: [14.5, .5, 19, 2], amb: [17, .55, 19, 1.4],
-  tractor: [8, 1, 26, 1.8], scooter: [12.5, .5, 18, .5], moto: [19.5, .7, 25, .6], cycle: [9, .6, 18, .4], board: [8, .25, 18, .5], kick: [10.5, .35, 18, .4], atv: [14, .95, 35, .9], dump: [11.5, .8, 24, 2.6], mixer: [11.5, .7, 21, 2.6], dozer: [6, 1, 30, 3], digger: [5, 1, 28, 2.6], roller: [6, .75, 19, 2.6], lift: [8, .4, 18, 1.4] };
+  tractor: [8, 1, 26, 1.8], scooter: [12.5, .5, 18, .5], moto: [19.5, .7, 25, .6], cycle: [9, .6, 18, .4], fbike: [9.8, .6, 18, .5], board: [8, .25, 18, .5], kick: [10.5, .35, 18, .4], atv: [14, .95, 35, .9], dump: [11.5, .8, 24, 2.6], mixer: [11.5, .7, 21, 2.6], dozer: [6, 1, 30, 3], digger: [5, 1, 28, 2.6], roller: [6, .75, 19, 2.6], lift: [8, .4, 18, 1.4] };
 for (const k of ['cycle', 'board', 'kick']) VS[k].lite = 1;   // 가벼워서 울타리를 부수지 못한다
+VS.fbike = { ...VS.cycle, n: '접이식 자전거' };   // 자전거포에서 파는 것: 모양은 자전거와 같다
 VS.moto.whl = [.7, .3, .78]; VS.cycle.whl = [.5, .3, .6]; VS.atv.whl = [.52, .27, .5];   // 윌리: [뒷바퀴 축 거리, 바퀴 반지름, 드는 각]
 const KTOP = 14.5, FAST = 1.15;   // KTOP 카트의 최고속도.  FAST 플레이어가 모는 땅·물 탈것 전체의 속도 배율 (표의 최고속도와 후진 속도에 곱한다)
 const spec = (S, k) => { const q = SPEC[k]; S.t0 ??= S.top; S.top = (q ? q[0] : S.t0) * FAST; if (q) { S.dirt = q[1]; S.climb = Math.tan(q[2] * Math.PI / 180); S.tough = q[3]; } return S; };
@@ -200,7 +201,7 @@ const rideG = {}; function rideModel(k, c) {   // 종류와 색이 같으면 모
   const S = VS[k], m0 = matSet; matSet = 'w'; const R = RIDE[k], q = rideG[k + c] ??= Object.keys(R).map(n => { const g = part(() => R[n](c)); return [n, g]; }); matSet = m0;
   const g = new THREE.Group(), o = {}; for (const [n, p] of q) { const e = p.clone(); if (n === 'fork') { e.position.z = S.fz; e.rotation.y = .3; } if (n === 'crank') e.position.set(0, .3, -.03); if (n === 'wheel') { e.position.set(0, .3, -.5); const f = p.clone(); f.position.set(0, .3, .14); o.fork.add(f); o.sp = [e, f]; } g.add(e); o[n] = e; } return [g, { fork: o.fork, crank: o.crank, cr: 0, ...(o.sp && { sp: o.sp }) }];
 }
-function addRide(k, c, x, y, z, yaw) { const [g, o] = rideModel(k, c); return addVeh(k, g, x, y, z, yaw, o); }
+function addRide(k, c, x, y, z, yaw) { if (k === 'fbike') { const [g, o] = rideModel('cycle', c); return addVeh('cycle', g, x, y, z, yaw, { ...o, S: VS.fbike, kind: k }); } const [g, o] = rideModel(k, c); return addVeh(k, g, x, y, z, yaw, o); }
 // 팔·다리 하나를 목표점까지 뻗는다. t: 목표(세계 좌표), len: 팔다리 길이
 function reach3(l, t, len, lo = .6, hi = 1.5) { bot.worldToLocal(t).sub(l.position); const d = t.length() || 1; t.divideScalar(d); l.rotation.z = Math.asin(clamp(t.x, -1, 1)); l.rotation.x = Math.atan2(-t.z, -t.y); l.scale.y = clamp(d / len, lo, hi); }
 const softV = (v, m) => m * Math.tanh(v / m);   // 도는 빠르기의 위쪽을 눌러, 30fps에서 거꾸로 도는 것처럼 보이지 않게 한다
@@ -244,7 +245,7 @@ function exitVeh() {
   const v = P.veh, S = v.S; if (v.arm?.s && !v.sink) return mechDown(v); if ((v.vy || v.rmp && !v.rmp.up || v.tp && !v.tp.r) && !S.air && !S.boat && !v.sink) return; if (S.air && !v.done && v.pos.y - airFloor(v.pos) > .5) { v.t = -1; v.land = !v.land; say(v.land ? '착륙합니다…' : '착륙 취소'); return; } v.done = false; park(v); gather(v.pos, 6);
   // 마른 땅이나 부두를 먼저 찾고, 없으면 물로 내린다
   const q = V3(), Y = v.sink ? Math.max(v.pos.y, waterY(v.pos.x, v.pos.z)) : v.pos.y; let ok = null; for (const wet of [0, 1]) for (const r of [S.hw + .5, S.hw + 1.1, S.hl + .6, S.hl + 1.4]) for (let i = 0; i < 12 && !ok; i++) { const a = v.yaw + Math.PI / 2 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 6; q.set(v.pos.x + Math.sin(a) * r, 0, v.pos.z + Math.cos(a) * r); const f = floorAt(q, .16, Y + (S.boat ? 1.9 : .6)), w = waterY(q.x, q.z); if (labIn(q.x, q.z) !== labIn(v.pos.x, v.pos.z) || !wet && f < w - .3 || !S.boat && Math.abs(f - Y) > 1.3 || floorCol && v.cols.includes(floorCol)) continue; const o = q.clone(); o.y = f; pushOut(o, P.r, f, f + P.H, .42); if (Math.hypot(o.x - q.x, o.z - q.z) < .04) { q.y = f; ok = q.clone(); } }
-  if (!ok) { ok = v.pos.clone(); ok.y = v.sink ? Math.max(ok.y + S.h, ground(ok.x, ok.z)) : ok.y + S.h; } P.pos.copy(ok); P.vis = ok.y; P.vy = 0; P.ground = true; P.yaw = Math.atan2(v.pos.x - ok.x, v.pos.z - ok.z); beep(200, .2, 'sawtooth', .04, 0, 90); const tip = v.sink ? jo(S.n, '이', '가') + ' 물에 잠겼어요' + (v.npc ? '' : ' · 멀리 가면 원래 자리로 돌아가요') : v.npc || v.pool || vehTip++ ? '' : '멀리 가면 ' + jo(S.n, '은', '는') + ' 원래 자리로 돌아가요'; if (tip) { say(tip); msgT = 2.6; }
+  if (!ok) { ok = v.pos.clone(); ok.y = v.sink ? Math.max(ok.y + S.h, ground(ok.x, ok.z)) : ok.y + S.h; } P.pos.copy(ok); P.vis = ok.y; P.vy = 0; P.ground = true; P.yaw = Math.atan2(v.pos.x - ok.x, v.pos.z - ok.z); beep(200, .2, 'sawtooth', .04, 0, 90); const tip = v.sink ? jo(S.n, '이', '가') + ' 물에 잠겼어요' + (v.npc ? '' : ' · 멀리 가면 원래 자리로 돌아가요') : v.npc || v.pool || vehTip++ ? '' : '멀리 가면 ' + jo(S.n, '은', '는') + (!v.mine ? ' 원래 자리로 돌아가요' : isP(v.rec || {}) ? ' 저절로 접어서 챙겨요' : ' 집으로 돌아가요'); if (tip) { say(tip); msgT = 2.6; }
 }
 const airFloor = p => Math.max(floorAt(p, .9, p.y + .6), waterY(p.x, p.z), TY(p.x, p.z));
 
@@ -282,7 +283,7 @@ function driveVeh(dt, ix, iz) {
     else { const f = S.hover ? hovF(P.pos, oy + .32) : floorAt(P.pos, .3, oy + .32), dd = Math.hypot(P.pos.x - ox, P.pos.z - oz); if (!floorCol && f - oy > dd * 1.1 + .06 || f > oy + .33) bad = true; else if (f >= oy - .3 && v.vy <= 0) { P.pos.y = f; if (v.vy < -5) v.slam = v.vy; v.vy = 0; v.lift = floorCol?.jump ? Math.max(0, (f - oy) / (dt / n)) : 0; if (v.fly) landed(v); }
       else { if (v.lift > 1.2) { v.vy = v.lift; v.fly = { x: ox, z: oz, t: clock }; noise(.25, 500, .16); } v.lift = 0; v.vy -= 13 * dt / n; P.pos.y = Math.max(f, oy + v.vy * dt / n); if (P.pos.y === f) { if (v.vy < -5) { v.slam = v.vy; v.hard = !v.fly && v.vy < -8; } v.vy = 0; if (v.fly) landed(v); } }
       if (!bad && !S.hover && !floorCol && P.pos.y === f && f - TY(P.pos.x, P.pos.z) > .02) { v.sink = .001; v.vy = 0; noise(.7, 800, .3); say(jo(S.n, '이', '가') + ' 물에 빠졌어요!'); msgT = 2.6; } }
-    if (bad) { P.pos.set(ox, oy, oz); const g = Math.sign(v.v) || 1, a = Math.abs(v.v); if (a > 3) bumpX(v, S, { x: -fx * g, z: -fz * g }, ox + fx * S.hl * g, oz + fz * S.hl * g, a); if (a > 6) tipHit(v, S, (st || Math.random() - .5) * a * .7 * lowK(.5)); v.v *= -.15; if (v.hv) { v.hv.x *= -.2; v.hv.z *= -.2; } if (v.k) { v.k.x *= -.3; v.k.z *= -.3; } break; }
+    if (bad) { P.pos.set(ox, oy, oz); const g = Math.sign(v.v) || 1, a = Math.abs(v.v); if (a > 3) bumpX(v, S, { x: -fx * g, z: -fz * g }, ox + fx * S.hl * g, oz + fz * S.hl * g, a); if (a > 6) tipHit(v, S, (st || Math.random() - .5) * a * .7 * lowK(.5) * TK.wall); v.v *= -.15; if (v.hv) { v.hv.x *= -.2; v.hv.z *= -.2; } if (v.k) { v.k.x *= -.3; v.k.z *= -.3; } break; }
   }
   if (S.whl) wheelie(v, S, dt); if (!S.boat && !S.hover && !S.mech) joltStep(v, S, v.v, dt, v.sink || v.vy || v.fly || v.rmp || v.tp ? 0 : joltK(v));
   skid(v, P.pos.x, P.pos.y, P.pos.z, P.yaw, S, !S.boat && !S.mech && !S.hover && !v.sink && !v.vy && !v.tp && (v.k && Math.hypot(v.k.x, v.k.z) > 1.6 || (off || th * v.v < 0) && Math.abs(v.v) > 5 || S.gl && Math.abs(st) > .8 && Math.abs(v.v) * S.w > S.gl * 1.3)); if (v.k) drag(v, dt);
@@ -331,9 +332,10 @@ function trac(S, dir, off, th, dt) {
 }
 // ---------------------------------------------------------------- 내구도: 타고 있는 차가 부딪히면 hp(1~0)가 준다.  카트는 K에 적는다.  dv: 잃은 속도
 let smO = null; const NOENG = new Set(['cycle', 'board', 'kick']);
+const toughOf = o => (o === K ? KS : o.S).tough * (o === K || o.mine || VG?.on && !o.npc && (o.type === 'monster' ? GATE.monster.own() : recOf(o)) ? 2 : 1);   // 내 탈것은 두 배로 튼튼하다
 function hurt(o, S, dv) {
-  if (!S.tough || dv < 2.5 || o.hurtT > clock || o.hp === 0) return; o.hurtT = clock + .3; crashMe(S, dv); o.hp = Math.max(0, (o.hp ?? 1) - (dv - 1.5) * .022 / S.tough); if (o.hp < .03) o.hp = 0; if (!NOENG.has(o.type)) smO = o;
-  if (o.hp === 0) { say(brokeTxt(o) || (o === K ? '카트가 고장 났어요 · 내려서 새로 부르세요' : jo(S.n, '이', '가') + ' 고장 났어요 · 내려서 다른 차를 타세요')); msgT = 4; noise(.5, 220, .3); beep(220, .7, 'sawtooth', .05, .1, 45); }
+  if (!S.tough || dv < 2.5 || o.hurtT > clock || o.hp === 0) return; o.hurtT = clock + .3; crashMe(S, dv); o.hp = Math.max(0, (o.hp ?? 1) - (dv - 1.5) * .022 / toughOf(o)); if (o.hp < .03) o.hp = 0; if (!NOENG.has(o.type)) smO = o;
+  if (o.hp === 0) { say(brokeTxt(o) || (o === K ? '카트가 고장 났어요 · 내려서 멀리 가면 집으로 돌아가요' : jo(S.n, '이', '가') + ' 고장 났어요 · 내려서 다른 차를 타세요')); msgT = 4; noise(.5, 220, .3); beep(220, .7, 'sawtooth', .05, .1, 45); }
 }
 // 연기: 마지막으로 상한 차의 엔진에서만.  덩어리 16개를 돌려 쓰고, 연기가 없으면 그리지 않는다
 const SM = [...Array(16)].map(() => ({ t: 0 })), smIM = (() => { const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), basic({ color: '#ffffff', transparent: true, opacity: .34, depthWrite: false }, false), 16); im.frustumCulled = false; im.visible = false; for (let i = 0; i < 16; i++) im.setColorAt(i, white); scene.add(im); return im; })(); let smI = 0, smT = 0, smOn = false;

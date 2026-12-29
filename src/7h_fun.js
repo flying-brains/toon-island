@@ -104,7 +104,7 @@ function hovDrift(v, T, dt) {   // hv: 실제로 나아가는 속도.  머리를
 // 상대 차: rmC 이때까지 닿아 있다, rmH 다음 충돌을 셀 때, rmE 다음 연출.  RAM 주저앉는 중인 차 → 지난 시간
 const RAM = new Map(), ramT = { o: null, x: 0, z: 0 };
 function ramWear(o, q) {
-  o.hp = Math.max(0, (o.hp ?? 1) - q / (o === K ? KS : o.S).tough); if (o.hp < .03) o.hp = 0; if (!NOENG.has(o.type)) smO = o; if (o.hp) return;
+  o.hp = Math.max(0, (o.hp ?? 1) - q / toughOf(o)); if (o.hp < .03) o.hp = 0; if (!NOENG.has(o.type)) smO = o; if (o.hp) return;
   if (o === K) { K.flat = 1; K.tp = K.k = null; kartG.scale.y = .13; K.space.cols[0].on = false; K.item.pos.y = -999; smO = null; } else if (o.S.work || o.S.mech || o.S.hover || o.S.ram || o.S.trl || o.H) return; else { o.tp = o.k = o.lie = o.sh = null; o.fell = o.fa = 0; o.space.cols = []; o.out = true; RAM.set(o, 0); }
   FX.t = 0; boom(.6, ramT.x, P.pos.y + .7, ramT.z, true, paintOf(o)); beep(420, .5, 'triangle', .06, 0, 70); P.veh.v *= .7;
 }
