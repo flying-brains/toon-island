@@ -1,6 +1,6 @@
 // ================================================================ 메인 스토리 「별에서 온 배달부」
 // 진행은 ME.flag에 숫자로 저장한다: stc 장(0부터), sts 그 장의 몇 번째 대목, mem 찾은 기억 조각 수.  대목마다 단계 하나짜리 임무(sq 'main')를 만들어 길 안내와 표시를 그대로 쓴다
-// 대목 b = { s 단계를 만드는 함수, who 말을 걸 사람(SQ의 이름), hi 그 사람이 부르는 말, talk 나눌 이야기, end 단계를 마친 뒤의 이야기, at 이야기하며 볼 곳, on 시작할 때, chk(dt, 임무) 참이면 끝, skip 참이면 건너뛴다 }.  장의 act는 그 장부터 시작하는 막
+// 대목 b = { s 단계를 만드는 함수, who 말을 걸 사람(STP의 이름), hi 그 사람이 부르는 말, talk 나눌 이야기, end 단계를 마친 뒤의 이야기, at 이야기하며 볼 곳, on 시작할 때, chk(dt, 임무) 참이면 끝, skip 참이면 건너뛴다 }.  장의 act는 그 장부터 시작하는 막
 var ST = { on: false, re: 0, t: 0, u: 0, hit: 0, bt: 0, car: null, mg: null, n: 0 }, DL = null;
 const WHO = { me: ['🤖', '나'], fisher: ['🎣', '늙은 어부'], doc: ['🩺', '포근의원 의사'], tuner: ['🔩', '개조실 주인'], mech: ['🔧', '서킷 정비사'], letter: ['✉️', '오두막에 놓인 편지'], sys: ['📟', '가슴에서 나는 소리'], mem: ['✨', '되살아난 기억'], voice: ['💫', '누군가의 목소리'], ufo: ['🛸', '하늘의 목소리'], car: ['🏎️', '파란 번개'] };
 const memN = () => clamp(ME.flag.mem | 0, 0, 5), stBeat = () => STORY[ME.flag.stc | 0]?.b[ME.flag.sts | 0], stJob = () => ME.jobs.find(m => m.sq === 'main'), roomAt = (k, x, z) => { const q = shops.find(q => q.k === k), w = toW(q, x, z); return { x: w[0], z: w[1], y: q.y + 1.1 }; };
@@ -11,7 +11,7 @@ const PITS = [[304, 380.3], [312, 380.3]], HILL = { x: 90, z: 320 }, BAIT = [76,
 function stCar() { if (ST.car) return ST.car; const m0 = matSet; matSet = 'w'; const l = limbo(95), v = addVeh('car', mkCar('sport', '#2f6fd0', 0), l.x, l.y, l.z, 0, { S: { ...CARS.sport, n: '파란 번개', i: '⚡' }, kind: 'sport', c: '#2f6fd0' }); matSet = m0; v.story = 1; return ST.car = v; }
 function stCarAt(x, z, yaw) { const v = stCar(); if (v === P.veh) { repair(v); v.hp = 1; return; } v.held = false; v.home = { x, z, y: TY(x, z), yaw }; homeVeh(v); }
 function stCarOff() { const v = ST.car; if (!v || v === P.veh) return; v.held = false; v.home = limbo(95); homeVeh(v); }
-const talkTo = k => { const y = SQ[k].by; return () => see(y.x, y.z, `${y.n}에게 가서 이야기하기`, { n: y.n }); };
+const talkTo = k => { const y = STP[k].by; return () => see(y.x, y.z, `${y.n}에게 가서 이야기하기`, { n: y.n }); };
 function hasCar() { return ME.cars.some(r => r.k !== 'board' && r.k !== 'fbike'); }   // 자전거보다 빠른 것을 샀다
 const STORY = [
   { n: '낯선 아침', won: 15000, re: '바다에서 건져졌다는 나는 아무것도 기억나지 않는다. 의사는 내 부품이 이 섬 것이 아니라고 했다. 가슴에는 별 모양 빈칸이 다섯 개 있다.', b: [

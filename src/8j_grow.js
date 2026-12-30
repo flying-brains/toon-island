@@ -1,7 +1,7 @@
 // ================================================================ 성장: 탈것 해금과 빌려 타기, 이야기로 얻는 특수 차량, 가 본 곳만 열리는 빠른 이동
 // ME.flag.wp 열린 웨이포인트 { 명소 id 또는 's' + 가게 번호: 1 }, ME.flag.gf 알려 준 선물 { 이름: 1 }, ME.flag.stk 새 차 소식을 알린 장, ME.flag.aff 살 수 있다고 알려 준 탈것
 var VG = { on: 0, t: 0, q: [] };
-const chN = () => ME.flag.stc | 0, sqD = k => !!ME.sq[k]?.d;
+const chN = () => ME.flag.stc | 0, hadV = k => !!ME.flag.had?.[k];
 // ---------------------------------------------------------------- 오토샵: 이야기 몇 장을 마치면 들어오는지 (없으면 처음부터)
 var UNL = { kart: 2, mini: 3, atv: 3, van: 4, sedan: 4, taxi: 4, moto: 5, pickup: 5, tuned: 5, suv: 6, camper: 6, jeep: 7, sport: 8 };
 function unl(k) { return chN() >= (UNL[k] || 0); }
@@ -17,9 +17,9 @@ const GATE = {
   tuned: { ok: () => chN() === 4 && (ME.flag.sts | 0) > 0, own: () => false, t: () => chN() > 4 ? '주인이 열쇠를 가져갔어요 · 똑같은 차를 부릉 오토샵에서 팔아요' : '열쇠가 없어요 · 이야기 5장에서 탈 수 있어요' },   // 창고의 차는 이야기에서만 타고, 그 뒤에는 오토샵에서 산다
   mech: { ok: () => chN() > 6 || chN() === 6 && (ME.flag.sts | 0) > 0, own: () => storyOver(), t: () => '연구소 소장의 허락이 필요해요 · 이야기 7장에서 탈 수 있어요' },
   heli: { ok: () => chN() > 7, own: () => storyOver(), t: () => '조종 허가가 아직 없어요 · 이야기 9장에서 탈 수 있어요' },
-  hover: { ok: () => sqD('pirate'), own: () => sqD('pirate'), t: () => '열쇠는 늙은 어부가 갖고 있어요 · 사이드 퀘스트 「반쪽짜리 보물 지도」' },
-  monster: { ok: () => sqD('monster'), own: () => sqD('monster'), t: () => chN() < SQ.monster.nd ? `괴물이 깊이 잠들어 있어요 · 이야기 ${SQ.monster.nd}장을 마친 뒤에 와 보세요` : '시동이 안 걸려요 · 폐차장 주인에게 물어보세요' },
-  race: { ok: () => sqD('racer'), own: () => false, t: () => '서킷 정비사의 허락이 필요해요 · 사이드 퀘스트 「전설의 레이서」' },
+  hover: { ok: () => chN() > 3 || hadV('hover'), own: () => GATE.hover.ok(), t: () => '열쇠는 늙은 어부가 갖고 있어요 · 이야기 4장을 마치면 탈 수 있어요' },
+  monster: { ok: () => chN() > 2 || hadV('monster'), t: () => '아직 정비가 덜 끝났어요 · 이야기 3장을 마치면 탈 수 있어요' },
+  race: { ok: () => chN() > 7 || hadV('race'), t: () => '서킷 정비사의 허락이 필요해요 · 이야기 8장을 마치면 탈 수 있어요' },
 };
 // 일하는 차(WORK)는 그 차를 쓰는 알바를 하는 동안 무료로 몬다.  한 번 끝낸 뒤에는 알바가 아닐 때도 삯을 내고 빌릴 수 있다
 const dutyK = m => m.k === 'fire' ? 'fire' : m.steps.find(s => s.veh && (WORK[s.veh] || s.veh.startsWith('truck:')))?.veh;   // 이 알바로 허가되는 차
@@ -91,12 +91,12 @@ function ptStep() {
 }
 // ---------------------------------------------------------------- 알림: 새로 들어온 차, 얻은 특수 차량, 살 만큼 모았을 때
 function newsStep() {
-  const c = chN(), F = ME.flag, G = [...Object.keys(SPR).filter(k => GATE[k].own()), ...['race', 'monster'].filter(k => sqD(k === 'race' ? 'racer' : k))].filter(k => !F.gf[k]), N = G.filter(k => SPR[k]); if (G.length) { for (const k of G) F.gf[k] = 1; if (N.length) VG.q.push(`🎁 이제 ${jo(N.map(catN).join(', '), '을', '를')} ${storyOver() ? '언제든 부를 수 있어요' : '내 집 차고에서 부를 수 있어요'}!`); if (G.includes('monster')) VG.q.push('🎁 이제 덜컹 폐차장의 몬스터 트럭을 몰 수 있어요!'); if (G.includes('race')) VG.q.push('🎁 이제 서킷에 서 있는 경주차를 모두 몰 수 있어요!'); }
+  const c = chN(), F = ME.flag, G = [...Object.keys(SPR).filter(k => GATE[k].own()), ...['race', 'monster'].filter(k => GATE[k].ok())].filter(k => !F.gf[k]), N = G.filter(k => SPR[k]); if (G.length) { for (const k of G) F.gf[k] = 1; if (N.length) VG.q.push(`🎁 이제 ${jo(N.map(catN).join(', '), '을', '를')} ${storyOver() ? '언제든 부를 수 있어요' : '내 집 차고에서 부를 수 있어요'}!`); if (G.includes('monster')) VG.q.push('🎁 이제 덜컹 폐차장의 몬스터 트럭을 몰 수 있어요!'); if (G.includes('race')) VG.q.push('🎁 이제 서킷에 서 있는 경주차를 모두 몰 수 있어요!'); }
   if (F.stk !== c) { const L = Object.keys(UNL).filter(k => UNL[k] <= c && UNL[k] > F.stk); F.stk = c; if (L.length) VG.q.push(`🔓 부릉 오토샵에 ${jo(L.map(catN).join(', '), '이', '가')} 들어왔어요`); }
   const k = nextCar(); if (k && k !== F.aff && unl(k) && ME.won >= CPRI[k] && !partJobs().length && c > 1) { F.aff = k; VG.q.push(`💡 ${jo(catN(k), '을', '를')} 살 만큼 모았어요 · ${!buyNo(k) ? '부릉 오토샵에 들러 보세요' : ME.home ? '차고가 꽉 찼으니 집도 넓혀 보세요' : '차고가 있는 집도 알아보세요'}`); }
 }
-{ const F = ME.flag, ob = k => { if (!F[k] || typeof F[k] !== 'object') F[k] = {}; }, old = !!F.hut; ob('gf'); if (!F.wp || typeof F.wp !== 'object') {   // 이미 하던 사람은 이야기와 단서로 가 본 곳을 열어 준다
-    const W = F.wp = {}, c = chN(); if (old) { for (const [n, ...L] of [[1, 'port'], [2, 'mush'], [3, 'race'], [4, 'obs', 'spa'], [6, 'lab'], [10, 'can', 'heli']]) if (c >= n) for (const id of L) W[id] = 1; const Q = [...SQK.flatMap(k => (ME.sq[k]?.c || []).map(i => ({ x: SQ[k].c[i][0], z: SQ[k].c[i][1] })))].filter(Boolean); for (const p of PLACES) if (Q.some(q => hyp(q, p) < p.r)) W[p.id] = 1; for (const q of shops) if (PLACES.some(p => W[p.id] && hyp(p, q) < 260)) W[ptKey(q)] = 1; } }
+{ const F = ME.flag, ob = k => { if (!F[k] || typeof F[k] !== 'object') F[k] = {}; }, old = !!F.hut; ob('gf'); if (!F.wp || typeof F.wp !== 'object') {   // 이미 하던 사람은 이야기로 가 본 곳을 열어 준다
+    const W = F.wp = {}, c = chN(); if (old) { for (const [n, ...L] of [[1, 'port'], [2, 'mush'], [3, 'race'], [4, 'obs', 'spa'], [6, 'lab'], [10, 'can', 'heli']]) if (c >= n) for (const id of L) W[id] = 1; for (const q of shops) if (PLACES.some(p => W[p.id] && hyp(p, q) < 260)) W[ptKey(q)] = 1; } }
   if (!F.sv) { F.sv = 1; if (old && chN() === 3 && F.sts > 0) F.sts += 2; } F.stk ??= old ? chN() : 0; VG.on = 1; }   // sv: 4장 앞에 대목 둘이 더해졌다
 { const base = updLife; updLife = dt => { base(dt); if (TTL.on || (VG.t -= dt) > 0) return; VG.t = .4; ptStep(); newsStep(); if (VG.q.length && msgT <= 0 && !BG.on && !DL && !ST.fd && ME.flag.hut) jsay(VG.q.shift(), 4.6); }; }
 Object.assign(window.demo, { VG, WORK, dutyK, onDuty, UNL, unl, nextCar, nextRow, GATE, SPR, specials, spVeh, callL, lockOf, rentW, rentDue, rideTag, rideOk, warpTo, warpSpot, ptOn, ptHome, ptGo, ptKey, KTOP, SPEC, storyOver });

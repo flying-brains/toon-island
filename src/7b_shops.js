@@ -12,9 +12,8 @@ const HELLO = { clinic: '진료실은 오른쪽이에요', police: '섬은 오�
 // 계산대: 계산·주문을 하거나 주인과 이야기한다.  알바는 가게 앞 피켓(8e_jobs.js)에서 받는다
 function pay(x, y, z, r = 1.8) {
   const q = SH.bk; if (q.k === 'auto' || q.k === 'tune' || q.k === 'cfix' || q.k === 'cyc') return;   // 이 가게들의 계산대에는 사고팔기·개조하기·수리하기만 둔다
-  const tale = () => { const t = !SH.basket.length && taleOf(q); return t && !(MENU[q.k] && HS.told === q) ? t : null; };   // 주문을 받는 가게는 한 번 들려준 뒤에는 주문부터 받는다
-  tap(x, y, z, () => { const t = tale(); return SH.basket.length ? `계산하기 (${SH.basket.length}개 ${won(cartW())})` : t ? jo(t.by.n, '과', '와') + ' 이야기하기' : MENU[q.k] ? '주문하기' : '인사하기'; }, () => {
-    const t = tale(); if (t) return openTale(t, q); if (SH.basket.length || MENU[q.k]) return openTill(q); beep(700, .12, 'sine', .07, 0, 900); say((HELLO[q.k] || '어서 오세요!') + ' · 일거리는 가게 앞 피켓에 붙어 있어요'); msgT = 3;
+  tap(x, y, z, () => SH.basket.length ? `계산하기 (${SH.basket.length}개 ${won(cartW())})` : MENU[q.k] ? '주문하기' : '인사하기', () => {
+    if (SH.basket.length || MENU[q.k]) return openTill(q); beep(700, .12, 'sine', .07, 0, 900); say((HELLO[q.k] || '어서 오세요!') + ' · 일거리는 가게 앞 피켓에 붙어 있어요'); msgT = 3;
   }, r);
 }
 // 점원 로봇: 가까이 가면 쳐다본다
