@@ -76,7 +76,8 @@ function ptMap(cv) {   // 안 가 본 곳은 흐리게 덮고 자물쇠를 단�
   for (const q of shops) if (!ptOn(q)) { g.fillStyle = '#5b6478b8'; g.beginPath(); g.arc(X(q.x - q.s * q.d / 2), X(q.z - q.c * q.d / 2), S * .0105, 0, 7); g.fill(); }
   for (const p of PLACES) if (!ptOn(p.id)) { const x = X(p.lx ?? p.x), y = X(p.lz ?? p.z); g.font = `800 ${f}px "Malgun Gothic",sans-serif`; const w = g.measureText(p.n).width + f * 2.5; g.fillStyle = '#5b6478a8'; g.beginPath(); g.roundRect(x - w / 2, y - f, w, f * 2, f * .7); g.fill(); g.font = `${f * 1.1}px sans-serif`; g.fillText('🔒', x + w / 2, y - f * .7); } g.restore();
 }
-function goHome() { if (BG.ko || ST.fd) return; if (jobBusy()) navPick({ ...homeP(ME.home), n: '내 집' }); else ptHome(); }   // 메뉴와 지도의 '내 집으로'
+function goHome() { if (BG.ko || ST.fd) return; if (jobBusy()) navPick({ ...homeP(ME.home), n: '내 집' }); else { P.fly = null; ptHome(); } }   // 메뉴와 지도의 '내 집으로'
+$('hm').addEventListener('click', () => { goHome(); canvas.focus(); });   // 화면 위 단추
 $('bhome').addEventListener('click', e => { e.stopPropagation(); goHome(); bigMap(false); canvas.focus(); });
 function homeTag(g, s) {   // 큰 지도: 내 집에 이름표
   const p = homeP(ME.home), x = (p.x + HALF) * s, y = (p.z + HALF) * s, w = 116, h = 40; g.fillStyle = '#ff7a3c'; g.strokeStyle = '#23283a'; g.lineWidth = 4; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 13); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = '800 24px "Malgun Gothic",sans-serif'; g.fillText('🏡 내 집', x, y + 1);
