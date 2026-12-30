@@ -41,9 +41,34 @@ function rideOk(v) {
 // ---------------------------------------------------------------- 웨이포인트: 내 집은 늘 열려 있고, 나머지는 한 번 가 보면 열린다
 const ptKey = q => 's' + shops.indexOf(q);
 function ptOn(k) { return typeof k === 'string' ? !!ME.flag.wp[k] : k === hutQ || !!ME.flag.wp[ptKey(k)]; }
-function ptHome() { if (ME.home) visit(HM[ME.home].i); else visitShop(hutQ); }
+function ptHome() { ME.home ? warpTo(() => visit(HM[ME.home].i), houses[HM[ME.home].i]) : warpTo(() => visitShop(hutQ)); }
+// 탈것에 탄 채로 빠른 이동: 걸어서 닿는 자리 둘레(집은 진입로)에 놓아 보고, 자리가 없거나 갇히는 곳이면 가장 가까운 길 위로 간다
+function warpFit(S, x, y, z, yaw) {   // 몸 전체가 들어가는 자리면 땅 높이
+  const r = S.ride ? .5 : S.heli ? 3.2 : S.air ? 3 : (S.r || S.hw) + .15, h = S.air ? 7 : S.h, e = S.air ? 0 : Math.max(S.off || 0, S.hl - S.hw), s = Math.sin(yaw), c = Math.cos(yaw), L = []; for (const o of e > 2.4 ? [0, e, -e, e / 2, -e / 2] : [0, e, -e]) { const q = clearAt(x + s * o, z + c * o, y, r, h); if (!q) return null; const f = q.y, X = q.x, Z = q.z; pushOut(q, r, f, f + h, .2); if (Math.hypot(q.x - X, q.z - Z) > .04) return null; L.push(f); }   // 낮은 턱도 차에는 걸린다
+  if (S.air && Math.abs(airFloor({ x, y: L[0], z }) - L[0]) > .25) return null;
+  return Math.abs(L[1] - L[2]) > e * .5 ? null : L[0];
+}
+function warpOut(S, x, y, z) {   // 길까지, 또는 30m 밖까지 몰고 나갈 수 있는 곳인가
+  const D = 2, r = Math.max(.5, S.hw + .1), m = Math.min(.68, (S.climb || .5) * D), key = (i, j) => i * 100 + j, seen_ = new Set([0]), Q = [[0, 0, y]]; for (let n = 0; n < Q.length; n++) { const [i, j, h] = Q[n], X = x + i * D, Z = z + j * D; if (Math.hypot(i, j) * D >= 30 || roadGap(X, Z) < 0) return true; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, w = j + b; if (seen_.has(key(u, w))) continue; const q = clearAt(x + u * D, z + w * D, h, r, S.h); if (!q || Math.abs(q.y - h) > m) continue; seen_.add(key(u, w)); Q.push([u, w, q.y]); } } return false;
+}
+function warpSpot(S, h) {
+  const run = (x, y, z, yaw) => [1, -1].some(k => { let h = y; return [1.7, 3.4, 5].every(d => { const u = x + Math.sin(yaw) * d * k, w = z + Math.cos(yaw) * d * k, q = warpFit(S, u, h, w, yaw), ok = q !== null && Math.abs(q - h) < .6; h = q; return ok; }); });   // 앞이나 뒤로 곧장 나갈 수 있는가
+  const at = (x, y, z, yaw) => { gather({ x, y, z }, 40); const f = warpFit(S, x, y, z, yaw); return f !== null && (S.air || run(x, f, z, yaw) && warpOut(S, x, f, z)) ? { x, y: f, z, yaw } : null; };
+  if (h) { if (S.hl < 3.1 && !S.air) for (const b of [9.6, 8.4]) { const [x, z] = toW(h, (h.drive[0] + h.drive[1]) / 2, b), q = at(x, laneY(x, z), z, h.a); if (q) return q; } }
+  else { const p = P.pos.clone(), yaw = P.yaw; let n = 0; for (const r of [0, 1.5, 3, 4.5, 6]) for (let i = 0; i < (r ? 12 : 1); i++) for (const t of n > 2 ? [] : [yaw + Math.PI / 2, yaw]) {
+    const a = fanYaw(yaw + Math.PI, i), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; if (roadGap(x, z) < S.hw + .3 || shops.some(q => { if (hyp(q, { x, z }) > 40) return false; const [u, w] = toL(q, x, z); return Math.abs(u) < q.w / 2 + 1 && w < 1 && w > -q.d - 1; }) || houses.some(o => { if (hyp(o, { x, z }) > 40) return false; const [u, w] = toL(o, x, z), m = S.hl + .2; return u > o.e0 - m && u < o.e1 + m && w > -13 - m && w < 12.5 + m; })) continue; gather(p, 12); if (warpFit(S, x, p.y, z, t) === null) continue; const q = at(x, p.y, z, t); if (q) return q; n++; } }
+  const p = P.pos.clone(), L = LP.map(e => [hyp(e[2], p), e[2], e]); for (const r of RD) if (r.k === 'd' && r.w >= S.hw * 2 + .6) r.pts.forEach((q, i) => { if (i > 2 && i < r.pts.length - 3) L.push([hyp(q, p), q, null, Math.atan2(q.tx, q.tz)]); });
+  L.sort((a, b) => a[0] - b[0]); for (const [, q, e, w] of L.slice(0, 160)) { const [dx, dz] = e ? dirAt(e[0].p, e[1]) : [0, 0], yaw = e ? Math.atan2(dx, dz) : w; P.pos.set(q.x, q.y, q.z); gather(q, 9); const f = warpFit(S, q.x, q.y, q.z, yaw); if (f !== null) return { x: q.x, y: f, z: q.z, yaw }; }
+  P.pos.copy(p); return null;
+}
+function warpTo(f, h) {
+  const v = P.veh, S = v ? v.S : KS; if (!P.kart || P.fly || P.sit || (v ? S.boat || v.sink || v.tp || v.hp === 0 || v.flat > .45 : K.tp || P.dip > 0 || K.hp === 0)) return f();
+  const o = P.pos.clone(); P.veh = null; P.off = null; f(); const pitch = cam.pitch, q = warpSpot(S, h); if (!q) { if (v) { const p = P.pos.clone(); P.pos.copy(o); P.veh = v; go(p.x, p.z, P.yaw, p.y - .02); } return; }
+  go(q.x, q.z, q.yaw, q.y); cam.pitch = pitch; P.kart = true; if (!v) return;
+  Object.assign(v, { yaw: q.yaw, v: 0, vy: 0, st: 0, th: 0, pitch: 0, roll: 0, wh: 0, whD: 0, whOn: false, k: null, rmp: null, jl: null, fly: null, lift: 0, slam: 0, hard: false, ni: 0, t: -1, land: false, done: false, out: true }); v.vel.set(0, 0, 0); if (v.hv) v.hv.x = v.hv.z = 0; v.pos.copy(P.pos); P.veh = v; vsync(v); pose(v);
+}
 function ptGo(p, q, h) {   // 큰 지도에서 명소 p, 가게 q, 집 h 가운데 하나를 눌렀다
-  if (p ? ptOn(p.id) : q ? ptOn(q) : myHome(h)) return p ? travel(p.id) : q ? visitShop(q) : visit(h.i);
+  if (p ? ptOn(p.id) : q ? ptOn(q) : myHome(h)) return p ? warpTo(() => travel(p.id)) : q ? warpTo(() => visitShop(q)) : warpTo(() => visit(h.i), h);
   const g = p ? { n: p.n, x: p.x, z: p.z } : q ? shopPos(q) : housePos(h); NAV = { ...g, y: g.y ?? TY(g.x, g.z), F: null }; JB.nT = 0; jsay(p || q ? `🔒 ${jo(g.n, '은', '는')} 아직 안 가 본 곳이에요 · 🧭 길을 안내할게요` : `🧭 ${g.n}까지 안내할게요`, 3.4);
 }
 function ptMap(cv) {   // 안 가 본 곳은 흐리게 덮고 자물쇠를 단다
@@ -73,4 +98,4 @@ function newsStep() {
     const W = F.wp = {}, c = chN(); if (old) { for (const [n, ...L] of [[1, 'port'], [2, 'mush'], [3, 'race'], [4, 'obs', 'spa'], [6, 'lab'], [10, 'can', 'heli']]) if (c >= n) for (const id of L) W[id] = 1; const Q = [...SQK.flatMap(k => (ME.sq[k]?.c || []).map(i => ({ x: SQ[k].c[i][0], z: SQ[k].c[i][1] })))].filter(Boolean); for (const p of PLACES) if (Q.some(q => hyp(q, p) < p.r)) W[p.id] = 1; for (const q of shops) if (PLACES.some(p => W[p.id] && hyp(p, q) < 260)) W[ptKey(q)] = 1; } }
   if (!F.sv) { F.sv = 1; if (old && chN() === 3 && F.sts > 0) F.sts += 2; } F.stk ??= old ? chN() : 0; VG.on = 1; }   // sv: 4장 앞에 대목 둘이 더해졌다
 { const base = updLife; updLife = dt => { base(dt); if (TTL.on || (VG.t -= dt) > 0) return; VG.t = .4; ptStep(); newsStep(); if (VG.q.length && msgT <= 0 && !BG.on && !DL && !ST.fd && ME.flag.hut) jsay(VG.q.shift(), 4.6); }; }
-Object.assign(window.demo, { VG, WORK, dutyK, onDuty, UNL, unl, nextCar, nextRow, GATE, SPR, specials, spVeh, callL, lockOf, rentW, rentDue, rideTag, rideOk, ptOn, ptHome, ptGo, ptKey, KTOP, SPEC, storyOver });
+Object.assign(window.demo, { VG, WORK, dutyK, onDuty, UNL, unl, nextCar, nextRow, GATE, SPR, specials, spVeh, callL, lockOf, rentW, rentDue, rideTag, rideOk, warpTo, warpSpot, ptOn, ptHome, ptGo, ptKey, KTOP, SPEC, storyOver });
