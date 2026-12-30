@@ -19,7 +19,7 @@ const VS = {
   rbike: { n: '로드바이크', i: '🏍️', ride: 1, top: 32, rev: 3, acc: 1.35, minR: 4, w: 1.35, off: .55, r: .38, hw: .34, hl: 1.05, h: 1.1, seat: [.25, -.32], eye: 1.45, zoom: 6.8, slope: .8, fz: .5, grip: [.21, .85, -.17], foot: [.18, .33, -.36], tilt: .56, lean: .62, hv: [.96, .24] },   // hv 1인칭 눈 자리 (앉은 곳에서 위로, 앞으로)
   sidecar: { n: '사이드카 오토바이', i: '🏍️', ride: 1, pax: [-.3, .33, -.2], bx: .58, lv: 2, top: 24, rev: 4, acc: .95, minR: 4, w: 1.35, off: .4, r: .8, hw: .88, hl: 1.08, h: 1.1, seat: [.24, -.24], eye: 1.6, zoom: 7, slope: .9, fz: .5, grip: [.27, .86, -.2], foot: [.21, .27, -.06], tilt: .2 },   // bx 바이크가 가운데에서 비켜난 만큼, pax 옆자리 [x, 앉는 높이, z]
   cycle: { n: '자전거', i: '🚲', ride: 1, top: 10, rev: 1.6, acc: 1, minR: 2, w: 1.7, off: .42, r: .34, hw: .3, hl: .82, h: 1.1, seat: [.27, -.2], eye: 1.55, zoom: 5.8, slope: .8, fz: .36, grip: [.23, .9, -.14], tilt: .14, lean: .25 },
-  board: { n: '스케이트보드', i: '🛹', ride: 1, stand: 1, top: 9, rev: 1.6, acc: .8, minR: 2, w: 1.7, off: .16, r: .28, hw: .17, hl: .48, h: .4, seat: [.17, 0], eye: 1.4, zoom: 5.6, slope: .6, lean: .16 },
+  board: { n: '스케이트보드', i: '🛹', ride: 1, stand: 1, top: 9, rev: 1.6, acc: .8, minR: 2, w: 1.7, off: .16, r: .28, hw: .17, hl: .48, h: .4, seat: [.17, 0], eye: 1.4, zoom: 5.6, slope: .6, lean: .16, grav: 1, gl: 18 },   // grav 비탈에서 중력으로 빨라진다
   kick: { n: '킥보드', i: '🛴', ride: 1, stand: 1, top: 11, rev: 2, acc: 1.1, minR: 2, w: 1.7, off: .28, r: .3, hw: .28, hl: .56, h: 1, seat: [.17, -.06], eye: 1.5, zoom: 5.8, slope: .6, fz: .4, grip: [.2, .94, -.05], tilt: .05, lean: .18 },
   atv: { n: '사륜 바이크', i: '🏍️', ride: 1, top: 17, rev: 5, acc: 1.2, minR: 2.8, w: 1.5, off: .38, r: .56, hw: .56, hl: .92, h: 1, seat: [.34, -.24], eye: 1.7, zoom: 6.6, slope: 1.25, fz: .36, grip: [.27, .98, -.12], foot: [.27, .34, .08], tilt: .16 },
 };
@@ -236,7 +236,8 @@ function ridePose(v, dt) {
   const go = !v.sink && Math.abs(v.th) > .12; if (v.crank && go) v.cr += dt * (2 + sp * .85) * Math.sign(v.th); if (v.crank) v.crank.rotation.x = v.cr; if (v.sp) for (const w of v.sp) w.rotation.x = (w.rotation.x + softV(v.v / .3, 12) * dt) % (Math.PI * 2); v.g.updateMatrixWorld();
   if (v.type === 'board') {   // 옆으로 서서 고개만 앞을 본다. 밀 때는 뒷발로 땅을 찬다
     const push = go && v.v > 0 && sp < S.top * .93 && !v.vy; v.pu = push || v.pu % 1 > .05 ? ((v.pu || 0) + dt * 1.15) % 1 : 0; const u = v.pu, f = u > 0 && u < .62 ? Math.sin(u / .62 * Math.PI) : 0; v.tw = lerp(v.tw ?? 1, push ? .55 : 1, 1 - Math.exp(-dt * 5)); if (push && u > .2 && u - dt * 1.15 <= .2) noise(.12, 700, .1, 'bandpass');
-    const cr = v.vy > 0 ? 0 : .03 + .03 * f; _oq.setFromAxisAngle(_oy, -1.35 * v.tw); bot.quaternion.copy(v.g.quaternion).multiply(_oq); bot.position.set(0, S.seat[0] - cr, S.seat[1]).applyMatrix4(M4); bot.updateMatrixWorld(); head.rotation.y = 1.1 * v.tw;
+    const tk = v.tk = lerp(v.tk || 0, v.vy ? 0 : sm(11, 18, sp), 1 - Math.exp(-dt * 4)), cr = v.vy > 0 ? 0 : .03 + .03 * f + .08 * tk; _oq.setFromAxisAngle(_oy, -1.35 * v.tw); bot.quaternion.copy(v.g.quaternion).multiply(_oq); if (tk > .01) bot.quaternion.multiply(_oq.setFromAxisAngle(_ox, .42 * tk));   // tk 빠르게 내려갈 때 웅크린 정도
+    bot.position.set(0, S.seat[0] - cr, S.seat[1]).applyMatrix4(M4); bot.updateMatrixWorld(); head.rotation.y = 1.1 * v.tw;
     reach3(legR, _oh.set(0, S.seat[0], .2).applyMatrix4(M4), .4, .7, 1.2); if (f) _oh.set(-.24, lerp(S.seat[0], .02, Math.min(1, f * 1.6)), lerp(.22, -.55, clamp(u / .62, 0, 1))); else _oh.set(0, S.seat[0], -.2); reach3(legL, _oh.applyMatrix4(M4), .4, .7, 1.35);
     const w = Math.sin(clock * 3) * .08, a = v.vy ? 1.5 : .55 + Math.abs(v.st || 0) * .5; armL.rotation.set(0, 0, a + w); armR.rotation.set(0, 0, -a + w); [armL.rotation.z, armR.rotation.z] = [-a + w, a + w]; return;
   }
@@ -294,7 +295,7 @@ function rowPose(v, dt) {
 // ---------------------------------------------------------------- 운전 (dt마다)
 function driveVeh(dt, ix, iz) {
   const v = P.veh, S = v.S; if (HNG.c) { if (!P.off) return hangDrive(v, dt, ix); hangOff(); } gather(P.pos, 5); if (v.rmp) QS = QS.filter(t => t.s !== v.rmp.sp); if (S.air) return flyVeh(v, dt, ix, iz);
-  const off = P.off?.v === v, ni = v.ni > clock && !off, dn = rolled(v), th = !off && !v.sink && v.hp !== 0 && !dn ? ni ? 1 : Math.abs(iz) > .12 ? -iz : 0 : 0, T = trac(S, Math.abs(v.v) > .4 ? Math.sign(v.v) : Math.sign(th) || 1, S.boat || v.sink || v.vy || v.ow, th, dt), st = !v.sink && !dn && Math.abs(ix) > .12 ? ix * (v.wh > .2 ? .55 : 1) : 0, goal = (th > 0 ? th * S.top * (P.boost > clock ? 1.3 : 1) * (ni ? 1.6 : 1) * (v.slow || 1) * (BG.tired && !v.npc ? .7 : 1) : th * S.rev * FAST) * T.m, brake = th * v.v < 0 ? 3.2 : 1; v.v = lerp(v.v, goal, 1 - Math.exp(-dt * (dn ? 1.7 : T.m === 0 ? 3.5 : th && Math.abs(v.v) > Math.abs(goal) ? Math.max(1.6, S.acc * brake) : th ? S.acc * brake * (ni ? 1.9 : 1) : S.boat ? .7 : v.sink ? .3 + .2 * Math.abs(v.v) : 1.1))); v.th = th; v.st = st; if (off) { v.v = Math.sign(v.v) * Math.max(0, Math.abs(v.v) - (S.boat ? 2 : 4) * dt); if (v.hv) { const q = Math.exp(-dt * 2.5); v.hv.x *= q; v.hv.z *= q; } } if (!th && Math.abs(v.v) < .15) v.v = 0;
+  const off = P.off?.v === v, ni = v.ni > clock && !off, dn = rolled(v), th = !off && !v.sink && v.hp !== 0 && !dn ? ni ? 1 : Math.abs(iz) > .12 ? -iz : 0 : 0, T = trac(S, Math.abs(v.v) > .4 ? Math.sign(v.v) : Math.sign(th) || 1, S.boat || v.sink || v.vy || v.ow, th, dt), st = !v.sink && !dn && Math.abs(ix) > .12 ? ix * (v.wh > .2 ? .55 : 1) : 0, goal = (th > 0 ? th * S.top * (P.boost > clock ? 1.3 : 1) * (ni ? 1.6 : 1) * (v.slow || 1) * (BG.tired && !v.npc ? .7 : 1) : th * S.rev * FAST) * T.m, brake = th * v.v < 0 ? 3.2 : 1, v0 = v.v; v.v = lerp(v.v, goal, 1 - Math.exp(-dt * (dn ? 1.7 : T.m === 0 ? 3.5 : th && Math.abs(v.v) > Math.abs(goal) ? Math.max(1.6, S.acc * brake) : th ? S.acc * brake * (ni ? 1.9 : 1) : S.boat ? .7 : v.sink ? .3 + .2 * Math.abs(v.v) : 1.1))); if (S.grav && !off && !v.sink && !dn && v.hp !== 0) v.v = rollG(v, v0, v.v, th, st, dt); v.th = th; v.st = st; if (off) { v.v = Math.sign(v.v) * Math.max(0, Math.abs(v.v) - (S.boat ? 2 : 4) * dt); if (v.hv) { const q = Math.exp(-dt * 2.5); v.hv.x *= q; v.hv.z *= q; } } if (!th && Math.abs(v.v) < .15) v.v = 0;
   const yr = S.mech ? S.w * (v.v < -.4 ? -1 : 1) : Math.min(Math.abs(v.v) / S.minR, S.w, S.gl ? S.gl / Math.max(1, Math.abs(v.v)) : 9) * Math.sign(v.v) + (S.boat && th >= 0 ? .22 : 0); P.yaw -= st * yr * dt; if (cam.fpv && (S.shut || S.cbn || S.hold)) cam.yaw -= st * yr * dt;
   // 차고 셔터는 차가 다가가면 저절로 열린다
   if (!S.boat && cur >= 0 && th) { const s = items.find(t => t.own?.on && /셔터$/.test(t.id)); if (s && !(v.gateT > clock) && Math.hypot(s.pos.x - P.pos.x, s.pos.z - P.pos.z) < 7) { s.act(); v.gateT = clock + 3; } }
@@ -321,7 +322,7 @@ function driveVeh(dt, ix, iz) {
     const sl = v.slam || 0, air = !!v.vy; if (sl) { v.slam = 0; if (v.hard) { v.hard = false; boom(-sl / 19, P.pos.x, P.pos.y + .3, P.pos.z, true, paintOf(v)); hurt(v, S, -sl * .7); } if (Math.abs(ro) > .28) tipPush(v, S, Math.sign(ro) * Math.min(4, -sl * Math.abs(ro) * .55 * TK.slam)); }
     tipStep(v, S, ro, clamp(-v.v * st * yr * .28, -6, 6), dt, true, air); if (dn && Math.abs(v.v) > 3 && Math.random() < dt * 25) sparks(2, P.pos.x, P.pos.y + .1, P.pos.z, 0, 0);
   }
-  const k = 1 - Math.exp(-dt * 9); if (S.lean) ro += st * S.lean * clamp(v.v / 8, 0, 1); if (v.fly) pi = -Math.atan2(v.vy, Math.abs(v.v) + 4) * .8 * Math.sign(v.v || 1); else if (v.rmp) pi = -.5; if (S.boat || !v.vy || v.fly) v.pitch = lerp(v.pitch, clamp(pi, -.6, .6), k); v.roll = lerp(v.roll, clamp(ro, -.5, .5), k); v.yaw = P.yaw;
+  const k = 1 - Math.exp(-dt * 9); if (S.lean) ro += st * (S.lean + (S.grav ? .22 * sm(9, 20, v.v) : 0)) * clamp(v.v / 8, 0, 1); if (v.fly) pi = -Math.atan2(v.vy, Math.abs(v.v) + 4) * .8 * Math.sign(v.v || 1); else if (v.rmp) pi = -.5; if (S.boat || !v.vy || v.fly) v.pitch = lerp(v.pitch, clamp(pi, -.6, .6), k); v.roll = lerp(v.roll, clamp(ro, -.5, .5), k); v.yaw = P.yaw;
 }
 // 윌리: 달리면서 버튼을 누르고 있으면 앞바퀴를 든다.  wh 든 각, whD 앞바퀴를 들었던가, whOn 할 수 있는 빠르기인가
 function wheelie(v, S, dt) {
@@ -345,12 +346,19 @@ function rampStep(v, S, h) {   // 올라가는 동안의 높이를 맡는다.  �
 // 점프대에서 날았다 내려앉을 때.  o: 탈것 또는 P(카트)
 function landed(o) { const f = o.fly, d = Math.hypot(P.pos.x - f.x, P.pos.z - f.z), t = clock - f.t; o.fly = null; if (t < .35) return; noise(.22, 240, .3); if (d < 9) return; [523, 659, 784].forEach((q, i) => beep(q, .12, 'triangle', .07, i * .07)); }
 // ---------------------------------------------------------------- 땅: 험로에서는 느려지고, 등판각보다 가파르면 오르지 못하고 미끄러져 내려온다.  길 위에서는 어떤 차든 오른다
-const TR = { m: 1, sx: 0, sz: 0 };   // m 속도 비율, (sx, sz) 미끄러지는 속도
+const TR = { m: 1, sx: 0, sz: 0, hard: true };   // m 속도 비율, (sx, sz) 미끄러지는 속도
 const hardG = (x, z) => roadGap(x, z) < .8 || raceBase(x, z) || funAt(x, z) || PADS.some(p => Math.hypot(p.x - x, p.z - z) < p.r) || onJump(x, z, -45, 25, 6) || !!shopAt(x, z, 1) || !!lotAt(x, z, 1);
+// 스케이트보드: 비탈의 중력에서 구름저항과 공기저항을 뺀 만큼 빨라지고 느려진다.  v0 바로 전 빠르기, v1 발로 밀었을 때의 빠르기
+function rollG(v, v0, v1, th, st, dt) {
+  if (v0 < .3) return v1; if (th < 0) return Math.max(0, v0 - 7 * dt); if (v.vy) return Math.max(v0 - .0035 * v0 * v0 * dt, th ? v1 : 0);
+  let g = 0; floorAt(P.pos, .3, P.pos.y + .32); const h = floorCol ? floorCol.arc : TY; if (h && !v.rmp) { const s = Math.sin(P.yaw) * .6, c = Math.cos(P.yaw) * .6, k = (h(P.pos.x - s, P.pos.z - c) - h(P.pos.x + s, P.pos.z + c)) / 1.2; g = 9.8 * k / Math.sqrt(1 + k * k); }
+  if (TR.hard && g > 0) g *= 2;   // 섬의 도로는 비탈이 완만해서(3~4도) 내리막 힘을 키운다
+  const v2 = v0 + (g - (TR.hard ? .15 + .0035 * v0 * v0 : 1.2 + .03 * v0 + .0055 * v0 * v0) - Math.abs(st) * v0 * .05) * dt; return Math.max(0, v2, th ? v1 : 0);
+}
 function trac(S, dir, off, th, dt) {
-  let m = 1, wx = 0, wz = 0; if (!off && S.climb) {
+  let m = 1, wx = 0, wz = 0; TR.hard = true; if (!off && S.climb) {
     const x = P.pos.x, z = P.pos.z; floorAt(P.pos, .3, P.pos.y + .32); if (!floorCol) {
-      const hard = hardG(x, z), L = hard ? Math.max(S.climb, .42) : S.climb, gx = (TY(x + 1.2, z) - TY(x - 1.2, z)) / 2.4, gz = (TY(x, z + 1.2) - TY(x, z - 1.2)) / 2.4, G = Math.hypot(gx, gz), g = (gx * Math.sin(P.yaw) + gz * Math.cos(P.yaw)) * dir;
+      const hard = TR.hard = hardG(x, z), L = hard ? Math.max(S.climb, .42) : S.climb, gx = (TY(x + 1.2, z) - TY(x - 1.2, z)) / 2.4, gz = (TY(x, z + 1.2) - TY(x, z - 1.2)) / 2.4, G = Math.hypot(gx, gz), g = (gx * Math.sin(P.yaw) + gz * Math.cos(P.yaw)) * dir;
       m = (hard ? 1 : S.dirt) * lerp(1, .4, clamp((g / L - .35) / .65, 0, 1)); if (g > L) m = 0;
       if (!hard && (g > L || G > L * 1.35 && g > -.5 * G)) { const v = Math.min(7, 1.5 + (G - L) * 9) / G; wx = -gx * v; wz = -gz * v; }   // 비스듬히 타고 오르는 것도 막는다
     } }
