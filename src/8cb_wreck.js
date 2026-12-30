@@ -116,7 +116,7 @@ const SVS = { hw: 1.05, hl: 2.95, lv: 4 };   // 렉카는 가로등도 밀고 �
   let w = null; for (const L of LOOSE) { const d = hyp(L.pos, P.pos); if (d < 90) L.pre = 0; if (L.fix && clock > L.fix) { L.fix = 0; if (LOOSE.has(L) && L !== P.veh && !L.held) { repair(L); L.hp = 1; if (smO === L) smO = null; const q = near01(d, 50); sparks(q > .1 ? 8 : 0, L.pos.x, L.pos.y + .7, L.pos.z, 0, 0); [160, 190, 240].forEach((f, i) => beep(f, .2, 'sawtooth', .05 * q, .2 + i * .16)); } }
     if (!towable(L) || L.held) { if (!L.held) L.tow = 0; continue; } if (!L.tow) { L.tow = 1; L.tw = 13 + Math.random() * 12; } if (d > 45 && !inView(L.pos) ? d < 90 : d < 130) L.tw -= .5; if (d < 90 && L.acc && L.c.S !== LCAR.bus) { L.haz = clock + 1.2; HZ.add(L); } if (L.tw <= 0 && !L.k && (!w || L.tw < w.tw)) w = L; }
   if (w && !ACC.cs && !svcCall(w)) w.tw = 4;
-  if (ACC.run || ACC.cs || w || EVT.chase || ST.bk || RUSH.on || P.sit || P.pos.y - TY(P.pos.x, P.pos.z) > 12 || P.veh?.S.air) return; const T = ACC.at, near = [...LOOSE].some(L => L.tow); if (near) return;
+  if (ACC.run || ACC.cs || w || EVT.chase || ST.bk || RUSH.on || P.sit || HNG.c || P.pos.y - TY(P.pos.x, P.pos.z) > 12 || P.veh?.S.air) return; const T = ACC.at, near = [...LOOSE].some(L => L.tow); if (near) return;
   if (clock > T.me && (P.veh ? !P.veh.S.lite && !P.veh.S.boat && !P.veh.S.mech && !P.veh.S.work && !P.veh.sink && !P.veh.held : P.kart) && !jobBusy() && !LAP.on && roadGap(P.pos.x, P.pos.z) < 0) { const R = accPick(1); if (R) return accGo(R); }
   if (clock > T.npc) { const R = accPick(0); if (R) return accGo(R); }
   if (clock > T.pre && P.speed > 3) { if (accPre()) accNext('pre', 620, 1400); else T.pre = clock + 15; }
