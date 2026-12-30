@@ -3,7 +3,7 @@
 var VG = { on: 0, t: 0, q: [] };
 const chN = () => ME.flag.stc | 0, hadV = k => !!ME.flag.had?.[k];
 // ---------------------------------------------------------------- 오토샵: 이야기 몇 장을 마치면 들어오는지 (없으면 처음부터)
-var UNL = { kart: 2, mini: 3, atv: 3, van: 4, sedan: 4, taxi: 4, moto: 5, pickup: 5, tuned: 5, suv: 6, camper: 6, jeep: 7, sport: 8 };
+var UNL = { kart: 2, mini: 3, atv: 3, van: 4, sidecar: 4, sedan: 4, taxi: 4, moto: 5, pickup: 5, tuned: 5, suv: 6, camper: 6, jeep: 7, sport: 8 };
 function unl(k) { return chN() >= (UNL[k] || 0); }
 const topSpd = k => k === 'kart' ? KTOP : SPEC[k]?.[0] || 0;
 function nextCar() { const b = Math.max(...mine().map(r => topSpd(r.k))); return Object.keys(CPRI).filter(k => !PORT.has(k) && topSpd(k) > b).sort((a, b) => CPRI[a] - CPRI[b])[0] || null; }   // 지금 가진 것보다 빠른 것 가운데 가장 싼 것

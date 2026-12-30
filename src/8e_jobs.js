@@ -41,11 +41,13 @@ function carLost(m) {
   const d = P.veh === v ? 0 : hyp(v.pos, P.pos); if (d < 35) u[2] = 0; else if (d > 55 && !u[2]) { u[2] = 1; jsay(`⚠️ ${jo(n, '과', '와')} 더 멀어지면 임무에 실패해요`, 3.4); } return false;
 }
 function truckOn(v) { if (!v.away || !homeFree(v)) return; const h = v.home; v.away = false; v.space.cols = v.cols; v.pos.set(h.x, h.y, h.z); v.yaw = h.yaw; vsync(v); pose(v); }
-const seatOk = v => !!v && !v.S.ride && !v.S.boat && !v.S.air && !v.S.mech && !v.S.work && !v.S.solo && v.type !== 'tractor';
+const seatOk = v => !!v && (!v.S.ride || !!v.S.pax) && !v.S.boat && !v.S.air && !v.S.mech && !v.S.work && !v.S.solo && v.type !== 'tractor';
+// 사이드카의 옆자리에 앉은 손님의 임무.  자리가 하나라 한 명을 태우고 있으면 다른 손님은 못 탄다
+const paxOf = v => v?.S.pax && onJobs().find(m => m.in && m.cl && (JB.use.has(m.id) ? JB.use.get(m.id)[0] === v : v === P.veh)) || null;
 // 손님을 태우러 혼자 타는 탈것을 몰고 왔다: 곁에 멈추면 자리가 없다고 말한다
 function noSeat(m, s, v) {
-  if (!s.pick || m.in || m.tx || !(v ? !seatOk(v) : P.kart) || Math.hypot(s.x - P.pos.x, s.z - P.pos.z) > Math.max(s.r, 9) || Math.abs(s.y - P.pos.y) > 7 || P.speed > 1.2) return; const n = CLI.find(n => n.on && n.job === m.id); if (!n || n.ns > clock) return; n.ns = clock + 9; n.hi = 1; n.wave = 0; n.stop = Math.max(n.stop, 2);
-  speak(n, !v || v.S.ride || v.S.solo ? pickOne(['어, 혼자 타는 차네요? 제가 앉을 자리가 없어서 탈 수 없어요', '자리가 하나뿐이라 저는 탈 수 없어요. 좌석이 더 있는 차로 와 주세요!', '저는 어디에 앉죠? 자리가 없어서 못 타겠어요']) : pickOne(['여기엔 제가 앉을 자리가 없어서 탈 수 없어요', '자리가 없어서 못 타겠어요. 자동차로 와 주세요!']), 4.6); beep(330, .12, 'triangle', .07, 0, 260); beep(260, .16, 'triangle', .07, .13, 200);
+  if (!s.pick || m.in || m.tx || !(v ? !seatOk(v) || paxOf(v) : P.kart) || Math.hypot(s.x - P.pos.x, s.z - P.pos.z) > Math.max(s.r, 9) || Math.abs(s.y - P.pos.y) > 7 || P.speed > 1.2) return; const n = CLI.find(n => n.on && n.job === m.id); if (!n || n.ns > clock) return; n.ns = clock + 9; n.hi = 1; n.wave = 0; n.stop = Math.max(n.stop, 2);
+  speak(n, paxOf(v) ? pickOne(['옆자리에 벌써 손님이 계시네요. 먼저 모셔다드리고 와 주세요!', '한 자리뿐인데 꽉 찼네요. 다녀오실 때까지 기다릴게요']) : !v || v.S.ride || v.S.solo ? pickOne(['어, 혼자 타는 차네요? 제가 앉을 자리가 없어서 탈 수 없어요', '자리가 하나뿐이라 저는 탈 수 없어요. 좌석이 더 있는 차로 와 주세요!', '저는 어디에 앉죠? 자리가 없어서 못 타겠어요']) : pickOne(['여기엔 제가 앉을 자리가 없어서 탈 수 없어요', '자리가 없어서 못 타겠어요. 자동차로 와 주세요!']), 4.6); beep(330, .12, 'triangle', .07, 0, 260); beep(260, .16, 'triangle', .07, .13, 200);
 }
 // 임무가 지금 가리키는 곳
 function goalOf(m) {
@@ -211,7 +213,7 @@ function dropOff(m) { const v = P.veh; if (!v) return; const n = putCli(m, { ...
 const xyz = p => ({ x: p.x, y: p.y, z: p.z });
 function checkStep(m, dt) {
   const s = stepOf(m), v = P.veh; if (s.a === 'fire') { const F = EVT.fire; if (!F || !F.job) return fail(m, '불이 다 번지기 전에 끄지 못했어요'); if (F.ph !== 'burn') return next(m); if (v?.type === 'fire') useCar(m, v); return; } if (s.a === 'win' || s.a === 'hand' || s.a === 'st') return;
-  noSeat(m, s, v); if (jcCheck(m, s, v)) return; if (s.veh) { const q = vehOf(s.veh); if (!q || broke(q)) return fail(m, `${jo(q?.S.n || '차', '이', '가')} 망가졌어요`); if (q.away) truckOn(q); if (q !== v) return; useCar(m, v); } else if (s.seat && (!seatOk(v) || m.tx && v.kind !== 'taxi') || s.cargo && !cargoGo(m, s, v)) return;
+  noSeat(m, s, v); if (jcCheck(m, s, v)) return; if (s.veh) { const q = vehOf(s.veh); if (!q || broke(q)) return fail(m, `${jo(q?.S.n || '차', '이', '가')} 망가졌어요`); if (q.away) truckOn(q); if (q !== v) return; useCar(m, v); } else if (s.seat && (!seatOk(v) || s.pick && paxOf(v) || m.tx && v.kind !== 'taxi') || s.cargo && !cargoGo(m, s, v)) return;
   const p = s; if (Math.hypot(p.x - P.pos.x, p.z - P.pos.z) > s.r || Math.abs(p.y - P.pos.y) > 7 || s.a === 'drive' && P.speed > 1.2 || v?.tp) return;
   if (s.pick) { const n = CLI.find(n => n.on && n.job === m.id); if (n) offCli(n); m.in = 1; useCar(m, v); beep(200, .16, 'square', .05, 0, 90); } if (s.drop && m.in) { m.in = 0; const n = dropOff(m); if (n) speak(n, pickOne(['덕분에 편하게 왔어요. 고마워요!', '운전 잘하시네요! 고맙습니다', '벌써 도착했네요!']), 4); } if (s.ld) cargoLoad(m, v); next(m);
 }
