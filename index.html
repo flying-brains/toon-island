@@ -361,7 +361,7 @@ function drawWindow(w) {
   use('f' + lv); if (w.cur) { for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const a = mid + s * (w.w / 2 + .1 - i * .1), q = (i % 2) * .03; fo(w.cur, a - .05, a + .05, w.y0 - .25, w.y1 + .2, -.2 - q, -.25 - q); } fo('#8a5a3a', w.a0 - .3, w.a1 + .3, w.y1 + .2, w.y1 + .24, -.2, -.24); }
 }
 function rail(x0, z0, x1, z1, y, c = WHITE, top = '#8a5a3a') {
-  const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / .16)), vx = x1 !== x0, e = .05;
+  const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / .16)), vx = x1 !== x0, e = .06;   // 손잡이는 끝 기둥(.1)보다 조금 넓게: 같은 면이면 깜빡인다
   for (let i = 0; i <= n; i++) { const big = i === 0 || i === n; cb(c, lerp(x0, x1, i / n), y, lerp(z0, z1, i / n), big ? .1 : .035, big ? .98 : .9, big ? .1 : .035); }
   const a = Math.min(x0, x1), b = Math.max(x0, x1), p = Math.min(z0, z1), q = Math.max(z0, z1);
   box(top, a - (vx ? 0 : e), y + .88, p - (vx ? e : 0), b + (vx ? 0 : e), y + .95, q + (vx ? e : 0)); col(a - .04, y, p - .04, b + .04, y + .95, q + .04);
@@ -574,7 +574,7 @@ function params(type, seed) {
 // --- 지붕
 function gable(ax, c, half, y, a0, a1, p, { ov = .55, oa = .45, tri = [1, 1], t = '' } = {}) {   // ax: 용마루 방향
   const Y = y + half * p, sh = matSet[0] === 'l' ? '' : 'shingle', sd = matSet[0] === 'l' ? '' : 'siding';
-  for (const s of [-1, 1]) { extrude(ROOF, slab(c + s * (half + ov), y - ov * p, c, Y, .2), ax, a0 - oa * tri[0], a1 + oa * tri[1], sh); if (matSet[0] !== 'l') [[a0 - oa - .02, tri[0]], [a1 + oa - .1, tri[1]]].forEach(([q, on]) => on && extrude(WHITE, slab(c + s * (half + ov + .02), y - ov * p - .17, c, Y - .17, .2), ax, q, q + .12)); const u = c + s * (half + ov), b = [Math.min(u, u - s * .1), y - ov * p - .1, a0 - oa * tri[0], Math.max(u, u - s * .1), y - ov * p + .1, a1 + oa * tri[1]]; ax === 'x' ? box(WHITE, b[2], b[1], b[0], b[5], b[4], b[3]) : box(WHITE, ...b); }
+  for (const s of [-1, 1]) { extrude(ROOF, slab(c + s * (half + ov), y - ov * p, c, Y, .2), ax, a0 - oa * tri[0], a1 + oa * tri[1], sh); if (matSet[0] !== 'l') [[a0 - oa - .02, tri[0]], [a1 + oa - .1, tri[1]]].forEach(([q, on]) => on && extrude(WHITE, slab(c + s * (half + ov + .02), y - ov * p - .17, c, Y - .17, .2), ax, q, q + .12)); const u = c + s * (half + ov + .02), b = [Math.min(u, u - s * .12), y - ov * p - .1, a0 - oa * tri[0] - .02, Math.max(u, u - s * .12), y - ov * p + .1, a1 + (oa + .02) * tri[1]];   /* 처마 띠는 지붕판 끝보다 2cm 나온다: 같은 면이면 깜빡인다 */ ax === 'x' ? box(WHITE, b[2], b[1], b[0], b[5], b[4], b[3]) : box(WHITE, ...b); }
   if (matSet[0] === 'l') for (const s of [-1, 1]) for (const [q, on, o] of [[a0 - oa - .03, tri[0], -1], [a1 + oa + .03, tri[1], 1]]) if (on) faceP(WHITE, ax === 'x' ? 'v' : 'h', q, o, slab(c + s * (half + ov + .02), y - ov * p - .17, c, Y - .17, .22));
   [[a0 - .1, tri[0]], [a1, tri[1]]].forEach(([q, on]) => on && extrude(SIDING, [[c - half, y], [c + half, y], [c, Y]], ax, q, q + .1, sd)); return Y;
 }
@@ -584,7 +584,7 @@ function hip(x0, x1, z0, z1, y, p) {
   const f = wide ? [[c[0], c[1], B, A], [c[1], c[2], B], [c[2], c[3], A, B], [c[3], c[0], A]] : [[c[0], c[1], A], [c[1], c[2], B, A], [c[2], c[3], B], [c[3], c[0], A, B]], ps = [], ns = [];
   for (const q of f) for (let i = 1; i < q.length - 1; i++) { let [u, v, w] = [q[0], q[i], q[i + 1]]; const n = v.clone().sub(u).cross(w.clone().sub(u)).normalize(); if (n.dot(u.clone().sub(mid)) < 0) { [v, w] = [w, v]; n.negate(); } for (const k of [u, v, w]) { ps.push(k.x, k.y, k.z); ns.push(n.x, n.y, n.z); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(ns, 3)); addGeo(g, null, ROOF, sh);
-  box(WHITE, X0 + .02, b - .16, Z0 + .02, X1 - .02, b + .01, Z1 - .02); return Y;
+  box(WHITE, X0 + .02, b - .16, Z0 + .02, X1 - .02, b, Z1 - .02); return Y;
 }
 function roofs(p) {   // 본채 지붕 + 튀어나온 동의 박공. 용마루 높이를 돌려준다
   const y = p.Yt + .1, zc = (p.ZB + ZF) / 2, xc = (p.xL + p.xR) / 2; let Y;
@@ -763,8 +763,8 @@ function* buildHouse(h) {   // yield마다 끊어서 여러 프레임에 나눠 
   yield;
   // --- 차고 / 진입로
   if (p.gar) {
-    const { gx1, gz0, gz1, gh } = p, cx = (xR + gx1) / 2, dw = p.gar === 2 ? 4.7 : 3.4, o = op('h', gz1, cx - dw / 2, cx + dw / 2, .1, p.gt || 2.5); use('s0'); box('#b9b7b0', xR, 0, gz0, gx1, .1, gz1, 1); use('f0'); const W = (d, c, a, b, s) => wall('#e9e6dc', d, c, a, b, .1, gh - .1, Math.min(0, s * .1), Math.max(0, s * .1)); W('h', gz0, xR, gx1, 1); W('h', gz1, xR, gx1, -1); W('v', xR, gz0, gz1, 1); W('v', gx1, gz0, gz1, -1);
-    use('s0'); const E = (d, c, a, b, s) => wall(SIDING, d, c, a, b, 0, gh, Math.min(0, s * .1), Math.max(0, s * .1), 'siding'); E('h', gz0, xR, gx1 + .1, -1); E('h', gz1, xR - .1, gx1 + .1, 1); E('v', gx1, gz0, gz1, 1); E('v', xR, ZF + .1, gz1, -1); for (const [x, z] of [[gx1 + .1, gz1 + .1], [gx1 + .1, gz0 - .1], [xR - .1, gz1 + .1]]) cb(WHITE, x, 0, z, .14, gh, .14); for (const [a, b, c, d] of [[o.a0 - .16, o.a0, 0, o.y1 + .16], [o.a1, o.a1 + .16, 0, o.y1 + .16], [o.a0, o.a1, o.y1, o.y1 + .16]]) box(WHITE, a, c, gz1 - .14, b, d, gz1 + .16);
+    const { gx1, gz0, gz1, gh } = p, cx = (xR + gx1) / 2, dw = p.gar === 2 ? 4.7 : 3.4, o = op('h', gz1, cx - dw / 2, cx + dw / 2, .1, p.gt || 2.5); use('s0'); box('#b9b7b0', xR, 0, gz0, gx1, .1, gz1, 1); use('f0'); const W = (d, c, a, b, s) => wall('#e9e6dc', d, c, a, b, .1, gh - .1, Math.min(0, s * .1), Math.max(0, s * .1)); W('h', gz0, xR, gx1, 1); W('h', gz1, xR, gx1, -1); wall('#e9e6dc', 'v', xR, gz0, gz1, .1, gh - .1, 0, .115); W('v', gx1, gz0, gz1, -1);
+    use('s0'); const E = (d, c, a, b, s) => wall(SIDING, d, c, a, b, 0, gh, Math.min(0, s * .1), Math.max(0, s * .1), 'siding'); E('h', gz0, xR, gx1 + .1, -1); E('h', gz1, xR - .1, gx1 + .1, 1); E('v', gx1, gz0, gz1, 1); E('v', xR, ZF + .1, gz1, -1); for (const [x, z] of [[gx1 + .1, gz1 + .1], [gx1 + .1, gz0 - .1], [xR - .1, gz1 + .1]]) cb(WHITE, x, 0, z, .14, gh, .14); for (const [a, b, c, d] of [[o.a0 - .16, o.a0 + .02, 0, o.y1 + .16], [o.a1 - .02, o.a1 + .16, 0, o.y1 + .16], [o.a0, o.a1, o.y1 - .02, o.y1 + .16]]) box(   /* 문틀은 벽 단면을 2cm 덮는다 */WHITE, a, c, gz1 - .14, b, d, gz1 + .16);
     use(top); box(WHITE, xR + .1, gh - .1, gz0, gx1, gh, gz1, 2); col(xR, gh, gz0, gx1, gh + .8, gz1, true); garageShutter(o); carGroup = 'f0'; const px = p.gar === 2 ? cx - 1.25 : cx + .2; at(px, .1, gz1 - 3.1, 0, F.car); use('f0'); at(Math.min(cx + .7, gx1 - 1.5), .1, gz0 + .38, 0, F.workbench); lamp('garage', '차고', cx, gh - .1, (gz0 + gz1) / 2, [xR, gx1, gz0, gz1, 0, gh], 'dome', { dir: 'v', c: xR, a: gdoor.a1 + .35, s: 1 }, p.base > .5 ? .5 : .3);
     use('s0'); h.zones.push(['차고', xR, gx1, gz0, gz1, 0, 1]); h.drive = [o.a0 - .25, o.a1 + .25]; lane(h, 'd', 1);
   } else { use('s0'); const x = xR + 2.6; carGroup = 's0'; at(x, .05, 4, 0, F.car); h.drive = [x - 1.5, x + 1.5]; use('s0'); lane(h, 'd', 1); }   // F.car가 실내 묶음(f0)으로 바꿔 놓으므로 되돌린다
