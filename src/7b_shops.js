@@ -234,7 +234,7 @@ Object.assign(KIND, {
   }],
   auto: [{ h: 4, up: 1.3, wall: '#dfe9f2', trim: '#33506e', sb: '#ff7a3c', sb2: '#ff7a3c', sf: '#fff', inn: '#f4f8fb', floor: '#dfe3e8', dx: 6.4, sw: 8, side: 1 }, (s, q, W, D) => {
     const show = (k, c, x, z, a) => { const r = CARS[k] ? 2.55 : 1.35, g = CARS[k] ? mkCar(k, c, 0) : rideModel(k, c)[0], p = wpos(x, .1, z); cyl('#8d93a8', x, 0, z, r, .1, r + .08, 28); g.position.copy(p); g.rotation.y = a; G.add(g); const w = r * .72; col(x - w, 0, z - w, x + w, 1.4, z + w); };
-    show('sport', '#e8433b', -6.7, -4, .5); show('jeep', '#5aa37c', -1.1, -4, -.45); show('moto', '#33364a', -8.1, -9.4, .8); show('scooter', '#ffd45e', -4.7, -9.4, .6); show('atv', '#4d86c4', -1.3, -9.4, -.6);
+    show('sport', '#e8433b', -6.7, -4, .5); show('jeep', '#5aa37c', -1.1, -4, -.45); show('moto', '#33364a', -8.1, -9.4, .8); show('scooter', '#ffd45e', -4.7, -9.4, .6); show('rbike', '#2456c8', 3.1, -5, -.5); show('atv', '#4d86c4', -1.3, -9.4, -.6);
     counter(6.2, -D + 2.6, 0, 4.4, '#33506e'); clerk(s, 6.2, -D + 1.6, 0, '#ff7a3c', '#33506e'); tap(6.2, 1.1, -D + 3, '탈것 사고팔기', () => openAuto(), 2.2); poster(6.2, 2.5, -D + .13, 0, 5, 1.1, ['새 차 · 바이크 · 카트', '타던 차도 사 드려요'], '#33506e', '#ffd45e'); plant(W - .6, 0, -.8, 1.2);
   }, (s, q, W) => { for (const [x, c] of [[-8.4, '#e8433b'], [-4.2, '#ffd45e'], [0, '#4d86c4']]) { cyl('#dfe5ea', x, 0, 7.6, .05, 4.4, .05, 8); extrude(c, [[x + .05, 3], [x + 1.15, 3.2], [x + 1.15, 4.2], [x + .05, 4.4]], 'z', 7.58, 7.62); col(x - .08, 0, 7.5, x + .08, 4.4, 7.7); } }],
   // 자전거포: 들고 다니는 작은 탈것 (자전거, 킥보드, 스케이트보드)
