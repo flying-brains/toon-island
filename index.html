@@ -1131,6 +1131,8 @@ function shopYard(q, c) {   // 가게 터의 지역 좌표에서 부른다
   const W = q.lw / 2, F = yardF(q), Z = yardZ(q), Y = (x, z) => yardY(q, x, z); drape(q, c, -W, W, Z, F, Y, 0, .012); if (q.k === 'school') drape(q, '#e6c98f', -11.4, 11.4, 4.4, 14.8, Y, .012, .012);
   let m = 9; for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) m = Math.min(m, Y(...toW(q, lerp(-W, W, i / 12), lerp(Z, F, j / 12))) - q.y); col(-W, m - 1, Z, W, m - .05, F).arc = Y;
 }
+// 바닥에 칠한 선: 옆면이 없는 평면이라 외곽선이 잡히지 않는다
+function paint(c, x0, z0, x1, z1) { addGeo(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, .035, (z0 + z1) / 2), null, c); }
 // 바깥 소품: fn이 새로 만든 것(꼭짓점·부품·부딪힘·누를 것)을 마당 높이에 맞춰 올리고 내린다
 function onYard(q, fn) {
   const gm = buckets.get(G) || {}, n0 = {}, k0 = new Set(G.children), c0 = cols.length, i0 = items.length, D = (x, z) => z < .5 ? 0 : yardY(q, ...toW(q, x, z)) - q.y - .02; for (const t in gm) n0[t] = gm[t].p.length; fn();
@@ -2825,7 +2827,7 @@ const KIND = {
     for (const [x, z, c] of [[4.4, -5.6, '#e8433b'], [4.4, -6.5, '#f2b63c'], [5.45, -5.6, '#7fbf5a'], [5.45, -6.5, '#ff8a3c'], [4.4, -9, '#8a5fb5'], [4.4, -9.9, '#ffd45e'], [5.45, -9, '#c9e265'], [5.45, -9.9, '#e8705a']]) crate(x, z, c); for (const z of [-6.05, -9.45]) { col(3.9, 0, z - .85, 5.95, .72, z + .85); pick2(4.9, .8, z, ['apple', 'banana', 'orange', 'carrot', 'grape'], 2.1); } poster(W - .13, 2.2, -7.6, 3, 2.6, .7, '🍎 오늘의 채소·과일', '#5aa37c', '#fff');
     at(W - 1.3, 0, -11.4, 3, () => { cb('#e9edf0', 0, 0, 0, 4.4, .85, 1); row(4, .85, 0, .6, .12, .34); col(-2.2, 0, -.5, 2.2, .95, .5); pick2(0, .9, .5, ['ice', 'mandu', 'fpizza'], 2); });
     at(8.9, 0, -4, 3, () => { cb('#c98d5a', 0, 0, 0, .9, .9, .6, 1); cb('#33364a', 0, .9, 0, .5, .08, .4); blobN(7, () => { for (let i = 0; i < 4; i++) blob('#fff3d6', -.15 + i * .1, 1, 0, .06, .04); }); tap(0, 1, .4, '만두 시식하기', () => { say('냠냠! 갓 구운 만두가 바삭해요'); noise(.1, 1300, .1); }); }); clerk(s, 9.75, -4, 3, '#f2c14e', 'chef');
-  }, (s, q, W) => { for (let i = 0; i < 7; i++) box('#fffdf5', -W + 1 + i * 2.8 - .06, .02, 6.6, -W + 1 + i * 2.8 + .06, .035, 11.4); for (let i = 0; i < 4; i++) at(9.6 - i * .32, 0, 1.6, 0, () => { cb('#c6d0d6', 0, .45, 0, .5, .4, .8); cb('#e8433b', 0, .92, -.45, .52, .05, .05); for (const a of [-.2, .2]) for (const b of [-.3, .3]) cyl('#33364a', a, .08, b, .06, .05, .06, 8, 'x'); cb('#8d93a8', 0, .15, 0, .4, .05, .7); }); col(8.35, 0, 1.2, 9.9, .95, 2.1); for (const [x, c] of [[-9, '#ff8a3c'], [-7.9, '#e8433b'], [-6.8, '#7fbf5a']]) crate(x, 1.2, c); col(-9.5, 0, .8, -6.3, .7, 1.6); }],
+  }, (s, q, W) => { for (let i = 0; i < 7; i++) paint('#fffdf5', -W + 1 + i * 2.8 - .06, 6.6, -W + 1 + i * 2.8 + .06, 11.4); for (let i = 0; i < 4; i++) at(9.6 - i * .32, 0, 1.6, 0, () => { cb('#c6d0d6', 0, .45, 0, .5, .4, .8); cb('#e8433b', 0, .92, -.45, .52, .05, .05); for (const a of [-.2, .2]) for (const b of [-.3, .3]) cyl('#33364a', a, .08, b, .06, .05, .06, 8, 'x'); cb('#8d93a8', 0, .15, 0, .4, .05, .7); }); col(8.35, 0, 1.2, 9.9, .95, 2.1); for (const [x, c] of [[-9, '#ff8a3c'], [-7.9, '#e8433b'], [-6.8, '#7fbf5a']]) crate(x, 1.2, c); col(-9.5, 0, .8, -6.3, .7, 1.6); }],
   bunsik: [{ wall: '#ffd9a8', trim: '#8a4f52', awn: '#e8433b', sb2: '#e8433b', sf: '#fff', inn: '#fff3d6', ftex: 'wood', floor: '#d99a5f' }, (s, q, W, D) => {
     counter(1.6, -D + 2.5, 0, 5.4, '#c4694c'); clerk(s, 1, -D + 1.6, 0, '#f2c14e', 'chef'); cb('#c6d0d6', 1.6, 0, -D + .5, 5.6, .88, .7, 1); for (const [x, c] of [[0, '#e0452f'], [1.2, '#e9a23c'], [2.4, '#fff3d6']]) { cyl('#8d93a8', x, .88, -D + .5, .28, .3, .28, 14); cyl(c, x, 1.17, -D + .5, .25, .02, .25, 14); } poster(1.6, 2.25, -D + .13, 0, 4.6, 1.2, ['김밥 3,000   라면 4,000', '떡볶이 4,500   순대 5,000', '돈가스 8,000   우동 5,500'], '#fffaf0', '#8a3b2a');
     table(-3.4, -2, 'ramen', 'gimbap'); table(-3.4, -4.6, 'tteok', 'ramen'); table(-3.4, -7.2, 'gimbap', 'tteok'); table(3.3, -2.6, 'tteok', 'gimbap'); clerk(s, -1.6, -5.9, 1, '#8fb8d6'); plant(W - .5, 0, -.7);
@@ -2891,12 +2893,12 @@ const KIND = {
     const bars = (a, z0, b, z1) => { const n = Math.round(Math.hypot(b - a, z1 - z0) / .2); for (let i = 0; i <= n; i++) cyl('#5b6078', lerp(a, b, i / n), 0, lerp(z0, z1, i / n), .025, 2.4, .025, 6); box('#5b6078', Math.min(a, b) - .03, 2.36, Math.min(z0, z1) - .03, Math.max(a, b) + .03, 2.44, Math.max(z0, z1) + .03); col(Math.min(a, b) - .05, 0, Math.min(z0, z1) - .05, Math.max(a, b) + .05, 2.4, Math.max(z0, z1) + .05); }; bars(3, -5.6, 3, -D + .1); bars(3, -5.6, 4.1, -5.6); bars(5.4, -5.6, W - .1, -5.6);
     at(W - .6, 0, -7.4, 3, () => { cb('#8d93a8', 0, .3, 0, 1.8, .12, .8); col(-.9, 0, -.4, .9, .42, .4); }); tap(4.7, 1, -6.6, '유치장 체험', ['찰칵! 기념사진을 찍었어요', '벽에 “나 다녀감”이라고 적혀 있어요'], 1.4); seatRow(W - .5, -2.6, 3, 4, '#4d6fb0');
     at(-W + .14, 1.7, -4, 1, () => { cb('#c98d5a', 0, -.6, -.02, 2, 1.2, .04); panel(['찾습니다', '🐑 도망간 양', '사례금 5,000원'], '#fff3d6', '#23283a', 0, 0, .03, 1.5, 1); });
-  }, () => { for (const x of [3, 6]) box('#fffdf5', x, .02, 2, x + .1, .035, 8); }],
+  }, () => { for (const x of [3, 6]) paint('#fffdf5', x, 2, x + .1, 8); }],
   fire: [{ h: 4.6, up: 1.1, wall: '#d8483c', trim: '#fffdf5', sb2: '#fffdf5', sf: '#d8483c', inn: '#f7efe6', floor: '#c9ccd6', ftex: '', dx: 6, bay: [-6.6, -.4, 4] }, (s, q, W, D) => {
     for (const z of [-3.2, -8]) box('#ffd45e', -6.6, 0, z, -.4, .012, z + .1); for (let i = 0; i < 5; i++) at(-W + .45, 0, -2 - i * 1.5, 1, () => { cb('#5b6078', 0, 0, 0, 1.2, 1.9, .5, 1); cb('#ffd45e', 0, .6, .26, .7, .9, .12); cb('#e8433b', 0, .95, .33, .7, .1, .01); blobN(8, () => blob('#e8433b', 0, 2.02, 0, .2, .16)); });
     cyl('#ffd45e', 2.2, 0, -8.8, .07, 4.5, .07, 12); col(2.1, 0, -8.9, 2.3, 4.5, -8.7); tap(2.2, 1.2, -8.8, '봉 잡고 뛰어오르기', () => { P.vy = 6; P.ground = false; beep(300, .5, 'sine', .07, 0, 900); say('쭈우욱— 출동 준비 완료!'); });
     counter(6, -D + 2.4, 0, 3.2, '#d8483c'); clerk(s, 5.5, -D + 1.5, 0, '#f2b63c', '#d8483c'); clerk(s, 2, -3, 3, '#e8705a', '#ffd45e'); at(W - .6, 0, -4.6, 3, () => sofa(2, '#4d6fb0', '#7f9fdc', 2)); tap(7.2, 1, -D + 2.9, '출동 벨 울리기', () => { for (let i = 0; i < 10; i++) beep(i % 2 ? 1000 : 800, .12, 'square', .05, i * .13); say('따르르릉! 소방차를 몰고 출동하세요!'); msgT = 3; }, 1.3); plant(W - .5, 0, -.7);
-  }, () => { for (let i = 0; i < 6; i++) box(i % 2 ? '#fffdf5' : '#e8433b', -6.6 + i * 1.033, .02, 8.4, -6.6 + (i + 1) * 1.033, .035, 9); }],
+  }, () => { for (let i = 0; i < 6; i++) paint(i % 2 ? '#fffdf5' : '#e8433b', -6.6 + i * 1.033, 8.4, -6.6 + (i + 1) * 1.033, 9); }],
   gas: [{ h: 3, wall: '#fffdf5', trim: '#f2b63c', sb2: '#f2b63c', sf: '#23283a', inn: '#f4f8fb', awn: '#e8433b' }, (s, q, W, D) => { counter(W - 1.6, -2.6, 3, 2.2, '#f2b63c'); clerk(s, W - .75, -2.6, 3, '#f2b63c', '#e8433b'); coolers(-1, -D + .5, 0, 6, DRINK); gondola(-1.9, -2.9, 0, 3); pick2(-1.9, 1, -2.4, SNACK, 1.8); }, () => {
     box('#fffdf5', -7, 4.5, 3.4, 7, 5, 12.4); box('#e8433b', -7.05, 4.6, 3.35, 7.05, 4.85, 12.45); panel('⛽ 씽씽주유소', '#f2b63c', '#23283a', 0, 5.4, 12.42, 5, .75); cb('#23283a', 0, 5, 12.3, 5.2, .8, .16); for (const x of [-5.6, 5.6]) for (const z of [4.4, 11.4]) { cyl('#dfe5ea', x, .02, z, .16, 4.5, .16, 12); col(x - .16, 0, z - .16, x + .16, 4.5, z + .16); } for (const x of [-3.5, 3.5]) mesh(new THREE.BoxGeometry(1.6, .06, .5), bulbOn, x, 4.47, 7.9);
     for (const x of [-2.6, 2.6]) { cb('#dcd6c8', x, .02, 7.9, 1.1, .14, 3.4, 1); for (const z of [7, 8.8]) { cb(z > 8 ? '#e8433b' : '#3f9a6b', x, .16, z, .6, 1.5, .5, 1); cb('#23283a', x, 1.15, z, .62, .3, .36); cb('#33364a', x + .34, .7, z, .08, .3, .1); beam('#33364a', V3(x + .36, .8, z), V3(x + .42, .3, z + .25), .04); tap(x, 1, z, '주유하기 (3,000원)', () => { if (!spend(3000)) return; P.boost = clock + 60; for (let i = 0; i < 8; i++) beep(300 + i * 40, .1, 'sine', .06, i * .12); say('가득 채웠어요! 1분 동안 차가 더 빨라져요 ⚡'); msgT = 3.4; }, 1.9); } }
@@ -3979,19 +3981,21 @@ let rest = false, redraw = true;   // rest: 3초 넘게 조작 없음, redraw: �
 let quality = 1, frameNo = 0, frameMs = 16.7;   // quality: 느린 GPU에서 자동으로 내려가는 내부 해상도 배율
 // 외곽선: 켜면 장면을 색 + (법선, 1/거리) 버퍼에 그린 뒤 합쳐서 선을 긋는다. 끄면 버퍼를 만들지 않고 화면에 바로 그린다
 let rt = null; const post = new THREE.ShaderMaterial({
-  depthTest: false, depthWrite: false, uniforms: { tC: { value: null }, tN: { value: null }, haze: HAZE, px: { value: new THREE.Vector2() }, ink: { value: new THREE.Color('#1b2034') } },
+  depthTest: false, depthWrite: false, uniforms: { tC: { value: null }, tN: { value: null }, haze: HAZE, px: { value: new THREE.Vector2() }, ink: { value: new THREE.Color('#1b2034') }, up: { value: new THREE.Vector3() }, ray: { value: new THREE.Vector2() } },
   vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }',
-  fragmentShader: `varying vec2 u; uniform sampler2D tC,tN; uniform vec2 px; uniform vec3 ink,haze;
+  fragmentShader: `varying vec2 u; uniform sampler2D tC,tN; uniform vec2 px; uniform vec3 ink,haze,up; uniform vec2 ray;
     // 한 방향의 1/z 다섯 개(3칸 밖, 옆, 가운데, 옆, 3칸 밖) → x 윤곽의 크기, y 이 픽셀이 맡을 선의 몫, z 몇 칸 옆에 다른 윤곽이 있는 정도.  평평한 면은 1/z가 선형이라 모두 0
     // 가장자리 픽셀은 앞뒤가 섞인 중간값이라 l+r-2c가 0이 된다. 그대로 두면 선 가운데가 비어 두 줄로 보이므로 g로 메운다
     vec3 edge(float L,float l,float c,float r,float R){ float s=abs(l+r-2.*c), g=max(0.,abs(l-r)-.5*abs(L-l)-.5*abs(R-r)), e=max(s,g), w=max(max(max(L,R),max(l,r)),c)-min(min(min(L,R),min(l,r)),c);
       return vec3(e,min(1.,1.25*e/max(w,1e-6)),max(abs(L-l-2.*(l-c)),abs(R-r-2.*(r-c)))); }
     void main(){ vec4 c=texture2D(tN,u), l=texture2D(tN,u-vec2(px.x,0.)), r=texture2D(tN,u+vec2(px.x,0.)), t=texture2D(tN,u+vec2(0.,px.y)), b=texture2D(tN,u-vec2(0.,px.y));
       float m=max(max(max(l.a,r.a),max(t.a,b.a)),max(c.a,1e-4));            // 가장 가까운 면의 1/z
-      vec2 p=px*3.; float L=texture2D(tN,u-vec2(p.x,0.)).a, R=texture2D(tN,u+vec2(p.x,0.)).a, T=texture2D(tN,u+vec2(0.,p.y)).a, B=texture2D(tN,u-vec2(0.,p.y)).a; m=max(m,max(max(L,R),max(T,B)));
+      vec2 p=px*3.; vec4 L4=texture2D(tN,u-vec2(p.x,0.)), R4=texture2D(tN,u+vec2(p.x,0.)), T4=texture2D(tN,u+vec2(0.,p.y)), B4=texture2D(tN,u-vec2(0.,p.y)); float L=L4.a, R=R4.a, T=T4.a, B=B4.a; m=max(m,max(max(L,R),max(T,B)));
       vec3 h=edge(L,l.a,c.a,r.a,R), v=edge(T,t.a,c.a,b.a,B); float dz=max(smoothstep(.03,.09,h.x/m)*h.y,smoothstep(.03,.09,v.x/m)*v.y);
       float dn=length(l.rgb-r.rgb)+length(t.rgb-b.rgb);
       float e=max(dz,smoothstep(.45,.9,dn)*(1.-.9*smoothstep(.08,.18,max(h.z,v.z)/m)));   // 윤곽선 바로 옆의 모서리 선은 거의 지운다
+      // 바닥끼리 만나는 곳(칠한 선, 낮은 턱)에는 긋지 않는다: 3칸 밖 네 곳이 모두 위를 보고, 그 면에서 잰 높이 차이가 12cm보다 작을 때.  면까지의 거리 D는 넷 중 가장 큰 값
+      if(e>0.&&min(min(dot(L4.rgb,up),dot(R4.rgb,up)),min(dot(T4.rgb,up),dot(B4.rgb,up)))>.85){ vec3 q=vec3((u*2.-1.)*ray,-1.); float D=max(max(abs(dot(q,L4.rgb))/L,abs(dot(q,R4.rgb))/R),max(abs(dot(q,T4.rgb))/T,abs(dot(q,B4.rgb))/B)); e*=smoothstep(.12,.2,max(h.x,v.x)/m*D); }
       e*=mix(.13,.3,smoothstep(.0015,.006,m))+.7*smoothstep(.018,.075,m);
       vec3 k=c.a>0.?mix(ink,haze,1.-exp(-pow(1./c.a/1900.,1.3))):ink; gl_FragColor=vec4(mix(texture2D(tC,u).rgb,k,clamp(e,0.,1.)*.9),1.);
       #include <colorspace_fragment>
@@ -4012,7 +4016,7 @@ function setShadow() { sun.castShadow = !!opt.shadow; if (!opt.shadow) { sun.sha
 setShadow();
 function render() {
   if (DL?.op && DL.o.eye) eyeCam(DL.o.eye); redraw = false; cullNear(); farStep(); if (P.veh) syncM(P.veh.g, 0, 1); syncM(bot, 0, 1); syncM(kartG, 0, 1); syncM(scene); renderer.info.reset(); renderer.info.render.frame++; const mv = Math.abs(bot.position.x - shP.x) + Math.abs(bot.position.y - shP.y) + Math.abs(bot.position.z - shP.z) + Math.abs(bot.rotation.y - shYaw) > .004; renderer.shadowMap.autoUpdate = frameNo++ % clamp(Math.round((rest ? 67 : 34) / frameMs), 1, rest ? 4 : touch ? 3 : 2) === 0 || mv || todGo !== null; if (renderer.shadowMap.autoUpdate) { shP.copy(bot.position); shYaw = bot.rotation.y; }
-  if (rt) { renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(pScene, pCam); } else renderer.render(scene, camera);
+  if (rt) { renderer.setRenderTarget(rt); renderer.render(scene, camera); const w = camera.matrixWorldInverse.elements, q = camera.projectionMatrixInverse.elements; post.uniforms.up.value.set(w[4], w[5], w[6]); post.uniforms.ray.value.set(q[0], q[5]); renderer.setRenderTarget(null); renderer.render(pScene, pCam); } else renderer.render(scene, camera);
   stat.calls = renderer.info.render.calls; stat.tris = renderer.info.render.triangles;
 }
 

@@ -49,6 +49,8 @@ function shopYard(q, c) {   // 가게 터의 지역 좌표에서 부른다
   const W = q.lw / 2, F = yardF(q), Z = yardZ(q), Y = (x, z) => yardY(q, x, z); drape(q, c, -W, W, Z, F, Y, 0, .012); if (q.k === 'school') drape(q, '#e6c98f', -11.4, 11.4, 4.4, 14.8, Y, .012, .012);
   let m = 9; for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) m = Math.min(m, Y(...toW(q, lerp(-W, W, i / 12), lerp(Z, F, j / 12))) - q.y); col(-W, m - 1, Z, W, m - .05, F).arc = Y;
 }
+// 바닥에 칠한 선: 옆면이 없는 평면이라 외곽선이 잡히지 않는다
+function paint(c, x0, z0, x1, z1) { addGeo(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, .035, (z0 + z1) / 2), null, c); }
 // 바깥 소품: fn이 새로 만든 것(꼭짓점·부품·부딪힘·누를 것)을 마당 높이에 맞춰 올리고 내린다
 function onYard(q, fn) {
   const gm = buckets.get(G) || {}, n0 = {}, k0 = new Set(G.children), c0 = cols.length, i0 = items.length, D = (x, z) => z < .5 ? 0 : yardY(q, ...toW(q, x, z)) - q.y - .02; for (const t in gm) n0[t] = gm[t].p.length; fn();

@@ -31,19 +31,21 @@ let rest = false, redraw = true;   // rest: 3초 넘게 조작 없음, redraw: �
 let quality = 1, frameNo = 0, frameMs = 16.7;   // quality: 느린 GPU에서 자동으로 내려가는 내부 해상도 배율
 // 외곽선: 켜면 장면을 색 + (법선, 1/거리) 버퍼에 그린 뒤 합쳐서 선을 긋는다. 끄면 버퍼를 만들지 않고 화면에 바로 그린다
 let rt = null; const post = new THREE.ShaderMaterial({
-  depthTest: false, depthWrite: false, uniforms: { tC: { value: null }, tN: { value: null }, haze: HAZE, px: { value: new THREE.Vector2() }, ink: { value: new THREE.Color('#1b2034') } },
+  depthTest: false, depthWrite: false, uniforms: { tC: { value: null }, tN: { value: null }, haze: HAZE, px: { value: new THREE.Vector2() }, ink: { value: new THREE.Color('#1b2034') }, up: { value: new THREE.Vector3() }, ray: { value: new THREE.Vector2() } },
   vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }',
-  fragmentShader: `varying vec2 u; uniform sampler2D tC,tN; uniform vec2 px; uniform vec3 ink,haze;
+  fragmentShader: `varying vec2 u; uniform sampler2D tC,tN; uniform vec2 px; uniform vec3 ink,haze,up; uniform vec2 ray;
     // 한 방향의 1/z 다섯 개(3칸 밖, 옆, 가운데, 옆, 3칸 밖) → x 윤곽의 크기, y 이 픽셀이 맡을 선의 몫, z 몇 칸 옆에 다른 윤곽이 있는 정도.  평평한 면은 1/z가 선형이라 모두 0
     // 가장자리 픽셀은 앞뒤가 섞인 중간값이라 l+r-2c가 0이 된다. 그대로 두면 선 가운데가 비어 두 줄로 보이므로 g로 메운다
     vec3 edge(float L,float l,float c,float r,float R){ float s=abs(l+r-2.*c), g=max(0.,abs(l-r)-.5*abs(L-l)-.5*abs(R-r)), e=max(s,g), w=max(max(max(L,R),max(l,r)),c)-min(min(min(L,R),min(l,r)),c);
       return vec3(e,min(1.,1.25*e/max(w,1e-6)),max(abs(L-l-2.*(l-c)),abs(R-r-2.*(r-c)))); }
     void main(){ vec4 c=texture2D(tN,u), l=texture2D(tN,u-vec2(px.x,0.)), r=texture2D(tN,u+vec2(px.x,0.)), t=texture2D(tN,u+vec2(0.,px.y)), b=texture2D(tN,u-vec2(0.,px.y));
       float m=max(max(max(l.a,r.a),max(t.a,b.a)),max(c.a,1e-4));            // 가장 가까운 면의 1/z
-      vec2 p=px*3.; float L=texture2D(tN,u-vec2(p.x,0.)).a, R=texture2D(tN,u+vec2(p.x,0.)).a, T=texture2D(tN,u+vec2(0.,p.y)).a, B=texture2D(tN,u-vec2(0.,p.y)).a; m=max(m,max(max(L,R),max(T,B)));
+      vec2 p=px*3.; vec4 L4=texture2D(tN,u-vec2(p.x,0.)), R4=texture2D(tN,u+vec2(p.x,0.)), T4=texture2D(tN,u+vec2(0.,p.y)), B4=texture2D(tN,u-vec2(0.,p.y)); float L=L4.a, R=R4.a, T=T4.a, B=B4.a; m=max(m,max(max(L,R),max(T,B)));
       vec3 h=edge(L,l.a,c.a,r.a,R), v=edge(T,t.a,c.a,b.a,B); float dz=max(smoothstep(.03,.09,h.x/m)*h.y,smoothstep(.03,.09,v.x/m)*v.y);
       float dn=length(l.rgb-r.rgb)+length(t.rgb-b.rgb);
       float e=max(dz,smoothstep(.45,.9,dn)*(1.-.9*smoothstep(.08,.18,max(h.z,v.z)/m)));   // 윤곽선 바로 옆의 모서리 선은 거의 지운다
+      // 바닥끼리 만나는 곳(칠한 선, 낮은 턱)에는 긋지 않는다: 3칸 밖 네 곳이 모두 위를 보고, 그 면에서 잰 높이 차이가 12cm보다 작을 때.  면까지의 거리 D는 넷 중 가장 큰 값
+      if(e>0.&&min(min(dot(L4.rgb,up),dot(R4.rgb,up)),min(dot(T4.rgb,up),dot(B4.rgb,up)))>.85){ vec3 q=vec3((u*2.-1.)*ray,-1.); float D=max(max(abs(dot(q,L4.rgb))/L,abs(dot(q,R4.rgb))/R),max(abs(dot(q,T4.rgb))/T,abs(dot(q,B4.rgb))/B)); e*=smoothstep(.12,.2,max(h.x,v.x)/m*D); }
       e*=mix(.13,.3,smoothstep(.0015,.006,m))+.7*smoothstep(.018,.075,m);
       vec3 k=c.a>0.?mix(ink,haze,1.-exp(-pow(1./c.a/1900.,1.3))):ink; gl_FragColor=vec4(mix(texture2D(tC,u).rgb,k,clamp(e,0.,1.)*.9),1.);
       #include <colorspace_fragment>
@@ -64,7 +66,7 @@ function setShadow() { sun.castShadow = !!opt.shadow; if (!opt.shadow) { sun.sha
 setShadow();
 function render() {
   if (DL?.op && DL.o.eye) eyeCam(DL.o.eye); redraw = false; cullNear(); farStep(); if (P.veh) syncM(P.veh.g, 0, 1); syncM(bot, 0, 1); syncM(kartG, 0, 1); syncM(scene); renderer.info.reset(); renderer.info.render.frame++; const mv = Math.abs(bot.position.x - shP.x) + Math.abs(bot.position.y - shP.y) + Math.abs(bot.position.z - shP.z) + Math.abs(bot.rotation.y - shYaw) > .004; renderer.shadowMap.autoUpdate = frameNo++ % clamp(Math.round((rest ? 67 : 34) / frameMs), 1, rest ? 4 : touch ? 3 : 2) === 0 || mv || todGo !== null; if (renderer.shadowMap.autoUpdate) { shP.copy(bot.position); shYaw = bot.rotation.y; }
-  if (rt) { renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(pScene, pCam); } else renderer.render(scene, camera);
+  if (rt) { renderer.setRenderTarget(rt); renderer.render(scene, camera); const w = camera.matrixWorldInverse.elements, q = camera.projectionMatrixInverse.elements; post.uniforms.up.value.set(w[4], w[5], w[6]); post.uniforms.ray.value.set(q[0], q[5]); renderer.setRenderTarget(null); renderer.render(pScene, pCam); } else renderer.render(scene, camera);
   stat.calls = renderer.info.render.calls; stat.tris = renderer.info.render.triangles;
 }
 
