@@ -14,7 +14,7 @@ function hangFind() {
 function draft(v) { if (v.v < 4) return false; for (const c of traffic) { if (!c.on || c.ev || c.S.hw < .7 || c.v < 4 || Math.abs(c.y - P.pos.y) > 2) continue; const s = Math.sin(c.yaw), k = Math.cos(c.yaw), dx = P.pos.x - c.x, dz = P.pos.z - c.z, d = -(dx * s + dz * k) - c.S.hl; if (d > 0 && d < 28 && Math.abs(dx * k - dz * s) < 2.2 && Math.cos(P.yaw - c.yaw) > .8) return true; } return false; }
 // 뒷면의 생김새를 잰다: 뒤에서 앞으로 선을 쏘아 높이마다 닿는 곳을 찾는다
 function hangHold(A, x) {
-  A.g.updateMatrix(); A.g.updateMatrixWorld(true); const L = [], m = A.g.children.slice(0, -1), M4 = A.g.matrixWorld; _hi.copy(M4).invert(); _hr.near = 0; _hr.far = 2.2;
+  A.g.updateMatrix(); A.g.updateMatrixWorld(true); const L = [], m = A.all ? A.g.children : A.g.children.slice(0, -1), M4 = A.g.matrixWorld; _hi.copy(M4).invert(); _hr.near = 0; _hr.far = 2.2;
   for (let y = .3; y < 2.3; y += .1) { _hr.ray.origin.set(x + .22, y, A.z - 1).applyMatrix4(M4); _hr.ray.direction.set(0, 0, 1).transformDirection(M4); const h = _hr.intersectObjects(m, true)[0]; if (h) L.push([y, _ho.copy(h.point).applyMatrix4(_hi).z]); }
   if (!L.length) return { x, y: .9, zh: A.z, z: A.z, f: .36 }; const f = clamp(L[0][0], .36, 1.1), z = Math.min(...L.filter(q => q[0] < f + 1.1).map(q => q[1])), h = L.filter(q => q[1] < z + .3 && q[0] < f + 1.02).pop() || L[0]; return { x, y: h[0], zh: h[1], z, f };
 }

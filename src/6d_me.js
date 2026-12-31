@@ -104,7 +104,7 @@ function useItem(id) {   // 돌려주는 글은 창 안에 보인다
 }
 // ---------------------------------------------------------------- 선물: 호감도는 10마다 ♥ 하나 (최대 5).  하트가 늘 때마다 답례를 준다
 const palKey = n => n.K ? 'pet:' + n.name : n.no + ':' + n.name, hearts = n => Math.min(5, (ME.pal[palKey(n)] || 0) / 10 | 0), PETLIKE = { 강아지: ['chicken', 'gunmandu', 'donkatsu', 'sundae'], 고양이: ['milk', 'cheese', 'yogurt'], 토끼: ['carrot', 'apple', 'grape'], 여우: ['egg', 'friedegg', 'grape', 'chicken'] };
-function giftTo() { if (P.veh || P.kart || P.sit) return null; let b = null, d = 3; for (const L of [folk, pets]) for (const n of L) if (n.on) { const e = Math.hypot(n.x - P.pos.x, n.z - P.pos.z); if (e < d && Math.abs(n.y - P.pos.y) < 1.5) { d = e; b = n; } } return b; }
+function giftTo() { if (P.veh || P.kart || P.sit) return null; let b = null, d = 3; for (const L of [folk, pets, STARS]) for (const n of L) if (n.on && n.item.pos.y > -900) { const e = Math.hypot(n.x - P.pos.x, n.z - P.pos.z); if (e < d && Math.abs(n.y - P.pos.y) < 1.5) { d = e; b = n; } } return b; }
 function giveItem(id, n) {
   const q = ITEMS[id]; if (n.K && !(q.en && !q.dr && !q.v || PETLIKE[n.K.n]?.includes(id))) return `${n.name}: (킁킁… 먹을 게 아니네요)`; if (!takeItem(id)) return ''; if (!has(id)) for (const k in ME.wear) if (ME.wear[k] === id) { delete ME.wear[k]; showWear(); }
   const h0 = hearts(n), fav = n.K && PETLIKE[n.K.n]?.includes(id), k = palKey(n); ME.pal[k] = Math.min(60, (ME.pal[k] || 0) + Math.max(1, Math.round(n.K ? fav ? 10 : 4 : q.won / (q.n || 1) / 1000 * (q.like || 1)))); note(n.K ? 'feed' : 'gift'); n.stop = 4.6; const h1 = hearts(n); beep(780, .12, 'triangle', .08, 0, 1040); beep(1040, .2, 'triangle', .07, .12, 1320);
