@@ -14,7 +14,7 @@ function txGoal() {   // 갈 곳 [이름, 차를 댈 자리, 길을 따라 잰 �
   const L = D.filter(q => q[2] > 260 && q[2] < 1500); return L.length ? pickOne(L) : D.sort((a, b) => Math.abs(a[2] - 700) - Math.abs(b[2] - 700))[0];
 }
 function txBoard(n) {
-  const v = P.veh, [name, b, d] = txGoal(), who = n.name, p = PEOPLE.indexOf(n.id), pal = palKey(n), m = job('taxi', '🚕', `${who} 님을 ${ro(name)} 모시기`, '빨리, 사고 없이 도착하면 팁을 줘요. 큰 사고가 나면 손님이 내려 버려요', 3000 + d * 9, null, [drive(b, name, `${name} 앞에 멈추기`, { seat: 1, drop: 1 })], { cl: { x: n.x, y: n.y, z: n.z, p: Math.max(0, p), n: who }, in: 1, tx: 1, par: 14 + d / 11, tt: 0, hit: 0, q: '택시 손님', pal });
+  const v = P.veh, [name, b, d] = txGoal(), who = n.name, p = PEOPLE.indexOf(n.id), pal = palKey(n), m = job('taxi', '🚕', `${who} 님을 ${ro(name)} 모시기`, '빨리, 사고 없이 도착하면 팁을 줘요. 큰 사고가 나면 손님이 내려 버려요', (3000 + d * 9) * (1 + loyOf('taxi')), null, [drive(b, name, `${name} 앞에 멈추기`, { seat: 1, drop: 1 })], { cl: { x: n.x, y: n.y, z: n.z, p: Math.max(0, p), n: who }, in: 1, tx: 1, par: 14 + d / 11, tt: 0, hit: 0, q: '택시 손님', pal });
   txLose(0); offFolk(n); m.id = 1 + Math.max(0, ...ME.jobs.map(o => o.id)); ME.jobs.push(m); useCar(m, v); navTo(m); beep(200, .16, 'square', .05, 0, 90); beep(660, .12, 'triangle', .08, .15, 880); beep(880, .18, 'triangle', .08, .27, 1180); note('taxi');
   jsay(`🚕 “${ro(name)} 가 주세요!” · 요금 ${won(m.pay)} · 빨리 무사히 가면 팁!`, 4.6); saveMe(); return m;
 }

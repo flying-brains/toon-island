@@ -60,10 +60,16 @@ function chasePit(E, dt) {
   if (E.pit !== 1) return; E.pT += dt; p.vmax = 24; c.vmax = CRK[c.ck][1] * .8; const q = touchB(bodyOf(p.space), bodyOf(c.space)); if (!q) { if (E.pT > 12) { drop(0); E.sT = E.solo - 5; } return; }
   const s = Math.sin(c.yaw), k = Math.cos(c.yaw), a = Math.random() < .5 ? 1 : -1; drop(2); E.pG = clock + 4; p.v *= .5; kick(bodyOf(c.space), s * 1.6 + k * a * 3.6, k * 1.6 - s * a * 3.6, q.x, q.z, true); c.bail ||= clock + .9; boom(.5, q.x, c.y + .6, q.z, false, paintOf(c), -s, -k); if (d < 75) { say('🚔 경찰차가 도둑을 따라잡아 세웠어요!'); msgT = 2.8; }
 }
+// 걸어 다니는 플레이어는 막아서도 치고 지나간다 (8t_wanted.js의 수배자도 함께 쓴다)
+function crookRam(E, c, dt) {
+    if (c.on && !P.veh && !P.sit && !P.kart && c.v > 3 && Math.abs(P.pos.y - c.y) < 1.6 && !(E.hitT > clock)) { const s = Math.sin(c.yaw), k = Math.cos(c.yaw), x = P.pos.x - c.x, z = P.pos.z - c.z, lx = x * k - z * s, lz = x * s + z * k; if (Math.abs(lx) < c.S.hw + .4 && Math.abs(lz) < c.S.hl + .9) { const q = lx < 0 ? -1 : 1; E.hitT = clock + 1.1; E.kx = k * q * 7.5 + s * 5; E.kz = -s * q * 7.5 + k * 5; P.vy = 4.6; P.ground = false; evBox(c).on = false; noise(.25, 260, .35); beep(520, .3, 'square', .05, 0, 160); hurtMe(18); say('으악! 도망가는 차에 부딪혔어요'); msgT = 2.4; if (opt.shake) FX.a = Math.max(FX.a, .5); } }
+    if (E.hitT > clock + .6) { P.pos.x += E.kx * dt; P.pos.z += E.kz * dt; } else if (E.kx && !(E.hitT > clock)) { E.kx = 0; evBox(c).on = true; }
+}
 function chaseStart() {
+  if (wtBusy()) return false;
   const a = approach(P.pos, null, 165); if (!a || EV.crook.loose || EV.cop.loose) return false; const b = chainTo(a.r[0], a.s, 24); if (!b) return false;
   const rc = [...b.r, ...a.r.slice(1)], K = Object.keys(CRK).filter(k => k !== EV.crook.ck); crookAs(K[rint(K.length)]); evPut(EV.crook, a.r, a.s, Math.min(14, EV.crook.vmax)); evPut(EV.cop, rc, b.s, 14); const c = EV.crook, p = EV.cop; c.siren = false; c.path = [...rc]; c.tail = null; p.tail = c.path; p.path = null; EVT.chase = { t: 0, ph: 'run', L: null, seen: false, solo: Math.random() < .45 ? 4 + Math.random() * 8 : 0 };   // solo: 이만큼 지나면 경찰이 스스로 잡는다 (0이면 도움이 필요하다)
-  c.stopT = 0; return true;
+  c.stopT = 0; jsay(`🚨 ${where8(c.x, c.z)}쪽에서 경찰차가 도둑을 쫓고 있어요! 도둑 차를 들이받으면 보상금 ${won(30000)}`, 5); return true;
 }
 function chaseEnd() { for (const c of [EV.crook, EV.cop]) { if (c.on) { c.rel = true; c.siren = false; c.halt = false; if (c === EV.crook) offCar(c); } c.tail = c.vic = c.ram = null; } offAct(CROOK); offAct(COP); again('chase', 170, 340); }
 function chaseStep(E, dt) {
@@ -71,9 +77,7 @@ function chaseStep(E, dt) {
   if (E.ph === 'run') {
     if (copOn && !c.loose) { const g = hyp(c, p); p.vmax = clamp(c.v + (g - 14) * .5, 5, 23.5); if (E.solo && c.on) chasePit(E, dt); }
     if (!E.seen && d < 85 && c.on) E.seen = true;
-    // 걸어 다니는 플레이어는 막아서도 치고 지나간다
-    if (c.on && !P.veh && !P.sit && !P.kart && c.v > 3 && Math.abs(P.pos.y - c.y) < 1.6 && !(E.hitT > clock)) { const s = Math.sin(c.yaw), k = Math.cos(c.yaw), x = P.pos.x - c.x, z = P.pos.z - c.z, lx = x * k - z * s, lz = x * s + z * k; if (Math.abs(lx) < c.S.hw + .4 && Math.abs(lz) < c.S.hl + .9) { const q = lx < 0 ? -1 : 1; E.hitT = clock + 1.1; E.kx = k * q * 7.5 + s * 5; E.kz = -s * q * 7.5 + k * 5; P.vy = 4.6; P.ground = false; evBox(c).on = false; noise(.25, 260, .35); beep(520, .3, 'square', .05, 0, 160); hurtMe(18); say('으악! 도망가는 차에 부딪혔어요'); msgT = 2.4; if (opt.shake) FX.a = Math.max(FX.a, .5); } }
-    if (E.hitT > clock + .6) { P.pos.x += E.kx * dt; P.pos.z += E.kz * dt; } else if (E.kx && !(E.hitT > clock)) { E.kx = 0; evBox(c).on = true; }
+    crookRam(E, c, dt);
     if (c.loose) { const L = c.loose; L.drv = 0; if (!L.held && L !== P.veh && !L.k && !(L.tp && !L.tp.r)) E.w = (E.w || 0) + dt; if (E.w > .5) return crookOut(E, L); } else if (!c.on) return chaseEnd();
     else if (E.t > 2.5 && c.stopT > .7 && !c.k && !(c.tp && !c.tp.r)) { const q = c.g.rotation.x, L = toLoose(c); L.pitch = L.tp ? 0 : q; L.drv = 0; return crookOut(E, L); }
     if (E.t > 9 && d > 215 || E.t > 150) chaseEnd(); return;
@@ -87,7 +91,7 @@ function chaseStep(E, dt) {
     if (COP.on) { footStep(COP, [CROOK.x, CROOK.z], 4.3, dt); if (hyp(COP, CROOK) < 1.05) { E.ph = 'got'; E.w = 0; CROOK.hop = .5; near1(COP, '꼼짝 마! 체포합니다!', 3); noise(.15, 1200, .12); if (!crookPaid() && d < 60) { say(E.pit === 2 ? '👮 경찰이 스스로 도둑을 잡았어요!' : '👮 경찰이 범인을 잡았어요!'); msgT = 3; } } }
     else if (!near && (hyp(CROOK, P.pos) > 45 && !inView(CROOK) || hyp(CROOK, P.pos) > 80)) { offAct(CROOK); chaseEnd(); } return;
   }
-  if (E.ph === 'got') { E.w += dt; COP.want = Math.atan2(CROOK.x - COP.x, CROOK.z - COP.z); CROOK.want = COP.want + Math.PI; for (const n of ACT) { n.v = 0; poseFolk(n, dt, hyp(n, P.pos)); } if (E.w > 2.4) { E.ph = 'back'; E.w = 0; near1(CROOK, '쳇, 거의 다 도망쳤는데…', 2.6); } return; }
+  if (E.ph === 'got') { E.w += dt; COP.want = Math.atan2(CROOK.x - COP.x, CROOK.z - COP.z); CROOK.want = COP.want + Math.PI; for (const n of [CROOK, COP]) { n.v = 0; poseFolk(n, dt, hyp(n, P.pos)); } if (E.w > 2.4) { E.ph = 'back'; E.w = 0; near1(CROOK, '쳇, 거의 다 도망쳤는데…', 2.6); } return; }
   if (E.ph === 'back') {   // 경찰차로 데려간다
     E.w += dt; const to = p.on ? [p.x, p.z] : p.loose ? [p.loose.pos.x, p.loose.pos.z] : null, D = to ? Math.hypot(COP.x - to[0], COP.z - to[1]) : 99; footStep(COP, to, 1.9, dt); const s = Math.sin(COP.yaw), k = Math.cos(COP.yaw); footStep(CROOK, hyp(CROOK, COP) > .85 ? [COP.x - s * .7, COP.z - k * .7] : null, 2.1, dt); if (D < 2.7 || COP.stuck > 2.5 || E.w > 40) { if (hyp(COP, P.pos) < 40) beep(180, .16, 'square', .04, 0, 90); chaseEnd(); } }
 }
