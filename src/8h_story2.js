@@ -38,7 +38,7 @@ function blkOff() { const c = EV.crook; if (ST.bk && c.on && c.r[0] === blkL) of
 function blkStep(dt) {
   const B = ST.bk, c = EV.crook, l = blkLine(), v = P.veh; if (v?.kind === 'tuned' && B.st < 2 && v.hp < .6) v.hp = .6;   // 쫓는 동안에는 부딪혀도 버틴다
   EVT.at.chase = Math.max(EVT.at.chase, clock + 40);
-  if (!c.on || !c.r.includes(l)) { if (B.st) return B.gone = 1; if (hyp(l.p[0], P.pos) > 210) return; if (EVT.chase) chaseEnd(); wtDrop(); if (c.loose) endLoose(c.loose); crookAs('crook'); evPut(c, [l], .1, 0); c.siren = false; c.halt = true; c.goal = { l, s: l.L - .4 }; c.stopT = 0; return; }
+  if (!c.on || !c.r.includes(l)) { if (B.st) return B.gone = 1; if (hyp(l.p[0], P.pos) > 210) return; if (EVT.chase) chaseEnd(); wtDrop(); arDrop(); if (c.loose) endLoose(c.loose); crookAs('crook'); evPut(c, [l], .1, 0); c.siren = false; c.halt = true; c.goal = { l, s: l.L - .4 }; c.stopT = 0; return; }
   c.wreck = c.bail = 0; if (c.tp?.r) { if ((B.up = (B.up || 0) + dt) > 1.4) { const s = c.s; B.up = 0; evPut(c, [l], s, 0); c.siren = false; c.goal = { l, s: l.L - .4 }; c.halt = !B.st; } } const d = hyp(c, P.pos); c.halt = !B.st; c.vmax = d < 26 ? 20.5 : d < 55 ? 18 : d < 100 ? 14.5 : 10;
   const z = c.z - LAB.z - LAB.hd, x = Math.abs(c.x - LAB.x); GT.st = +(B.st === 1 && x < 8 && z < 26 && z > -5); if (B.st === 1 && x < 20 && z < -5) { B.st = 2; B.t = 0; } if (B.st === 2 && ((B.t += dt) > 9 || c.left < 1.6 && c.v < .3)) { blkOff(); blkHome(); }
 }

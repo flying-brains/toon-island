@@ -99,7 +99,7 @@ function wtOut(L) { const n = WN, D = WTL[WT.i]; looseItem(L); L.used = 1; WT.L 
 // ================================================================ 보수: 단골 보너스, 빠른 완료 팁, 긴급 알바
 // ---------------------------------------------------------------- 단골: 같은 종류를 끝낼 때마다 5%, 최대 50%
 function loyOf(k) { return Math.min(.5, .05 * (ME.log['done:' + k] || 0)); }
-function payOf(m) { return m.k === 'wanted' || m.sq ? m.pay : Math.round(m.pay * (ME.read.mystery ? 1.2 : 1) * (1 + (m.tx ? 0 : loyOf(m.k))) / 100) * 100; }
+function payOf(m) { return FREEK[m.k] || m.sq ? m.pay : Math.round(m.pay * (ME.read.mystery ? 1.2 : 1) * (1 + (m.tx ? 0 : loyOf(m.k))) / 100) * 100; }
 // ---------------------------------------------------------------- 팁: 제한시간이 45% 넘게 남으면 보수의 절반까지.  이름은 일에 맞게
 const TIPK = { deliver: '배달 팁', ride: '손님 팁', carry: '사례금', errand: '사례금', lost: '사례금', bring: '사례금', off: '사례금', pet: '사례금', fuel: '사례금', amb: '신속 이송 수당', patrol: '모범 순찰 수당', tow: '신속 출동 수당', fixcar: '신속 출동 수당', truck: '조기 납품 보너스', cargo: '조기 납품 보너스', haul: '조기 납품 보너스', valet: '조기 납품 보너스', fetch: '빠른 심부름 수당', collect: '빠른 수거 수당', trash: '빠른 수거 수당', sweep: '깔끔 작업 수당', litter: '깔끔 작업 수당', farm: '풍년 보너스', sea: '순풍 보너스', boat: '순풍 보너스' }, tipN = m => TIPK[m.k] || '빠른 완료 보너스';
 function tipOf(m) { return m.ur || m.tx || m.sq || m.left === null || !m.l0 ? 0 : Math.round(payOf(m) * .5 * clamp(m.left / m.l0 / .45, 0, 1) * (m.fr ?? 1) / 100) * 100; }
@@ -115,7 +115,7 @@ function urMake() {
 }
 function urStep(dt) {
   if ((URG.t -= dt) > 0) return; URG.t = 1; if (URG.m) { if (ME.jobs.includes(URG.m) || clock > URG.end && BG.on !== 'offer') urOff(); return; }
-  if (clock < URG.at || onJobs().some(m => m.left !== null || m.tx) || partJobs().length >= JMAX || wtBusy() && WT.ph !== 'idle' || EVT.chase || LAP.on || BG.ko || inShip() || P.sit || here?.in || P.pos.y - TY(P.pos.x, P.pos.z) > 12) return; if (!urMake()) URG.at = clock + 20;
+  if (clock < URG.at || onJobs().some(m => m.left !== null || m.tx) || partJobs().length >= JMAX || wtBusy() && WT.ph !== 'idle' || EVT.chase || arBusy() || LAP.on || BG.ko || inShip() || P.sit || here?.in || P.pos.y - TY(P.pos.x, P.pos.z) > 12) return; if (!urMake()) URG.at = clock + 20;
 }
 LINES.push(() => { const m = wtJob(); return m && clock >= WT.next ? `${WTP[m.pl].n} 근처에서 수상한 사람을 봤어요. ${WTL[m.wt][7][1]}였나?` : '파출소 앞 현상수배 포스터 보셨어요? 포상금이 꽤 크던데요'; });
 { const base = updLife; updLife = dt => { base(dt); if (TTL.on) return; const keep = [QS, QC]; wtStep(dt); [QS, QC] = keep; urStep(dt); }; }
