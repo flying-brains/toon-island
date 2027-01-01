@@ -6855,7 +6855,7 @@ function paxStep(dt) {
 
 // ==== 8s_stars.js ====
 // ================================================================ 이름난 주민들: 저마다 고유한 이름, 생김새, 버릇, 대사가 있다.  folk 명부 밖에 있어서 알바·택시·부탁에는 나오지 않는다
-// 찰싹이 차 뒤에 매달려 다닌다 / 번쩍이 윌리로 세단을 넘는다 / 헉헉이 쉬지 않고 뛴다 / 킁킁이 몰래 미행한다 / 쿨쿨이 차 지붕에서 잔다 / 두리번 길을 잃었다 / 들썩이 춤춘다 / 허풍선 허풍을 떤다
+// 찰싹이 차 뒤에 매달려 다닌다 / 번쩍이 윌리로 세단을 넘는다 / 헉헉이 쉬지 않고 뛴다 / 킁킁이 몰래 미행한다 / 두리번 길을 잃었다 / 들썩이 춤춘다 / 허풍선 허풍을 떤다
 Object.assign(HAT, {
   helm: c => { addGeo(new THREE.SphereGeometry(1, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.Matrix4().makeScale(.335, .27, .3).setPosition(0, .23, -.01), c); addGeo(new THREE.SphereGeometry(1, 6, 5, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.Matrix4().makeScale(.07, .295, .325).setPosition(0, .23, -.01), '#fffdf5'); cb('#33364a', 0, .235, .25, .42, .09, .08); for (const s of [-1, 1]) cb('#8fd8f0', s * .1, .25, .295, .15, .06, .012); },
   bolt: c => { addGeo(new THREE.SphereGeometry(1, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.Matrix4().makeScale(.335, .3, .305).setPosition(0, .21, -.01), c); cb(c, 0, .02, -.17, .5, .22, .1); for (const s of [-1, 1]) { cb(c, s * .235, .02, -.02, .05, .24, .3); extrude('#e8433b', [[-.12, .14], [.03, .22], [0, .15], [.12, .15], [-.03, .05], [0, .12]], 'x', s > 0 ? .262 : -.274, s > 0 ? .274 : -.262); } addGeo(new THREE.ConeGeometry(.05, .2, 4), new THREE.Matrix4().makeRotationX(-.6).setPosition(0, .55, -.08), '#e8433b'); },
@@ -6864,16 +6864,17 @@ Object.assign(HAT, {
   afro: c => { blob(c, 0, .36, -.03, .33, .25, .28); for (const s of [-1, 1]) { cyl('#ffd45e', s * .26, .15, 0, .11, .08, .11, 12, 'x'); beam('#ffd45e', V3(s * .27, .2, 0), V3(s * .2, .55, 0), .045); } beam('#ffd45e', V3(-.21, .55, 0), V3(.21, .55, 0), .045); },
   tache: () => { HAT.top(); for (const s of [-1, 1]) extrudeTache(s); cb('#ffd45e', .1, .1, .208, .13, .13, .008); },
   sher: c => { cyl(c, 0, .31, 0, .25, .13, .21, 14); for (const s of [-1, 1]) cb(c, 0, .305, s * .25, .34, .03, .16); cb('#5a4330', 0, .325, 0, .47, .035, .4); blob('#5a4330', 0, .46, 0, .035); beam('#5a4330', V3(.08, .03, .2), V3(.12, -.03, .3), .025); cyl('#5a4330', .13, -.03, .32, .035, .06, .035, 8); },
-  night: c => { cb('#fffdf5', 0, .28, 0, .48, .08, .4); addGeo(new THREE.ConeGeometry(.22, .34, 10), new THREE.Matrix4().setPosition(0, .53, 0), c); blob('#fffdf5', 0, .72, 0, .065); cb('#23283a', 0, .09, .206, .34, .15, .02); for (const s of [-1, 1]) cb('#a8e0ff', s * .085, .14, .218, .1, .02, .012); },
 });
 function extrudeTache(s) { beam('#23283a', V3(0, .06, .215), V3(s * .1, .035, .215), .045); beam('#23283a', V3(s * .1, .035, .215), V3(s * .17, .085, .215), .03); }
-const STARS = [], _sv = V3(), _sq = new THREE.Quaternion(), _sr = new THREE.Raycaster();
+const STARS = [], _sv = V3(), _sq = new THREE.Quaternion();
 function star(name, look, body, size, o) {
   const m0 = matSet; matSet = 'w'; LOOKG.push(lookGeo(look, body)); matSet = m0; addFolk({ look: 0 }); const n = folk.pop(), p = { name, no: 901 + STARS.length, x: 0, z: 0, look: LOOKG.length - 1, size, n: null, t: 0, met: false }; setId(n, p);
   Object.assign(n, { on: false, y: -999, p, k: 0, cd: 0, au: 0, stuck: 0, ph: 0, ...o }); n.item.act = () => starTalk(n); n.item.pri = .7; STARS.push(n); return n;
 }
-const starOff = (n, cd) => { n.on = n.m.visible = false; n.y = n.item.pos.y = -999; n.c = null; n.st = 0; n.cd = clock + cd; };
-const starSet = (n, o) => { Object.assign(n, { on: true, t: 0, v: 0, stop: 0, stuck: 0, ax: 0, az: 0, hop: 0, wave: 0, want: undefined, cross: null, gasp: 0, ...o }); starStand(n); };
+// rare인 주민은 쉬는 시간을 (머문 시간 + 나올 자리를 찾던 시간 + 두 배의 쉬는 시간)으로 늘려, 보이는 때를 절반으로 줄인다
+const rareCd = (o, cd) => { cd = cd * 2 + (o.t0 === undefined ? 0 : clock - o.t0 + o.tw); o.t0 = undefined; o.rd = clock + cd; return cd; }, rareOn = o => { o.t0 = clock; o.tw = clamp(clock - (o.rd || 0), 0, 60); };
+const starOff = (n, cd) => { if (n.rare && n.on) cd = rareCd(n, cd); n.on = n.m.visible = false; n.y = n.item.pos.y = -999; n.c = null; n.st = 0; n.cd = clock + cd; };
+const starSet = (n, o) => { if (n.rare && !n.on) rareOn(n); Object.assign(n, { on: true, t: 0, v: 0, stop: 0, stuck: 0, ax: 0, az: 0, hop: 0, wave: 0, want: undefined, cross: null, gasp: 0, ...o }); starStand(n); };
 function starStand(n) { n.m.rotation.set(0, n.yaw, 0); n.b[0].position.set(0, 0, 0); for (const b of n.b) { b.rotation.set(0, 0, 0); b.scale.setScalar(1); } }
 const starSay = (n, t, d = 3) => { if (n.on && hyp(n, P.pos) < (n.ear || 14)) speak(n, Array.isArray(t) ? t[rint(t.length)] : t, d); };
 // 혼잣말: 다른 말풍선이 떠 있지 않을 때만, 이따금
@@ -6889,8 +6890,8 @@ function starWay(n, lo, hi) { for (let k = 0; k < 10; k++) { const [w, i, p] = W
 // (x, z) 둘레 r 안의 빈자리
 function starSpot(x, z, r) { const keep = [QS, QC]; let o = null; for (let k = 0; k < 24 && !o; k++) { const a = Math.random() * 6.28, q = Math.sqrt(Math.random()) * r, X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q, y = TY(X, Z); if (roadGap(X, Z) < 1 || y < waterY(X, Z) + .3) continue; gather(V3(X, y, Z), 1.6); const p = clearAt(X, Z, y, .45, 1.4, false); if (p && Math.abs(p.y - y) < .3) o = p; } [QS, QC] = keep; return o; }
 const SN_ = {};
-// ---------------------------------------------------------------- 찰싹이와 쿨쿨이가 함께 쓰는 것: 차에서 뛰어내려 가까운 인도로 걸어간다
-const starCar = (c, big) => c.on && !c.ev && !c.star && !c.H && !c.S.trl && !c.S.big && !c.rider && !c.item && c.S.hw >= (big ? .99 : .7) && c.y > -900 && !hangBad(c);
+// ---------------------------------------------------------------- 찰싹이가 차에서 뛰어내려 가까운 인도로 걸어간다
+const starCar = c => c.on && !c.ev && !c.star && !c.H && !c.S.trl && !c.S.big && !c.rider && !c.item && c.S.hw >= .7 && c.y > -900 && !hangBad(c);
 function starJump(n) {   // 차 곁의 빈 바닥으로
   const c = n.c, o = { pos: c.veh ? P.pos : c, yaw: c.yaw }, S = c.S, keep = [QS, QC]; let q = null; gather(_sv.set(o.pos.x, o.pos.y, o.pos.z), S.hl + 4); for (const [x, z] of [[-S.hw - .9, -S.hl], [-S.hw - .9, 0], [S.hw + .9, -S.hl], [0, -S.hl - 1.3], [-S.hw - 1.8, -S.hl - .5]]) if (!q) { const [X, Z] = carAt(o, x, z); q = clearAt(X, Z, o.pos.y, .3, 1.2, false); } [QS, QC] = keep; if (!q) return false;
   const y = n.yaw; n.c = null; n.st = 'drop'; n.t = 0; n.f0 = n.m.position.clone(); n.f1 = V3(q.x, q.y, q.z); n.yaw = y; starStand(n); n.way = null; n.item.pos.y = -999; return true;
@@ -6901,7 +6902,7 @@ function starWalk(n, dt) {   // 인도까지 간 다음 길을 따라 걷는다.
   updWalk(n, dt); poseFolk(n, dt, hyp(n, P.pos)); return true;
 }
 // ---------------------------------------------------------------- 찰싹이.  st: 'on' 매달렸다 / 'leap' 뛰어오르는 중 / 'drop' 'side' 'walk' 걷는다.  c 매달린 차 (내 차는 { veh, S, yaw, v })
-const CLN = SN_.cling = star('찰싹이', ['#a8d84e', '#33364a', 'helm', '#ff7a3c', 'scarf', '#8a6bbf'], 1, .98, { spd: 1.5, ear: 20, cd: 12, my: 100, say_: ['찰싹! 저는 찰싹이예요. 버스비는 태어나서 한 번도 안 내 봤어요', '초보는 트럭부터예요. 뒷문 손잡이가 아주 튼튼하거든요', '비결요? 차가 느려지는 굽은 길에서 기다렸다가, 하나, 둘, 찰싹!', '제 꿈은 기차예요. 이 섬에는 왜 기차가 없을까요?', '한번은 청소차에 매달렸다가 사흘 동안 혼자 밥을 먹었어요', '운전사님들도 다 알아요. 모른 척해 주시는 거죠. 아마도요'] });
+const CLN = SN_.cling = star('찰싹이', ['#a8d84e', '#33364a', 'helm', '#ff7a3c', 'scarf', '#8a6bbf'], 1, .98, { rare: 1, spd: 1.5, ear: 20, cd: 24, my: 100, say_: ['찰싹! 저는 찰싹이예요. 버스비는 태어나서 한 번도 안 내 봤어요', '초보는 트럭부터예요. 뒷문 손잡이가 아주 튼튼하거든요', '비결요? 차가 느려지는 굽은 길에서 기다렸다가, 하나, 둘, 찰싹!', '제 꿈은 기차예요. 이 섬에는 왜 기차가 없을까요?', '한번은 청소차에 매달렸다가 사흘 동안 혼자 밥을 먹었어요', '운전사님들도 다 알아요. 모른 척해 주시는 거죠. 아마도요'] });
 const CL_ON = ['오늘 바람 좋~다!', '기사님, 다음 모퉁이에서 우회전이요!', '손잡이 상태 양호! 승차감 별 네 개!', '여기가 일등석이에요!', '안녕하세요~! 안녕히 계세요~!'];
 const clMine = v => v?.S.cab && v.S.hw >= .7 && !v.H && !v.tp && !v.sink && !v.k && v.hp !== 0 && !v.S.boat && !v.S.air && !v.S.trl, clBack = c => c.veh ? { g: c.veh.g, z: -c.S.hl, w: c.S.hw, yaw: c.yaw, all: 1 } : hangBack(c);
 const clVeh = v => ({ veh: v, S: v.S, get yaw() { return v.yaw; }, get v() { return Math.abs(v.v); } });
@@ -6917,7 +6918,7 @@ function clPose(n, dt, u) {
   b[1].rotation.set(0, lerp(Math.sin(clock * .8) * .4, near ? clamp(wrapA(Math.atan2(P.pos.x - n.x, P.pos.z - n.z) - n.yaw), -1.3, 1.3) : s * 1.1, T), 0); b[4].rotation.set(0, 0, s < 0 ? -.75 * T : 0); b[5].rotation.set(0, 0, s > 0 ? .75 * T : 0);
 }
 function clStep(dt) {
-  const n = CLN, d = n.on ? hyp(n, P.pos) : 0; if (!n.on) { if (clock < n.cd) return; n.cd = clock + 1.5; const L = traffic.filter(c => starCar(c) && c.v > 3 && c !== SN_.nap?.c && HNG.c !== c).map(c => [hyp(c, P.pos), c]).filter(([e, c]) => e > 38 && e < 250 && (e > 150 || !inView(c))).sort((a, b) => a[0] - b[0]); if (L.length) clOn(n, L[0][1]); return; }
+  const n = CLN, d = n.on ? hyp(n, P.pos) : 0; if (!n.on) { if (clock < n.cd) return; n.cd = clock + 1.5; const L = traffic.filter(c => starCar(c) && c.v > 3 && HNG.c !== c).map(c => [hyp(c, P.pos), c]).filter(([e, c]) => e > 38 && e < 250 && (e > 150 || !inView(c))).sort((a, b) => a[0] - b[0]); if (L.length) clOn(n, L[0][1]); return; }
   if (n.st === 'on' || n.st === 'leap') {
     const c = n.c, me = c.veh; if (me ? P.veh !== me || !clMine(me) : !c.on || hangBad(c) || !clBack(c)) { if (me ? hyp(me.pos, P.pos) < 60 : c.y > -900 || c.loose) { if (c.loose) Object.assign(c, { x: c.loose.pos.x, y: c.loose.pos.y, z: c.loose.pos.z }); if (d < 90 && starJump(n)) { starSay(n, ['으악, 꽉 잡았는데!', '찰싹이 하차합니다아!']); return; } } return starOff(n, 40); }
     n.t += dt; const u = n.st === 'leap' ? Math.min(1, n.t / .5) : 1; if (n.st === 'leap' && u >= 1) { n.st = 'on'; noise(.08, 600, .16 * near01(d, 30)); } clPose(n, dt, u); if (d > 290) return starOff(n, 30);
@@ -6931,23 +6932,6 @@ function clStep(dt) {
   const near = (x, z, y) => Math.abs(y - n.y) < 1 && Math.hypot(x - n.x, z - n.z) < 4.6, v = P.veh; if (clock > n.my && v && clMine(v) && v.v > 1.5 && v.v < 10 && near(...carAt(v, 0, -v.S.hl), P.pos.y)) { n.my = clock + 300; if (clOn(n, clVeh(v), 1)) starSay(n, ['찰싹! 기사님, 조금만 얻어 탈게요!', '마침 같은 방향이네요. 찰싹!'], 3.5); return; }
   for (const c of traffic) if (starCar(c) && c.v > 1 && c.v < 9 && near(...carAt({ pos: c, yaw: c.yaw }, 0, -c.S.hl), c.y)) { if (clOn(n, c, 1)) starSay(n, ['하나, 둘… 찰싹!', '실례합니다~!', '기사님, 저 탔어요!'], 2.4); return; }
 }
-// ---------------------------------------------------------------- 쿨쿨이: 지붕이 평평한 차 위에 누워 잔다
-const NAP = SN_.nap = star('쿨쿨이', ['#9fb8e8', '#5e6a9a', 'night', '#6f7fd0', ''], 7, 1, { spd: .8, ear: 24, cd: 20, say_: ['하암… 쿨쿨이예요. 방금 어디까지 왔어요?', '차 지붕이 최고의 침대예요. 흔들흔들, 자장가도 필요 없죠', '눈 떠 보면 매번 다른 동네예요. 여행하는 기분이랄까요', '어제는 등대에서 잠들었는데 농장에서 일어났어요. 옆에 양이 있더라고요', '잠깐만요, 서서 자는 중이에요… 쿨…'] });
-const NP_ON = ['쿨… 쿨…', '음냐… 5분만 더…', '엄마, 오늘 학교 안 가요… 쿨…', '드르렁… 푸우…', '음… 그 떡볶이 내 거예요…'];
-function napRoof(c) {   // 지붕에서 1.4 m쯤 평평한 자리 [높이, 앞뒤]
-  if (c.S.rf !== undefined) return c.S.rf; const g = c.g, m = g.children.slice(0, -1), H = z => { _sr.near = 0; _sr.far = 6; _sr.ray.origin.set(0, 5, z).applyMatrix4(g.matrixWorld); _sr.ray.direction.set(0, -1, 0).transformDirection(g.matrixWorld); const h = _sr.intersectObjects(m, true)[0]; return h ? 5 - h.distance : 0; }; g.updateMatrixWorld(true); let b = null;
-  for (let z = -c.S.hl + 1; z <= c.S.hl - 1; z += .2) { const h = [-.7, -.35, 0, .35, .7].map(q => H(z + q)); if (Math.max(...h) - Math.min(...h) < .05 && h[0] > 1.6 && (!b || Math.abs(z) < Math.abs(b[1]))) b = [Math.max(...h), z]; } return c.S.rf = b;
-}
-function napStep(dt) {
-  const n = NAP, d = n.on ? hyp(n, P.pos) : 0; if (!n.on) { if (clock < n.cd) return; n.cd = clock + 2; const L = traffic.filter(c => c.on && (starCar(c, 1) || c.S === LCAR.bus && !c.rider && !hangBad(c)) && c !== CLN.c).map(c => [hyp(c, P.pos), c]).filter(([e, c]) => e > 45 && e < 280 && (e > 150 || !inView(c))).sort((a, b) => a[0] - b[0]); for (const [, c] of L) if (napRoof(c)) { starSet(n, { c, x: c.x, y: c.y, z: c.z, st: 'on', v0: c.v }); break; } return; }
-  if (n.st === 'on') {
-    const c = n.c; if (!c.on || hangBad(c)) { if (d < 90 && (c.on || c.loose)) { if (c.loose) Object.assign(c, { x: c.loose.pos.x, y: c.loose.pos.y, z: c.loose.pos.z }); if (starJump(n)) { starSay(n, ['어? 벌써 종점이에요?', '으악! 누가 침대를 흔들어요!'], 3.5); return; } } return starOff(n, 60); }
-    if (d > 300) return starOff(n, 40); const [h, z] = c.S.rf, b = n.b; c.g.updateMatrixWorld(); n.t += dt; _sv.set(0, h + .2 * n.size, z + .62).applyMatrix4(c.g.matrixWorld); n.m.position.copy(_sv); n.m.quaternion.copy(c.g.quaternion).multiply(_sq.setFromAxisAngle(_ox, -HPI)); _sv.set(0, h + .2, z).applyMatrix4(c.g.matrixWorld); n.x = _sv.x; n.y = _sv.y - n.top * .55; n.z = _sv.z; n.yaw = c.yaw;
-    if (starSee(n, 100)) { const w = Math.sin(clock * 1.5); b[0].scale.set(1, 1, 1 + w * .03); b[1].rotation.set(0, .5 + w * .06, 0); b[2].rotation.set(0, 0, -.5); b[3].rotation.set(0, 0, 2.5); b[4].rotation.set(0, 0, -.16); b[5].rotation.set(-.5 - w * .02, 0, .1); }
-    if (n.v0 - c.v > 5.5 * dt && c.v < n.v0 && c.v > 1 && n.au < clock - 2 && d < 20 && bubT <= 0) { n.au = clock + 12; speak(n, '음냐… 지진인가…', 2.6); } n.v0 = c.v; starMut(n, NP_ON, 22, 12); return;
-  }
-  if (n.st === 'drop') return starDrop(n, dt); n.t += dt; starWalk(n, dt); if (d > 120 && !inView(n) || d > 190) starOff(n, 60);
-}
 // ---------------------------------------------------------------- 번쩍이: 차선을 달리는 바이크(8b_life.js의 'wil').  앞에 세단이 있으면 트렁크를 타고 올라 지붕에서 날아 앞에 내린다
 // c.over 넘을 차('me'는 내 차), c.ot 그 차의 { S, p(), yaw, v }, c.ovV 넘는 동안의 빠르기, c.hy 떠 있는 높이, c.ap 0 다가간다 1 타고 오른다 2 날아간다
 const WLC = traffic.find(c => c.star), WLN = SN_.bolt = star('번쩍이', ['#fffdf5', '#23283a', 'bolt', '#ffc21f', 'scarf', '#e8433b'], 0, 1, { ear: 34, say_: ['번쩍! 내 이름은 번쩍이. 앞바퀴는 장식이지!', '세단은 피하는 게 아니야. 넘는 거야', '겁나지 않냐고? 겁은 저기 뒤에 떨어뜨리고 왔어', '비결은 트렁크 끝을 정확히 밟는 거야. 지붕은 거들 뿐', '엄마한테는 자전거 탄다고 했어. 비밀이다?'], cnt: 0 });
@@ -6955,7 +6939,7 @@ const wlRel = (c, o) => { const p = o.p, s = Math.sin(o.yaw), k = Math.cos(o.yaw
 const wlT = c => c === 'me' ? { S: P.veh.S, p: P.pos, get yaw() { return P.yaw; }, get v() { return Math.max(0, P.veh?.v || 0); } } : { S: ncar(c.S).S, p: c, get yaw() { return c.yaw; }, get v() { return c.v; } };
 function wlFind(c) {
   if (c.hit || c.k || c.tp || c.wreck || c.bail || c.v < 5 || c.r[0].conn) return null; let D = -c.s; for (const l of c.r) { if (l.conf?.length) { if (D < 50) return null; break; } D += l.L; }
-  const v = P.veh, L = traffic.filter(o => o !== c && o.on && !o.ev && !o.H && !hangBad(o) && !o.hit && o !== HNG.c && o !== CLN.c && o !== NAP.c && o.v < 13); if (v && !v.tp && !v.sink && !v.vy && v.v > -.5 && v.v < 13 && v.S.cab) L.push('me');
+  const v = P.veh, L = traffic.filter(o => o !== c && o.on && !o.ev && !o.H && !hangBad(o) && !o.hit && o !== HNG.c && o !== CLN.c && o.v < 13); if (v && !v.tp && !v.sink && !v.vy && v.v > -.5 && v.v < 13 && v.S.cab) L.push('me');
   for (const o of L) { const T = wlT(o); if (Math.abs(T.p.y - c.y) > 1.6 || !T.S.cab || !lowF(T.S, -1)) continue; const [x, z] = wlRel(c, T); if (z > -5.6 || z < -26 || Math.abs(x) > .75 || Math.cos(T.yaw - c.yaw) < .985) continue; let ok = true; const y0 = c.yaw; for (let d = 2; d < 24 - z && ok; d += 3) { ahead(c, d, _p); if (Math.cos(_p.yaw - y0) < .975 || OB.some(q => q.o !== c && q.o !== o && Math.abs(q.y - _p.y) < 2 && Math.hypot(q.x - _p.x, q.z - _p.z) < q.r + .9)) ok = false; } if (ok) return o; } return null;
 }
 // 내 쪽으로 오는 세단의 20여 m 뒤, 안 보이는 곳에서 나타난다.  한동안 그런 차가 없으면 아무 세단 뒤나
@@ -6970,7 +6954,7 @@ function wlSit(n, g, up) {
   for (const s of [-1, 1]) { starLimb(n, s < 0 ? 2 : 3, _sv.set(s * S.grip[0], S.grip[1], S.fz + S.grip[2]).applyMatrix4(g.matrixWorld)); starLimb(n, s < 0 ? 4 : 5, _sv.set(s * S.foot[0], S.foot[1], S.foot[2]).applyMatrix4(g.matrixWorld), .4, 1.2); } n.up = lerp(n.up || 0, up, .2); if (n.up > .02) { b[3].rotation.set(lerp(b[3].rotation.x, 0, n.up), 0, lerp(b[3].rotation.z, 2.7, n.up)); b[3].scale.y = 1; } b[1].rotation.set(-S.tilt * .6, 0, 0);
 }
 function wlStep(dt) {
-  const c = WLC, n = WLN, L = c.loose; if (!c.on || L) { c.over = c.ot = null; c.ap = c.hy = c.wh = 0; c.nj = Math.max(c.nj || 0, clock + 5); if (!L && clock > c.rare && clock > (c.nx || 0)) { c.nx = clock + 1; wlCome(c); } if (L?.drv) { c.y = L.pos.y; wlSit(n, L.g, 0); } else if (n.on) starOff(n, 0); return; }
+  const c = WLC, n = WLN, L = c.loose; if (c.on && !L) { if (c.t0 === undefined) rareOn(c); } else if (c.t0 !== undefined) c.rare = clock + rareCd(c, Math.max(0, c.rare - clock)); if (!c.on || L) { c.over = c.ot = null; c.ap = c.hy = c.wh = 0; c.nj = Math.max(c.nj || 0, clock + 5); if (!L && clock > c.rare && clock > (c.nx || 0)) { c.nx = clock + 1; wlCome(c); } if (L?.drv) { c.y = L.pos.y; wlSit(n, L.g, 0); } else if (n.on) starOff(n, 0); return; }
   const d = hyp(c, P.pos), q = near01(d, 60); c.hy ||= 0; c.wh ||= 0; if (c.over && c.ap < 1 && (c.over === 'me' ? !P.veh || P.veh.tp || P.veh.sink || P.veh.vy : !c.over.on || c.over.loose || c.over.hit)) wlEnd(c); if ((c.hit || c.wreck || c.tp || c.k) && c.ap < 2) { if (c.over) wlEnd(c); c.hy = 0; }
   if (!c.over && c.ap !== 2 && clock > (c.nj || 0)) { c.nj = clock + .4; const o = c.brk > clock || d > 85 ? null : wlFind(c); if (o) { c.over = o; c.ot = wlT(o); c.ap = 0; c.at = clock; c.y1 = 0; } }
   if (c.ot) {
@@ -6986,7 +6970,7 @@ function wlStep(dt) {
   wlSit(n, g, c.ap === 2 ? 1 : 0); if (c.v < .6 && !c.hit && d < 20) n.item.pos.set(c.x, c.y + .5, c.z); else n.item.pos.y = -999; if (n.stop > 0) { n.stop -= dt; if (c.v < .6) c.brk = Math.max(c.brk || 0, clock + .6); }
 }
 // ---------------------------------------------------------------- 헉헉이: 섬을 끝없이 달린다.  나란히 달리면 경주인 줄 안다
-const RUN = SN_.run = star('헉헉이', ['#7fd0c8', '#e8705a', 'band', '#e8433b', ''], 3, 1, { spd: 3.4, ear: 18, cd: 8, rc: 0, say_: ['헉, 헉! 헉헉이예요! 멈추면, 헉, 기록이, 헉, 끊겨요!', '오늘, 헉, 마흔두 바퀴째예요! 헉!', '왜 뛰냐고요? 헉… 그러게요? 헉, 언제부터 뛰었더라…', '물이요? 헉, 아뇨, 저는 기름을 마셔요! 헉!', '잠은, 헉, 뛰면서 자요! 쿨쿨이랑은, 헉, 생각이 달라요!'] });
+const RUN = SN_.run = star('헉헉이', ['#7fd0c8', '#e8705a', 'band', '#e8433b', ''], 3, 1, { rare: 1, spd: 3.4, ear: 18, cd: 16, rc: 0, say_: ['헉, 헉! 헉헉이예요! 멈추면, 헉, 기록이, 헉, 끊겨요!', '오늘, 헉, 마흔두 바퀴째예요! 헉!', '왜 뛰냐고요? 헉… 그러게요? 헉, 언제부터 뛰었더라…', '물이요? 헉, 아뇨, 저는 기름을 마셔요! 헉!', '잠은, 헉, 뛰면서 자요! 꿈에서도, 헉, 뛰어요!'] });
 const RUN_ON = ['헉, 헉, 헉!', '하나둘, 헉, 하나둘!', '비켜 주세요, 헉, 지나갑니다!', '좋은 하루예요! 헉!'];
 function runStep(dt) {
   const n = RUN; if (!n.on) { if (clock > n.cd && !starWay(n, 50, 112)) n.cd = clock + 1; if (n.on) { n.rt = 0; n.tired = 0; } return; } const d = hyp(n, P.pos); if (d > 145) return starOff(n, 30 + Math.random() * 40); if (n.stop > 0) n.stop -= dt; const sp = P.veh ? Math.abs(P.veh.v) : P.speed;
@@ -6996,7 +6980,7 @@ function runStep(dt) {
   updWalk(n, dt); if (n.stop > 0) n.sk = 2.4; poseFolk(n, dt, d);   // 이야기하는 동안에도 제자리에서 뛴다
 }
 // ---------------------------------------------------------------- 킁킁이: 자칭 탐정.  걸어 다니는 나를 멀찍이 따라오다가 돌아보면 가로등인 척한다
-const SPY = SN_.spy = star('킁킁이', ['#b08a5a', '#4a4f5e', 'sher', '#8a6a45', 'scarf', '#5a4330'], 5, .96, { ear: 20, cd: 70, say_: ['들, 들켰다! 저는 명탐정 킁킁이. 당신을 미행한 게 아니라, 어… 산책 중이었습니다', '이번에도 눈치채다니, 보통 분이 아니군요. 수첩에 적어 두겠습니다', '사건 기록 17호: 용의자가 자꾸 뒤를 돌아본다. 매우 수상함', '사실 의뢰인은 없어요. 그냥 심심해서요', '저를 가로등으로 착각하고 불 켜 달라던 분도 있었죠. 완벽한 변장이었습니다'], onTalk() { SPY.st = 'caught'; SPY.t = 0; } });
+const SPY = SN_.spy = star('킁킁이', ['#b08a5a', '#4a4f5e', 'sher', '#8a6a45', 'scarf', '#5a4330'], 5, .96, { rare: 1, ear: 20, cd: 140, say_: ['들, 들켰다! 저는 명탐정 킁킁이. 당신을 미행한 게 아니라, 어… 산책 중이었습니다', '이번에도 눈치채다니, 보통 분이 아니군요. 수첩에 적어 두겠습니다', '사건 기록 17호: 용의자가 자꾸 뒤를 돌아본다. 매우 수상함', '사실 의뢰인은 없어요. 그냥 심심해서요', '저를 가로등으로 착각하고 불 켜 달라던 분도 있었죠. 완벽한 변장이었습니다'], onTalk() { SPY.st = 'caught'; SPY.t = 0; } });
 const SPY_ON = ['…저는 가로등입니다', '…(깜빡, 깜빡)', '…나무입니다. 나뭇잎은 가을이라 떨어졌고요', '…표지판입니다. 앞으로 200m 직진', '…킁킁. 아니, 바람 소리입니다'];
 const spyFoot = () => !P.veh && !P.kart && !P.sit && !P.swim && !BG.ko && !here?.in && P.ground;
 function spySees(n) { camera.getWorldDirection(_f); const x = n.x - camera.position.x, z = n.z - camera.position.z, l = Math.hypot(x, z) || 1, k = Math.hypot(_f.x, _f.z) || 1; return (x * _f.x + z * _f.z) / l / k > .66; }
@@ -7038,10 +7022,10 @@ const dancePose = (n, dt, d) => {
 };
 const fibPose = n => { const b = n.b, k = n.stop > 0 || bubN === n && bubT > 0 ? 1 : .25, s = Math.sin(clock * 2.1); if (n.wave > 0) return; b[2].rotation.set(-.4 * k, 0, -.25 - 1.2 * k - s * .25 * k); b[3].rotation.set(-.4 * k, 0, .25 + 1.2 * k + s * .25 * k); b[1].rotation.x = -.14 * k; };
 // ---------------------------------------------------------------- 경적에 답한다
-{ const base = horn; horn = v => { base(v); if (NAP.st === 'on' && hyp(NAP, P.pos) < 18) { NAP.au = clock + 8; speak(NAP, ['아유, 시끄러워… 5분만요…', '알람 좀 꺼 주세요… 쿨…'][rint(2)], 2.8); } else if (DANCE.on && hyp(DANCE, P.pos) < 16) DANCE.hop = .5; }; }
+{ const base = horn; horn = v => { base(v); if (DANCE.on && hyp(DANCE, P.pos) < 16) DANCE.hop = .5; }; }
 // 주민들도 소문을 안다
-LINES.push(() => '차 뒤에 매달려 다니는 찰싹이 보셨어요? 버스비를 한 번도 안 냈대요', () => '번쩍이가 바이크로 제 차 지붕을 넘어갔어요! 세단은 조심하세요', () => '버스 지붕에서 코 고는 소리가 났어요. 쿨쿨이가 또 거기서 자나 봐요', () => '요즘 누가 자꾸 따라오는 것 같아요. 돌아보면 가로등밖에 없는데…', () => '허풍선 아저씨 말은 반만 믿으세요. 그 반의 반만요');
-{ const base = updLife; updLife = dt => { base(dt); if (TTL.on) return; const keep = [QS, QC]; clStep(dt); napStep(dt); wlStep(dt); runStep(dt); spyStep(dt); spotStep(LOST, dt, lostPose); spotStep(DANCE, dt, dancePose); spotStep(FIB, dt, fibPose); [QS, QC] = keep; }; }
+LINES.push(() => '차 뒤에 매달려 다니는 찰싹이 보셨어요? 버스비를 한 번도 안 냈대요', () => '번쩍이가 바이크로 제 차 지붕을 넘어갔어요! 세단은 조심하세요', () => '요즘 누가 자꾸 따라오는 것 같아요. 돌아보면 가로등밖에 없는데…', () => '허풍선 아저씨 말은 반만 믿으세요. 그 반의 반만요');
+{ const base = updLife; updLife = dt => { base(dt); if (TTL.on) return; const keep = [QS, QC]; clStep(dt); wlStep(dt); runStep(dt); spyStep(dt); spotStep(LOST, dt, lostPose); spotStep(DANCE, dt, dancePose); spotStep(FIB, dt, fibPose); [QS, QC] = keep; }; }
 Object.assign(window.demo, { STARS, SN_ });
 
 // ==== 8t_wanted.js ====
