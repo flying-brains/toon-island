@@ -105,8 +105,10 @@ tex('stripe', .5, 128, 16, g => { g.fillStyle = '#dfe6ee'; g.fillRect(0, 0, 64, 
 
 const matCache = {};
 function toon(t = '', who = 'w') {
-  return matCache[who + t] ??= (() => { const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap, map: t ? TEX[t].t : null }); if (who === 'lod') m.defines = { ...m.defines, LODI: 1 }; return patch(m); })();
+  return matCache[who + t] ??= (() => { const T = [], make = () => { const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap, map: t ? TEX[t].t : null }); if (who === 'lod') m.defines = { ...m.defines, LODI: 1 }; return patch(m); }, m = make(); m.twin = c => T[c] ??= Object.assign(make(), { of: m }); return m; })();
 }
+// 재질 하나를 보통 물체, 여러 개를 한꺼번에 그리는 물체, 뼈대로 움직이는 물체가 같이 쓰면 그릴 때마다 셰이더를 다시 고르느라 계산이 든다.  뒤의 둘은 똑같이 생긴 짝 재질을 쓴다 (0 여러 개, 1 여러 개에 색 따로, 2 뼈대)
+for (const C of [THREE.InstancedMesh, THREE.SkinnedMesh]) Object.defineProperty(C.prototype, 'material', { configurable: true, get() { const m = this._mat; return m?.twin ? m.twin(this.isSkinnedMesh ? 2 : this.instanceColor ? 1 : 0) : m; }, set(m) { this._mat = m; } });
 const glassMat = basic({ color: '#bfeaff', transparent: true, opacity: .26, depthWrite: false }, false);
 const paneMat = basic({ color: '#86bfda' }), fadeMat = basic({ color: '#86bfda', transparent: true, opacity: 0, depthWrite: false }, false);
 const glow = color => basic({ color });
@@ -218,7 +220,7 @@ const S = o => o;
 function tween(fn, speed = 3) { const a = S({ v: 0, to: 0 }); a.apply = () => fn(a.v * a.v * (3 - 2 * a.v)); fn(0); anims.push(dt => { if (a.v !== a.to) { a.v += clamp(a.to - a.v, -dt * speed, dt * speed); fn(a.v * a.v * (3 - 2 * a.v)); } }); return a; }
 const item = (pos, label, act, o = {}) => { const it = { pos, label, act, r: 1.7, ...o }; items.push(it); return it; };
 const VOL = 2.4, LOUD = { 0: 0, .5: .04, 1: .3, 2: .8 }; let AC, OUT, MAS, NZ, muted = false, loud = LOUD[1];   // OUT 소리가 모이는 곳, MAS 전체 음량(압축기가 작은 소리를 키우므로 그 뒤에서 줄인다), NZ 2초짜리 잡음(돌려 쓴다)
-const audio = () => { try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); const c = AC.createDynamicsCompressor(); OUT = AC.createGain(); OUT.gain.value = VOL; MAS = AC.createGain(); MAS.gain.value = loud; OUT.connect(c).connect(MAS).connect(AC.destination); NZ = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const x = NZ.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; } if (AC.state !== 'running' && !document.hidden) AC.resume().catch(() => {}); } catch { } return AC; };
+const audio = () => { if (muted) return; try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); const c = AC.createDynamicsCompressor(); OUT = AC.createGain(); OUT.gain.value = VOL; MAS = AC.createGain(); MAS.gain.value = loud; OUT.connect(c).connect(MAS).connect(AC.destination); NZ = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const x = NZ.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; } if (AC.state !== 'running' && !document.hidden) AC.resume().catch(() => {}); } catch { } return AC; };
 function beep(f, d = .1, type = 'square', vol = .05, when = 0, f2 = f) {
   const a = audio(); if (!a) return; const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);

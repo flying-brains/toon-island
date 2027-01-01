@@ -107,7 +107,7 @@ function ambStep(E, dt) {
 const FLN = 34, flameM = [basic({ color: '#ff6a1a', transparent: true, opacity: .7, depthWrite: false }, false), basic({ color: '#ffd23c' }, false)], sootM = basic({ color: '#4a4650', transparent: true, opacity: .55, depthWrite: false }, false), flG = new THREE.LatheGeometry([[0, 0], [.3, .1], [.42, .34], [.27, .68], [0, 1.15]].map(p => new THREE.Vector2(...p)), 7), flIM = flameM.map(m => fxPool(flG, m, FLN)), soIM = fxPool(new THREE.IcosahedronGeometry(1, 1), sootM, 24);
 const BURN = new Map(), burnC = new THREE.Color(1, 1, 1), SOOT = new THREE.Color('#5a514b'), burnPane = basic({ color: '#1f1e26' });
 function charOf(m) {   // 재질의 그을린 짝.  셰이더가 같아서 새로 컴파일하지 않는다
-  if (m === paneMat) return burnPane; let q = BURN.get(m); if (!q) { const k = Object.keys(matCache).find(k => matCache[k] === m); if (!k || k[0] === '#') return null; q = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: m.gradientMap, map: m.map }); if (m.defines) q.defines = { ...m.defines }; patch(q); matCache['#' + k] = q; shared.add(q); BURN.set(m, q); } return q;
+  if (m === paneMat) return burnPane; let q = BURN.get(m); if (!q) { const k = Object.keys(matCache).find(k => matCache[k] === (m.of || m)); if (!k || k[0] === '#') return null; q = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: m.gradientMap, map: m.map }); if (m.defines) q.defines = { ...m.defines }; patch(q); matCache['#' + k] = q; shared.add(q); BURN.set(m, q); } return q;
 }
 const burnRoots = F => F.h ? [F.h.lod, F.h.root].filter(Boolean) : [F.q.g];
 const flat_ = m => { const g = m.geometry; g.boundingBox || g.computeBoundingBox(); return g.boundingBox.max.y < .3; };   // 마당과 진입로는 그대로 둔다

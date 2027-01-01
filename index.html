@@ -209,8 +209,10 @@ tex('stripe', .5, 128, 16, g => { g.fillStyle = '#dfe6ee'; g.fillRect(0, 0, 64, 
 
 const matCache = {};
 function toon(t = '', who = 'w') {
-  return matCache[who + t] ??= (() => { const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap, map: t ? TEX[t].t : null }); if (who === 'lod') m.defines = { ...m.defines, LODI: 1 }; return patch(m); })();
+  return matCache[who + t] ??= (() => { const T = [], make = () => { const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap, map: t ? TEX[t].t : null }); if (who === 'lod') m.defines = { ...m.defines, LODI: 1 }; return patch(m); }, m = make(); m.twin = c => T[c] ??= Object.assign(make(), { of: m }); return m; })();
 }
+// 재질 하나를 보통 물체, 여러 개를 한꺼번에 그리는 물체, 뼈대로 움직이는 물체가 같이 쓰면 그릴 때마다 셰이더를 다시 고르느라 계산이 든다.  뒤의 둘은 똑같이 생긴 짝 재질을 쓴다 (0 여러 개, 1 여러 개에 색 따로, 2 뼈대)
+for (const C of [THREE.InstancedMesh, THREE.SkinnedMesh]) Object.defineProperty(C.prototype, 'material', { configurable: true, get() { const m = this._mat; return m?.twin ? m.twin(this.isSkinnedMesh ? 2 : this.instanceColor ? 1 : 0) : m; }, set(m) { this._mat = m; } });
 const glassMat = basic({ color: '#bfeaff', transparent: true, opacity: .26, depthWrite: false }, false);
 const paneMat = basic({ color: '#86bfda' }), fadeMat = basic({ color: '#86bfda', transparent: true, opacity: 0, depthWrite: false }, false);
 const glow = color => basic({ color });
@@ -322,7 +324,7 @@ const S = o => o;
 function tween(fn, speed = 3) { const a = S({ v: 0, to: 0 }); a.apply = () => fn(a.v * a.v * (3 - 2 * a.v)); fn(0); anims.push(dt => { if (a.v !== a.to) { a.v += clamp(a.to - a.v, -dt * speed, dt * speed); fn(a.v * a.v * (3 - 2 * a.v)); } }); return a; }
 const item = (pos, label, act, o = {}) => { const it = { pos, label, act, r: 1.7, ...o }; items.push(it); return it; };
 const VOL = 2.4, LOUD = { 0: 0, .5: .04, 1: .3, 2: .8 }; let AC, OUT, MAS, NZ, muted = false, loud = LOUD[1];   // OUT 소리가 모이는 곳, MAS 전체 음량(압축기가 작은 소리를 키우므로 그 뒤에서 줄인다), NZ 2초짜리 잡음(돌려 쓴다)
-const audio = () => { try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); const c = AC.createDynamicsCompressor(); OUT = AC.createGain(); OUT.gain.value = VOL; MAS = AC.createGain(); MAS.gain.value = loud; OUT.connect(c).connect(MAS).connect(AC.destination); NZ = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const x = NZ.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; } if (AC.state !== 'running' && !document.hidden) AC.resume().catch(() => {}); } catch { } return AC; };
+const audio = () => { if (muted) return; try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); const c = AC.createDynamicsCompressor(); OUT = AC.createGain(); OUT.gain.value = VOL; MAS = AC.createGain(); MAS.gain.value = loud; OUT.connect(c).connect(MAS).connect(AC.destination); NZ = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const x = NZ.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; } if (AC.state !== 'running' && !document.hidden) AC.resume().catch(() => {}); } catch { } return AC; };
 function beep(f, d = .1, type = 'square', vol = .05, when = 0, f2 = f) {
   const a = audio(); if (!a) return; const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
@@ -1326,7 +1328,7 @@ function finish(h) {
   shadeMake(h);
 }
 function ensure(i) { const h = houses[i]; if (!h.root) { if (!h.job) startJob(h); while (!slice(h)); } return h; }
-function drop(h) { SHM.delete(h); h.sh = null; h.root.traverse(m => { if (!m.isMesh) return; m.geometry.dispose(); if (!shared.has(m.material) && !Object.values(matCache).includes(m.material)) { m.material.map?.dispose(); m.material.dispose(); } }); scene.remove(h.root); h.root = h.G = h.items = h.anims = h.fade = h.groups = h.cols = h.inCols = null; h.space.cols = [h.block]; }
+function drop(h) { SHM.delete(h); h.sh = null; h.root.traverse(m => { if (!m.isMesh) return; m.geometry.dispose(); if (!m.material.of && !shared.has(m.material) && !Object.values(matCache).includes(m.material)) { m.material.map?.dispose(); m.material.dispose(); } }); scene.remove(h.root); h.root = h.G = h.items = h.anims = h.fade = h.groups = h.cols = h.inCols = null; h.space.cols = [h.block]; }
 const floorsOf = (h, fn) => { for (let k = 0; k < h.p.st; k++) fn(k, h.G['s' + k], h.G['f' + k]); };
 function moveIn(i) {   // 실내를 켤 집 (-1 = 없음)
   if (cur >= 0) { const o = houses[cur]; if (o.root) { o.G.idle.visible = o.G.roof.visible = true; o.fade.visible = false; floorsOf(o, (k, s, f) => { s.visible = true; f.visible = false; }); shadeSet(o, false); } o.block.on = true; } cur = i; items = anims = []; lamps = {}; LU.hLo.value.setScalar(1e4); LU.hHi.value.setScalar(1e4); SH.lit = null; if (i < 0) return;
@@ -4156,7 +4158,7 @@ for (const n of ['pointerup', 'pointercancel']) for (const b of [spB, rB]) b.add
 
 // ---------------------------------------------------------------- 업데이트
 const HNG = { q: null, c: null, run: 0 };   // 주민 차에 매달리기 (8p_hang.js)
-let here = null, look = 0, updLife = null, updDots = null, updSound = null, toggleSound = null; const marks = [];   // updLife, marks(지도 표시): 8b_life.js 가 채운다
+let here = null, roomN = null, look = 0, updLife = null, updDots = null, updSound = null, toggleSound = null; const marks = [];   // updLife, marks(지도 표시): 8b_life.js 가 채운다
  const zoomLook = () => { look = look ? 0 : 1; cam.fpv = !!look; say(look ? '드래그로 둘러보기 · 다시 누르면 끝' : '망원경 끝'); };
 function whereAmI() {
   if (inShip()) return { n: '🛸 우리 집 UFO', f: 0, in: 1, k: 'ufo' };
@@ -4227,7 +4229,7 @@ function step(dt) {
   // --- 해: 그림자 지도의 칸(텍셀) 단위로만 중심을 옮겨 가장자리가 떨리지 않게
   { const m = sun.shadow.mapSize.x, tx = 50 / m, ty = 48 / m; const q = _l.copy(P.pos).sub(shA), T = sun.target.position; T.copy(shA).addScaledVector(sunX, Math.round(q.dot(sunX) / tx) * tx).addScaledVector(sunY, Math.round(q.dot(sunY) / ty) * ty); if (q.lengthSq() > 400) shA.copy(T).addScaledVector(sunZ, q.dot(sunZ)); T.addScaledVector(sunZ, q.dot(sunZ)); sun.position.copy(sun.target.position).addScaledVector(SUN, 1.7); }
   // --- 카메라
-  here = whereAmI(); $('room').textContent = here.n; if (here.pl && here.pl !== lastPl) { lastPl = here.pl; if (!seen.has(here.pl.id)) { seen.add(here.pl.id); if (clock > 1) { say(here.pl.i + ' ' + here.pl.n + ' · ' + here.pl.d); msgT = 3.2; } } } const indoor = !!here.in, H = cur >= 0 ? houses[cur] : null; if (cam.cut && !H && !SH.cur) cam.cut = false;
+  here = whereAmI(); if (here.n !== roomN) $('room').textContent = roomN = here.n; if (here.pl && here.pl !== lastPl) { lastPl = here.pl; if (!seen.has(here.pl.id)) { seen.add(here.pl.id); if (clock > 1) { say(here.pl.i + ' ' + here.pl.n + ' · ' + here.pl.d); msgT = 3.2; } } } const indoor = !!here.in, H = cur >= 0 ? houses[cur] : null; if (cam.cut && !H && !SH.cur) cam.cut = false;
   const solo = indoor && here.k !== 'hall' && swapT <= 0, cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), zk = 1 - .22 * wideK, zm = zk * (P.veh ? Math.max(cam.zoom, P.veh.S.zoom) : P.kart ? Math.max(cam.zoom, 6.6) : P.sit?.follow ? Math.max(cam.zoom, P.sit.zoom || (P.sit.stand ? 9 : 6)) : cam.zoom); tgt.set(P.pos.x, P.vis + by + (P.veh ? P.veh.S.eye : P.sit ? P.sit.eye || .75 : 1.12) + (cam.fpv || cam.cut ? 0 : clamp(1.9 - cam.d, 0, 1) * .42), P.pos.z); dirv.set(Math.sin(cam.yaw) * cp, sp, Math.cos(cam.yaw) * cp);
   if (H) { const fl = clamp(Math.floor((P.pos.y - H.y - H.p.base + .6) / H.p.SH), 0, H.p.st - 1); H.G.roof.visible = !cam.cut; floorsOf(H, (k, s, f) => { s.visible = !cam.cut || k <= fl; f.visible = k === fl || (k < fl ? !solo : !cam.cut && (!solo || (here.pub && k === fl + 1))); }); }
   if (cpit) cpit.visible = false; if (camB.textContent !== (indoor || cam.cut ? '단면' : '시점')) camB.textContent = indoor || cam.cut ? '단면' : '시점'; if (touch) { const h = !!P.veh?.S.heli; if (h) { const m = magName(P.veh); if (mgB.textContent !== m) mgB.textContent = m; } if (h !== (mgB.style.display === 'block')) { mgB.style.display = h ? 'block' : 'none'; rB.textContent = h ? '하강' : '탈것'; } const t = spcName(); if (spB.textContent !== t) { spB.textContent = t; spB.style.fontSize = t.length > 3 ? '11px' : ''; } }
@@ -5033,7 +5035,7 @@ function ambStep(E, dt) {
 const FLN = 34, flameM = [basic({ color: '#ff6a1a', transparent: true, opacity: .7, depthWrite: false }, false), basic({ color: '#ffd23c' }, false)], sootM = basic({ color: '#4a4650', transparent: true, opacity: .55, depthWrite: false }, false), flG = new THREE.LatheGeometry([[0, 0], [.3, .1], [.42, .34], [.27, .68], [0, 1.15]].map(p => new THREE.Vector2(...p)), 7), flIM = flameM.map(m => fxPool(flG, m, FLN)), soIM = fxPool(new THREE.IcosahedronGeometry(1, 1), sootM, 24);
 const BURN = new Map(), burnC = new THREE.Color(1, 1, 1), SOOT = new THREE.Color('#5a514b'), burnPane = basic({ color: '#1f1e26' });
 function charOf(m) {   // 재질의 그을린 짝.  셰이더가 같아서 새로 컴파일하지 않는다
-  if (m === paneMat) return burnPane; let q = BURN.get(m); if (!q) { const k = Object.keys(matCache).find(k => matCache[k] === m); if (!k || k[0] === '#') return null; q = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: m.gradientMap, map: m.map }); if (m.defines) q.defines = { ...m.defines }; patch(q); matCache['#' + k] = q; shared.add(q); BURN.set(m, q); } return q;
+  if (m === paneMat) return burnPane; let q = BURN.get(m); if (!q) { const k = Object.keys(matCache).find(k => matCache[k] === (m.of || m)); if (!k || k[0] === '#') return null; q = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: m.gradientMap, map: m.map }); if (m.defines) q.defines = { ...m.defines }; patch(q); matCache['#' + k] = q; shared.add(q); BURN.set(m, q); } return q;
 }
 const burnRoots = F => F.h ? [F.h.lod, F.h.root].filter(Boolean) : [F.q.g];
 const flat_ = m => { const g = m.geometry; g.boundingBox || g.computeBoundingBox(); return g.boundingBox.max.y < .3; };   // 마당과 진입로는 그대로 둔다
@@ -7293,9 +7295,9 @@ const ease = (p, v, t = .12) => p.setTargetAtTime(v, AC.currentTime, t), near01 
 const panOf = (x, z) => { const a = x - P.pos.x, b = z - P.pos.z, d = Math.hypot(a, b); return d < 1 ? 0 : clamp((a * Math.cos(cam.yaw) - b * Math.sin(cam.yaw)) / d, -1, 1) * Math.min(.8, d / 10); };
 // 설정의 소리 크기 (PC는 X 키로 끄고 켠다)
 let sndWas = opt.snd || 1;
-toggleSound = (v = opt.snd ? 0 : sndWas) => { if (v) sndWas = v; opt.snd = v; muted = !v; loud = LOUD[v]; const a = audio(); if (a) MAS.gain.setTargetAtTime(loud, a.currentTime, .05); saveOpt(); showOpt(); };
+toggleSound = (v = opt.snd ? 0 : sndWas) => { if (v) sndWas = v; opt.snd = v; muted = !v; loud = LOUD[v]; const a = v ? audio() : AC; if (a) MAS.gain.setTargetAtTime(loud, a.currentTime, .05); if (a && !v) setTimeout(() => { if (muted) AC.suspend(); }, 400); saveOpt(); showOpt(); };   // 끄면 소리 장치도 쉰다
 if (AC) MAS.gain.value = loud;
-document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume().catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : muted || AC.resume().catch(() => {}); });
 // ---------------------------------------------------------------- 엔진: [공회전 Hz, 최고 Hz, 단수, 크기]
 const MOTOR = { ...MOTOR_R, kart: [62, 190, 3, .05], car: [42, 125, 4, .06], police: [44, 135, 4, .06], fire: [30, 88, 5, .075], amb: [36, 105, 5, .065], tractor: [20, 46, 2, .08], dump: [24, 70, 5, .08], mixer: [25, 74, 5, .078], dozer: [17, 40, 3, .085], digger: [22, 52, 3, .075], roller: [18, 38, 2, .075], lift: [40, 96, 2, .05], boat: [48, 128, 1, .06], bus: [28, 80, 4, .06], truck: [32, 92, 5, .07], scooter: [74, 190, 2, .032], moto: [50, 160, 4, .055], rbike: [42, 178, 6, .058], sidecar: [38, 132, 4, .058], atv: [40, 118, 4, .055], kick: [130, 270, 1, .012] };
 function runMotor(m, k, v, top, vol, pan = 0) {

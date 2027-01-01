@@ -206,7 +206,7 @@ for (const n of ['pointerup', 'pointercancel']) for (const b of [spB, rB]) b.add
 
 // ---------------------------------------------------------------- 업데이트
 const HNG = { q: null, c: null, run: 0 };   // 주민 차에 매달리기 (8p_hang.js)
-let here = null, look = 0, updLife = null, updDots = null, updSound = null, toggleSound = null; const marks = [];   // updLife, marks(지도 표시): 8b_life.js 가 채운다
+let here = null, roomN = null, look = 0, updLife = null, updDots = null, updSound = null, toggleSound = null; const marks = [];   // updLife, marks(지도 표시): 8b_life.js 가 채운다
  const zoomLook = () => { look = look ? 0 : 1; cam.fpv = !!look; say(look ? '드래그로 둘러보기 · 다시 누르면 끝' : '망원경 끝'); };
 function whereAmI() {
   if (inShip()) return { n: '🛸 우리 집 UFO', f: 0, in: 1, k: 'ufo' };
@@ -277,7 +277,7 @@ function step(dt) {
   // --- 해: 그림자 지도의 칸(텍셀) 단위로만 중심을 옮겨 가장자리가 떨리지 않게
   { const m = sun.shadow.mapSize.x, tx = 50 / m, ty = 48 / m; const q = _l.copy(P.pos).sub(shA), T = sun.target.position; T.copy(shA).addScaledVector(sunX, Math.round(q.dot(sunX) / tx) * tx).addScaledVector(sunY, Math.round(q.dot(sunY) / ty) * ty); if (q.lengthSq() > 400) shA.copy(T).addScaledVector(sunZ, q.dot(sunZ)); T.addScaledVector(sunZ, q.dot(sunZ)); sun.position.copy(sun.target.position).addScaledVector(SUN, 1.7); }
   // --- 카메라
-  here = whereAmI(); $('room').textContent = here.n; if (here.pl && here.pl !== lastPl) { lastPl = here.pl; if (!seen.has(here.pl.id)) { seen.add(here.pl.id); if (clock > 1) { say(here.pl.i + ' ' + here.pl.n + ' · ' + here.pl.d); msgT = 3.2; } } } const indoor = !!here.in, H = cur >= 0 ? houses[cur] : null; if (cam.cut && !H && !SH.cur) cam.cut = false;
+  here = whereAmI(); if (here.n !== roomN) $('room').textContent = roomN = here.n; if (here.pl && here.pl !== lastPl) { lastPl = here.pl; if (!seen.has(here.pl.id)) { seen.add(here.pl.id); if (clock > 1) { say(here.pl.i + ' ' + here.pl.n + ' · ' + here.pl.d); msgT = 3.2; } } } const indoor = !!here.in, H = cur >= 0 ? houses[cur] : null; if (cam.cut && !H && !SH.cur) cam.cut = false;
   const solo = indoor && here.k !== 'hall' && swapT <= 0, cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), zk = 1 - .22 * wideK, zm = zk * (P.veh ? Math.max(cam.zoom, P.veh.S.zoom) : P.kart ? Math.max(cam.zoom, 6.6) : P.sit?.follow ? Math.max(cam.zoom, P.sit.zoom || (P.sit.stand ? 9 : 6)) : cam.zoom); tgt.set(P.pos.x, P.vis + by + (P.veh ? P.veh.S.eye : P.sit ? P.sit.eye || .75 : 1.12) + (cam.fpv || cam.cut ? 0 : clamp(1.9 - cam.d, 0, 1) * .42), P.pos.z); dirv.set(Math.sin(cam.yaw) * cp, sp, Math.cos(cam.yaw) * cp);
   if (H) { const fl = clamp(Math.floor((P.pos.y - H.y - H.p.base + .6) / H.p.SH), 0, H.p.st - 1); H.G.roof.visible = !cam.cut; floorsOf(H, (k, s, f) => { s.visible = !cam.cut || k <= fl; f.visible = k === fl || (k < fl ? !solo : !cam.cut && (!solo || (here.pub && k === fl + 1))); }); }
   if (cpit) cpit.visible = false; if (camB.textContent !== (indoor || cam.cut ? '단면' : '시점')) camB.textContent = indoor || cam.cut ? '단면' : '시점'; if (touch) { const h = !!P.veh?.S.heli; if (h) { const m = magName(P.veh); if (mgB.textContent !== m) mgB.textContent = m; } if (h !== (mgB.style.display === 'block')) { mgB.style.display = h ? 'block' : 'none'; rB.textContent = h ? '하강' : '탈것'; } const t = spcName(); if (spB.textContent !== t) { spB.textContent = t; spB.style.fontSize = t.length > 3 ? '11px' : ''; } }

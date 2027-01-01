@@ -244,7 +244,7 @@ function finish(h) {
   shadeMake(h);
 }
 function ensure(i) { const h = houses[i]; if (!h.root) { if (!h.job) startJob(h); while (!slice(h)); } return h; }
-function drop(h) { SHM.delete(h); h.sh = null; h.root.traverse(m => { if (!m.isMesh) return; m.geometry.dispose(); if (!shared.has(m.material) && !Object.values(matCache).includes(m.material)) { m.material.map?.dispose(); m.material.dispose(); } }); scene.remove(h.root); h.root = h.G = h.items = h.anims = h.fade = h.groups = h.cols = h.inCols = null; h.space.cols = [h.block]; }
+function drop(h) { SHM.delete(h); h.sh = null; h.root.traverse(m => { if (!m.isMesh) return; m.geometry.dispose(); if (!m.material.of && !shared.has(m.material) && !Object.values(matCache).includes(m.material)) { m.material.map?.dispose(); m.material.dispose(); } }); scene.remove(h.root); h.root = h.G = h.items = h.anims = h.fade = h.groups = h.cols = h.inCols = null; h.space.cols = [h.block]; }
 const floorsOf = (h, fn) => { for (let k = 0; k < h.p.st; k++) fn(k, h.G['s' + k], h.G['f' + k]); };
 function moveIn(i) {   // 실내를 켤 집 (-1 = 없음)
   if (cur >= 0) { const o = houses[cur]; if (o.root) { o.G.idle.visible = o.G.roof.visible = true; o.fade.visible = false; floorsOf(o, (k, s, f) => { s.visible = true; f.visible = false; }); shadeSet(o, false); } o.block.on = true; } cur = i; items = anims = []; lamps = {}; LU.hLo.value.setScalar(1e4); LU.hHi.value.setScalar(1e4); SH.lit = null; if (i < 0) return;
