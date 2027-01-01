@@ -121,7 +121,8 @@ function lamp(key, label, x, y, z, b, style, sw, fy) {
   const l = lamps[key] = { L, bulb, on: true }; if (!sw) return;
   swPlate(sw.dir, sw.c, sw.a, sw.s, fy, '#e8705a'); item(sw.dir === 'h' ? V3(sw.a, fy + 1.16, sw.c + sw.s * .16) : V3(sw.c + sw.s * .16, fy + 1.16, sw.a), () => label + ' 조명' + (l.on ? ' 끄기' : ' 켜기'), () => { l.on = !l.on; beep(l.on ? 900 : 600, .04, 'square', .04); }, { r: 1.25, id: key + ' 조명' });
 }
-function* buildHouse(h) {   // yield마다 끊어서 여러 프레임에 나눠 짓는다
+function* buildHouse(h) {   // yield마다 끊어서 여러 프레임에 나눠 짓는다.  겉모습을 다 지으면 'shell'을 내보내고 쉰다: 실내(later에 미뤄 둔 것과 가구)는 플레이어가 들를 때 이어서 짓는다
+  const late = [], later = fn => { const o = [...ops], c = CH; late.push(() => { const a = ops, b = CH; ops = o; CH = c; fn(); ops = a; CH = b; }); };
   const p = h.p, { st, hL, hR, xL, xR, ZB, zL, SH, CH: ch, Fy, sx0, sx1, s0, sT, Yt } = p, multi = st > 1, r = p.r = mkRng(h.i * 977 + 5 + (h.tries || 0) * 131), top = multi ? 's1' : 'roof';
   curPal = h.pal; groups = { roof: new THREE.Group(), idle: new THREE.Group() }; for (let i = 0; i < st; i++) { groups['s' + i] = new THREE.Group(); groups['f' + i] = new THREE.Group(); } cols = []; items = []; anims = []; onMove = []; lamps = {}; ops = []; M = new THREE.Matrix4();
   // --- 방 나누기
@@ -166,12 +167,13 @@ function* buildHouse(h) {   // yield마다 끊어서 여러 프레임에 나눠 
   use('s0'); box('#a9a49a', xL - .05, -1.6, ZB - .05, xR + .05, 0, ZF + .05); if (p.gar) box('#a9a49a', xR, -1.6, p.gz0, p.gx1, 0, p.gz1); box('#a9a49a', xL, 0, ZB, hL, p.base - .06, zL, 2); box('#a9a49a', hL, 0, ZB, xR, p.base - .06, ZF, 2); use('roof'); box(WHITE, xL, Yt - .1 + .0, ZB, hL, Yt + .08, zL, 2); box(WHITE, hL, Yt - .1, ZB, xR, Yt + .08, ZF, 2);
   const holes = i => i ? [[hL, sx0, ZB, ZF], [sx1, hR, ZB, ZF], [sx0, sx1, ZB, sT], [sx0, sx1, s0, ZF]] : [[hL, hR, ZB, ZF]];
   for (let i = 1; i < st; i++) { use('s' + i); for (const [a, b, c, d] of [[xL, hL, ZB, zL], [hR, xR, ZB, ZF], ...holes(i)]) box(WHITE, a, Fy(i) - .3, c, b, Fy(i) - .04, d, 2); }
-  for (const m of rooms) {
+  for (const m of rooms) later(() => {
     const y = Fy(m.f), y1 = y + ch + (m.f === st - 1 ? .02 : 0), [x0, x1, z0, z1] = [m.x0, m.x1, m.z0, m.z1], wc = h.wall(rooms.indexOf(m)), tile = m.k === 'kitchen' || m.k === 'bath'; use('f' + m.f);
     wall(wc, 'h', z0, x0, x1, y, y1, 0, .1); wall(wc, 'h', z1, x0, x1, y, y1, -.1, 0); wall(wc, 'v', x0, z0, z1, y, y1, 0, .1); wall(wc, 'v', x1, z0, z1, y, y1, -.1, 0);
     for (const [a, b, c, d] of m.k === 'hall' ? holes(m.f) : [[x0, x1, z0, z1]]) box(tile ? '#f4f0e6' : '@floor', a, y - .06, c, b, y, d, 1, tile ? 'tile' : 'wood');
     for (const [dir, c, a, b, s] of [['h', z0, x0, x1, 1], ['h', z1, x0, x1, -1], ['v', x0, z0, z1, 1], ['v', x1, z0, z1, -1]]) { if (m.k === 'hall' && s < 0 && dir === 'v') continue; let cur = a + .1; const e = b - .1, os = ops.filter(o => !o.win && o.dir === dir && Math.abs(o.c - c) < .02 && Math.abs(o.y0 - y) < .05 && o.a1 > a && o.a0 < b).sort((u, v) => u.a0 - v.a0); for (const o of [...os, { a0: e + .09, a1: e }]) { if (o.a0 - .09 > cur) wbox(WHITE, dir, c, cur, o.a0 - .09, y, y + .13, Math.min(s * .1, s * .125), Math.max(s * .1, s * .125)); cur = o.a1 + .09; } }
-  }
+  });
+  yield;
   for (let i = 0; i < st; i++) {
     const y0 = i ? Fy(i) - .3 : 0, y1 = i === st - 1 ? Yt + .1 : Fy(i + 1) - .3, S = (dir, c, a, b, s) => wall(SIDING, dir, c, a, b, y0, y1, Math.min(0, s * .1), Math.max(0, s * .1), 'siding'); use('s' + i);
     S('h', ZB, xL - .1, xR + .1, -1); S('v', xL, ZB, zL, -1); if (p.bump) { S('h', zL, xL - .1, hL + .1, 1); S('v', hL, ZF, zL, 1); S('h', ZF, hL + .1, xR + .1, 1); } else S('h', ZF, xL - .1, xR + .1, 1);
@@ -181,17 +183,17 @@ function* buildHouse(h) {   // yield마다 끊어서 여러 프레임에 나눠 
   }
   yield;
   // --- 문짝
-  for (const [o, m] of doors) { use('f' + (m ? m.f : 0)); casing(o); if (m && !m.pub) hinged(o, 'f' + m.f, m.k === 'kids' ? '#ffd45e' : '#f5efe2', m.n + ' 문', { out: m.right ? 1 : -1 }); }
+  later(() => { for (const [o, m] of doors) { use('f' + (m ? m.f : 0)); casing(o); if (m && !m.pub) hinged(o, 'f' + m.f, m.k === 'kids' ? '#ffd45e' : '#f5efe2', m.n + ' 문', { out: m.right ? 1 : -1 }); } });
   use('s0'); casing(front); casing(back); hinged(front, 'f0', '@door', '현관문', { glassTop: true, ext: true }); slider(back, 'f0', '테라스 유리문'); if (balc) { use('s1'); casing(balc); slider(balc, 'f1', '발코니 유리문'); } if (gdoor) { use('f0'); casing(gdoor); hinged(gdoor, 'f0', '#efe9dc', '차고 문'); if (p.base > .5) box('#9a6b45', xR + .1, .1, gdoor.a0 - .1, xR + .7, .36, gdoor.a1 + .1, 1); }
-  for (const w of wins) drawWindow(w);
+  for (const [i, w] of wins.entries()) { if (i % 5 === 0) yield; drawWindow(w); }
   yield;
   // --- 계단: 1층은 속이 찬 계단, 그 위는 얇은 계단이 포개진다
-  for (let i = 0; i < st - 1; i++) {
+  for (let i = 0; i < st - 1; i++) later(() => {
     use('f' + i); const y = Fy(i);
     for (let k = 0; k < p.n - 1; k++) { const z1 = s0 - .27 * k, z0 = z1 - .27, t = y + .2 * (k + 1), b = i ? t - .34 : y; box(WHITE, sx0 + .02, b, z0, sx1, t - .04, z1); box('#b8754a', sx0 - .02, t - .04, z0, sx1, t, z1 + .03); col(sx0, b, z0, sx1, t, z1, true); box('@rug', sx0 + .25, t - .035, z0 - .005, sx1 - .25, t + .008, z1 + .035); col(sx0 - .06, t, z0, sx0 + .02, t + .9, z1); if (t + .9 < Fy(i + 1) - .3 || i) for (const q of [.07, .2]) if (t + .8 + q * .74 < Fy(i + 1) - .32) box(WHITE, sx0 - .015, t, z1 - q - .015, sx0 + .015, t + .8 + q * .74, z1 - q + .015); }
     const zE = s0 - (SH - .3 - 1.12) / .7407; extrude('#8a5a3a', [[s0 + .06, y + 1], [s0 + .06, y + 1.08], [zE, y + 1.08 + (s0 + .06 - zE) * .7407], [zE, y + 1 + (s0 + .06 - zE) * .7407]], 'x', sx0 - .05, sx0 + .05); cb(WHITE, sx0, y, s0 + .08, .13, 1.12, .13, 1); cb('#8a5a3a', sx0, y + 1.12, s0 + .08, .17, .07, .17);
-  }
-  for (let i = 1; i < st; i++) { use('f' + i); rail(sx0 - .06, sT, sx0 - .06, s0 + (i === st - 1 ? .06 : -.1), Fy(i)); if (i === st - 1) rail(sx0 - .06, s0 + .06, sx1, s0 + .06, Fy(i)); }
+  });
+  for (let i = 1; i < st; i++) later(() => { use('f' + i); rail(sx0 - .06, sT, sx0 - .06, s0 + (i === st - 1 ? .06 : -.1), Fy(i)); if (i === st - 1) rail(sx0 - .06, s0 + .06, sx1, s0 + .06, Fy(i)); });
   yield;
   // --- 지붕
   use('roof'); const Y = roofs(p); h.ridge = Y; col(xL - .5, Yt + .1, ZB - .5, xR + .5, lerp(Yt, Y, .45), ZF + .5, true); col(lerp(xL, xR, .25), Yt, lerp(ZB, ZF, .25), lerp(xL, xR, .75), Y - .3, lerp(ZB, ZF, .75), true);
@@ -219,9 +221,9 @@ function* buildHouse(h) {   // yield마다 끊어서 여러 프레임에 나눠 
   yield;
   // --- 차고 / 진입로
   if (p.gar) {
-    const { gx1, gz0, gz1, gh } = p, cx = (xR + gx1) / 2, dw = p.gar === 2 ? 4.7 : 3.4, o = op('h', gz1, cx - dw / 2, cx + dw / 2, .1, p.gt || 2.5); use('s0'); box('#b9b7b0', xR, 0, gz0, gx1, .1, gz1, 1); use('f0'); const W = (d, c, a, b, s) => wall('#e9e6dc', d, c, a, b, .1, gh - .1, Math.min(0, s * .1), Math.max(0, s * .1)); W('h', gz0, xR, gx1, 1); W('h', gz1, xR, gx1, -1); wall('#e9e6dc', 'v', xR, gz0, gz1, .1, gh - .1, 0, .115); W('v', gx1, gz0, gz1, -1);
+    const { gx1, gz0, gz1, gh } = p, cx = (xR + gx1) / 2, dw = p.gar === 2 ? 4.7 : 3.4, o = op('h', gz1, cx - dw / 2, cx + dw / 2, .1, p.gt || 2.5); use('s0'); box('#b9b7b0', xR, 0, gz0, gx1, .1, gz1, 1); later(() => { use('f0'); const W = (d, c, a, b, s) => wall('#e9e6dc', d, c, a, b, .1, gh - .1, Math.min(0, s * .1), Math.max(0, s * .1)); W('h', gz0, xR, gx1, 1); W('h', gz1, xR, gx1, -1); wall('#e9e6dc', 'v', xR, gz0, gz1, .1, gh - .1, 0, .115); W('v', gx1, gz0, gz1, -1); });
     use('s0'); const E = (d, c, a, b, s) => wall(SIDING, d, c, a, b, 0, gh, Math.min(0, s * .1), Math.max(0, s * .1), 'siding'); E('h', gz0, xR, gx1 + .1, -1); E('h', gz1, xR - .1, gx1 + .1, 1); E('v', gx1, gz0, gz1, 1); E('v', xR, ZF + .1, gz1, -1); for (const [x, z] of [[gx1 + .1, gz1 + .1], [gx1 + .1, gz0 - .1], [xR - .1, gz1 + .1]]) cb(WHITE, x, 0, z, .14, gh, .14); for (const [a, b, c, d] of [[o.a0 - .16, o.a0 + .02, 0, o.y1 + .16], [o.a1 - .02, o.a1 + .16, 0, o.y1 + .16], [o.a0, o.a1, o.y1 - .02, o.y1 + .16]]) box(   /* 문틀은 벽 단면을 2cm 덮는다 */WHITE, a, c, gz1 - .14, b, d, gz1 + .16);
-    use(top); box(WHITE, xR + .1, gh - .1, gz0, gx1, gh, gz1, 2); col(xR, gh, gz0, gx1, gh + .8, gz1, true); garageShutter(o); carGroup = 'f0'; const px = p.gar === 2 ? cx - 1.25 : cx + .2; at(px, .1, gz1 - 3.1, 0, F.car); use('f0'); at(Math.min(cx + .7, gx1 - 1.5), .1, gz0 + .38, 0, F.workbench); lamp('garage', '차고', cx, gh - .1, (gz0 + gz1) / 2, [xR, gx1, gz0, gz1, 0, gh], 'dome', { dir: 'v', c: xR, a: gdoor.a1 + .35, s: 1 }, p.base > .5 ? .5 : .3);
+    use(top); box(WHITE, xR + .1, gh - .1, gz0, gx1, gh, gz1, 2); col(xR, gh, gz0, gx1, gh + .8, gz1, true); garageShutter(o); later(() => { carGroup = 'f0'; const px = p.gar === 2 ? cx - 1.25 : cx + .2; at(px, .1, gz1 - 3.1, 0, F.car); use('f0'); at(Math.min(cx + .7, gx1 - 1.5), .1, gz0 + .38, 0, F.workbench); lamp('garage', '차고', cx, gh - .1, (gz0 + gz1) / 2, [xR, gx1, gz0, gz1, 0, gh], 'dome', { dir: 'v', c: xR, a: gdoor.a1 + .35, s: 1 }, p.base > .5 ? .5 : .3); });
     use('s0'); h.zones.push(['차고', xR, gx1, gz0, gz1, 0, 1]); h.drive = [o.a0 - .25, o.a1 + .25]; lane(h, 'd', 1);
   } else { use('s0'); const x = xR + 2.6; carGroup = 's0'; at(x, .05, 4, 0, F.car); h.drive = [x - 1.5, x + 1.5]; use('s0'); lane(h, 'd', 1); }   // F.car가 실내 묶음(f0)으로 바꿔 놓으므로 되돌린다
   use('s0'); { const L = lane(h, 'p', 1); for (let z = 8.5; z < 13; z++) drape(h, '#b9a987', L.x0, L.x1, z, z + .04, L.y, .006, .01); } at(p.dx + 1.9, MAIL[h.i].y - h.y, 12.2, 0, () => F.mailbox(h));
@@ -232,7 +234,9 @@ function* buildHouse(h) {   // yield마다 끊어서 여러 프레임에 나눠 
     const d = m.door, room = d.a1 + .75 < m.z1; s = { dir: 'v', c: d.c, a: room ? d.a1 + .24 : d.a0 - .24, s: m.right ? 1 : -1, d: room ? 1 : -1 }; m.sw = s; m.pl ||= placer(m, y); const e = d.c, q = [Math.min(e, e + s.s * .5), Math.max(e, e + s.s * .5), s.a - .16, s.a + .16]; if (m.k === 'family') { q[2] -= .32; q[3] += .32; } m.pl.solid.push(q);
     furnish(m, y, p); use(g); const pend = (m.k === 'dining' || m.k === 'kitchen') && m.lamp; lamp('r' + i, m.n, pend ? m.lamp.x : cx, y + ch, pend ? m.lamp.z : cz, [m.x0, m.x1, m.z0, m.z1, y - .15, y + SH - .15], pend ? 'pend' : 'dome', s, y);
   };
-  for (const [i, m] of rooms.entries()) { yield; deco(m, i); } yard(h); yield* flushSteps(); Object.assign(h, { chim, rooms, groups, cols, items, anims, lamps, onMove, G: groups }); cols = []; items = []; anims = []; onMove = []; lamps = {};
+  yield; yard(h); { const inn = new Set(Object.keys(groups).filter(k => k[0] === 'f').map(k => groups[k])); yield* flushSteps(g => !inn.has(g)); } Object.assign(h, { G: groups, cols }); yield 'shell';
+  for (const f of late) { f(); yield; }
+  for (const [i, m] of rooms.entries()) { yield; deco(m, i); } yield* flushSteps(); Object.assign(h, { chim, rooms, groups, cols, items, anims, lamps, onMove, G: groups }); cols = []; items = []; anims = []; onMove = []; lamps = {};
 }
 // 진입로('d')와 현관 길('p'): 땅의 기울기를 따라 깔고, 보이는 면을 그대로 밟는다(arc).  차고 앞은 차고 바닥까지 짧은 비탈로 잇고, 길 쪽 끝은 인도(찻길) 밑으로 넣는다
 const LANE_UP = .045, laneY = (x, z) => TY(x, z) + LANE_UP;

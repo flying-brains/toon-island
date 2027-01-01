@@ -156,7 +156,7 @@ function flush() {
   }
   buckets.clear();
 }
-function* flushSteps() { for (const [g, gm] of [...buckets]) for (const t in gm) { const all = buckets; buckets = new Map([[g, { [t]: gm[t] }]]); flush(); buckets = all; yield; } buckets.clear(); }
+function* flushSteps(ok = () => true) { for (const [g, gm] of [...buckets]) { if (!ok(g)) continue; for (const t in gm) { const all = buckets; buckets = new Map([[g, { [t]: gm[t] }]]); flush(); buckets = all; yield; } buckets.delete(g); } }
 // 움직이는 부품: 원점 기준으로 만든 뒤 Group으로 돌려준다
 let huTag = []; const vertN = () => (buckets.get(G)?.['']?.p.length || 0) / 3;   // 차체 껍데기의 꼭짓점 범위 [처음, 끝): 찌그러질 때 유리와 장식이 그 면을 따라간다 (6c_crash.js bindOf)
 let whTag = [];   // 이 부품에 든 바퀴 [x, z, 반지름, 폭]: 앞바퀴 꺾임(8b_life.js steerW)이 쓴다

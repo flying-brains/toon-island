@@ -221,7 +221,9 @@ const cloudMat = basic({ color: '#fff' }, false), clouds = new THREE.Group(); sc
 { const g = new THREE.SphereGeometry(1, 14, 10), Q = 15, im = new THREE.InstancedMesh(g, cloudMat, Q * 4); im.frustumCulled = false; for (let i = 0; i < Q; i++) for (let j = 0; j < 4; j++) { const a = (i + rnd() * .5) / Q * 6.283, R = 1700 + (i * 7 % 5) * 150, w = 52 + (i * 5 % 4) * 14, t = V3((j - 1.5) * w, (j % 2) * w * .35, 0).applyAxisAngle(V3(0, 1, 0), -a + Math.PI / 2); _o.position.set(Math.cos(a) * R + t.x, 540 + (i * 5) % 17 * 26 + t.y, Math.sin(a) * R + t.z); _o.rotation.set(0, -a + Math.PI / 2, 0); _o.scale.set(w - Math.abs(j - 1.5) * w * .2, w * .5 - Math.abs(j - 1.5) * w * .12, w * .5); _o.updateMatrix(); im.setMatrixAt(i * 4 + j, _o.matrix); } clouds.add(im); }
 blobN(18, () => { const g = part(() => { for (const [a, r, w, h] of [[.4, 2100, 330, 150], [.62, 2300, 240, 230], [2.3, 2200, 420, 120], [3.7, 2250, 300, 260], [3.95, 2150, 240, 130], [5.2, 2300, 460, 170]]) { blob('#6fae7a', Math.cos(a) * r, -20, Math.sin(a) * r, w, h, w * .7); blob('#86c088', Math.cos(a + .09) * r, -20, Math.sin(a + .09) * r, w * .6, h * .6, w * .5); } }); g.children.forEach(m => { m.castShadow = m.receiveShadow = false; }); scene.add(g); });
 
-// ---------------------------------------------------------------- 집: 멀면 간략 모델, 가까우면 여러 프레임에 나눠 짓고, 멀어지면 버린다
+// ---------------------------------------------------------------- 집: 멀면 간략 모델, HOUSE_R 안이면 겉모습을, INNER_R 안에서 걷거나 차를 세우면 실내까지 여러 프레임에 나눠 짓고, 멀어지면 버린다
+// h.root 겉모습이 있다, h.rest 실내를 기다리는 작업, h.full 실내까지 다 지었다
+const HOUSE_R = 50, INNER_R = 20; let yardH = null;   // yardH: 실내가 덜 된 집의 마당에 서 있다
 let cur = -1; const jobs = [], shared = new Set([glassMat, paneMat, fadeMat, headMat]);
 for (const h of houses) {
   const p = h.p; h.lod = lodHouse(h);
@@ -235,16 +237,21 @@ function yard(h) {   // 앞마당 덤불과 울타리
 function startJob(h) { h.job = { it: buildHouse(h), ctx: [groups, [], [], [], [], {}, null, new THREE.Matrix4(), false, 'w', h.pal, 14, new Map(), [], 2.7, 's0', 1000 + h.i * 77] }; jobs.push(h); }
 function slice(h) {   // 전역 작업 상태를 바꿔 끼우고 한 단계만 진행한다
   const get = () => [groups, cols, items, anims, onMove, lamps, G, M, inPart, matSet, curPal, ballMax, buckets, ops, CH, carGroup, seed], set = v => { [groups, cols, items, anims, onMove, lamps, G, M, inPart, matSet, curPal, ballMax, buckets, ops, CH, carGroup, seed] = v; };
-  const keep = get(); set(h.job.ctx); let done; try { done = h.job.it.next().done; h.job.ctx = get(); } catch (e) { h.job = null; jobs.splice(jobs.indexOf(h), 1); if (e.message === 'counter' && (h.tries = (h.tries || 0) + 1) < 12) { startJob(h); return false; } console.error('집 생성 실패', h.no, e.message); h.bad = true; return true; } finally { set(keep); } if (done) finish(h); return done;
+  const keep = get(); set(h.job.ctx); let done, shell; try { const q = h.job.it.next(); done = q.done; shell = q.value === 'shell'; h.job.ctx = get(); } catch (e) { h.job = null; jobs.splice(jobs.indexOf(h), 1); if (h.root) drop(h); if (e.message === 'counter' && (h.tries = (h.tries || 0) + 1) < 12) { startJob(h); return false; } console.error('집 생성 실패', h.no, e.message); h.bad = true; return true; } finally { set(keep); } if (shell) finishShell(h); if (done) finish(h); return done;
 }
-function finish(h) {
-  h.job = null; jobs.splice(jobs.indexOf(h), 1); h.root = new THREE.Group(); h.root.position.set(h.x, h.y, h.z); h.root.rotation.y = h.a; h.root.scale.x = h.sx; for (const k in h.G) h.root.add(h.G[k]); scene.add(h.root);
-  h.fade = new THREE.Mesh(h.G.idle.children.find(m => m.userData.t === '$pane').geometry, fadeMat); h.fade.scale.setScalar(1.0005); h.fade.visible = false; h.root.add(h.fade); itemsToWorld(h.items, h); for (const k in h.lamps) { const v = h.lamps[k].L.position, [x, z] = toW(h, v.x, v.z); v.set(x, v.y + h.y, z); }
-  for (const f of h.onMove) f(h.sx < 0); for (let k = 0; k < h.p.st; k++) h.G['f' + k].visible = false; h.space.cols = [h.block, ...h.cols]; h.inCols = h.cols; for (const c of h.cols) c.out = false;
+const pauseJob = h => { h.rest = h.job; h.job = null; jobs.splice(jobs.indexOf(h), 1); }, innerJob = h => { h.job = h.rest; h.rest = null; jobs.unshift(h); };
+function finishShell(h) {
+  pauseJob(h); h.root = new THREE.Group(); h.root.position.set(h.x, h.y, h.z); h.root.rotation.y = h.a; h.root.scale.x = h.sx; for (const k in h.G) h.root.add(h.G[k]); scene.add(h.root);
+  h.fade = new THREE.Mesh(h.G.idle.children.find(m => m.userData.t === '$pane').geometry, fadeMat); h.fade.scale.setScalar(1.0005); h.fade.visible = false; h.root.add(h.fade); for (let k = 0; k < h.p.st; k++) h.G['f' + k].visible = false; h.space.cols = [h.block, ...h.cols]; for (const c of h.cols) c.out = false;
   shadeMake(h);
 }
-function ensure(i) { const h = houses[i]; if (!h.root) { if (!h.job) startJob(h); while (!slice(h)); } return h; }
-function drop(h) { SHM.delete(h); h.sh = null; h.root.traverse(m => { if (!m.isMesh) return; m.geometry.dispose(); if (!m.material.of && !shared.has(m.material) && !Object.values(matCache).includes(m.material)) { m.material.map?.dispose(); m.material.dispose(); } }); scene.remove(h.root); h.root = h.G = h.items = h.anims = h.fade = h.groups = h.cols = h.inCols = null; h.space.cols = [h.block]; }
+function finish(h) {
+  h.job = null; jobs.splice(jobs.indexOf(h), 1); h.full = true; itemsToWorld(h.items, h); for (const k in h.lamps) { const v = h.lamps[k].L.position, [x, z] = toW(h, v.x, v.z); v.set(x, v.y + h.y, z); }
+  for (const f of h.onMove) f(h.sx < 0); h.space.cols = [h.block, ...h.cols]; h.inCols = h.cols; for (const c of h.cols) c.out = false;
+  for (let k = 0; k < h.p.st; k++) h.G['f' + k].traverse(m => { if (m.isMesh) m.userData.cs ??= m.castShadow; }); shadeSet(h, h.i === cur);
+}
+function ensure(i) { const h = houses[i]; while (!h.full && !h.bad) { if (!h.job) h.rest ? innerJob(h) : startJob(h); slice(h); } return h; }
+function drop(h) { if (jobs.includes(h)) jobs.splice(jobs.indexOf(h), 1); h.job = h.rest = null; h.full = false; SHM.delete(h); h.sh = null; h.root.traverse(m => { if (!m.isMesh) return; m.geometry.dispose(); if (!m.material.of && !shared.has(m.material) && !Object.values(matCache).includes(m.material)) { m.material.map?.dispose(); m.material.dispose(); } }); scene.remove(h.root); h.root = h.G = h.items = h.anims = h.fade = h.groups = h.cols = h.inCols = null; h.space.cols = [h.block]; }
 const floorsOf = (h, fn) => { for (let k = 0; k < h.p.st; k++) fn(k, h.G['s' + k], h.G['f' + k]); };
 function moveIn(i) {   // 실내를 켤 집 (-1 = 없음)
   if (cur >= 0) { const o = houses[cur]; if (o.root) { o.G.idle.visible = o.G.roof.visible = true; o.fade.visible = false; floorsOf(o, (k, s, f) => { s.visible = true; f.visible = false; }); shadeSet(o, false); } o.block.on = true; } cur = i; items = anims = []; lamps = {}; LU.hLo.value.setScalar(1e4); LU.hHi.value.setScalar(1e4); SH.lit = null; if (i < 0) return;
@@ -252,8 +259,8 @@ function moveIn(i) {   // 실내를 켤 집 (-1 = 없음)
   for (let k = 0; k < MAXL; k++) { LU.roomLo.value[k].setScalar(1e4); LU.roomHi.value[k].setScalar(1e4); } for (const k in lamps) { const q = lamps[k].L; LU.roomLo.value[q.i].copy(q.lo); LU.roomHi.value[q.i].copy(q.hi); LU.lampP.value[q.i].copy(q.position); }
   LU.hLo.value.set(p.xL - .1, 0, p.ZB - .1); LU.hHi.value.set(p.gx1 + .1, p.Yt + .05, Math.max(p.zL, p.gz1, ZF + .1 + p.pd) + .1);
 }
-function stream(p, c, budget) {   // 매 프레임 조금씩
-  let best = null, bd = 62; for (const h of houses) { const d = Math.hypot(h.x - p.x, h.z - p.z), e = Math.hypot(h.x - c.x, h.z - c.z); if (!h.root && !h.job && !h.bad && d < bd) { bd = d; best = h; } if (h.root && h.i !== cur && d > 110) drop(h); const near = h.root && (h.i === cur || e < 74); h.lod.visible = !near && e < 1400 && !h.cell?.on; if (h.root) h.root.visible = !!near; for (const m of h.panes) m.visible = e < 420; }
-  if (best && !jobs.length) startJob(best); const t = performance.now(); while (jobs.length && performance.now() - t < budget) slice(jobs[0]);
+function stream(p, c, budget, slow = true) {   // 매 프레임 조금씩.  slow: 걷고 있거나 차를 세웠다
+  let best = null, bd = HOUSE_R, inn = null, id = INNER_R; for (const h of houses) { const d = Math.hypot(h.x - p.x, h.z - p.z), e = Math.hypot(h.x - c.x, h.z - c.z); if (h.rest && slow && d < id) { id = d; inn = h; } if (h.job && h.root && (d > INNER_R + 6 || !slow)) pauseJob(h); if (!h.root && !h.job && !h.bad && d < bd) { bd = d; best = h; } if (h.root && h.i !== cur && d > 110) drop(h); const near = h.root && (h.i === cur || e < 74); h.lod.visible = !near && e < 1400 && !h.cell?.on; if (h.root) h.root.visible = !!near; for (const m of h.panes) m.visible = e < 420; }
+  if (inn && !(jobs[0]?.root)) innerJob(inn); if (best && !jobs.length) startJob(best); const t = performance.now(); while (jobs.length && performance.now() - t < budget) slice(jobs[0]);
   for (const g of roadTiles.values()) g.visible = Math.hypot(g.userData.c[0] - c.x, g.userData.c[1] - c.z) < 230;
 }

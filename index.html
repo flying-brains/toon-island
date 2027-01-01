@@ -260,7 +260,7 @@ function flush() {
   }
   buckets.clear();
 }
-function* flushSteps() { for (const [g, gm] of [...buckets]) for (const t in gm) { const all = buckets; buckets = new Map([[g, { [t]: gm[t] }]]); flush(); buckets = all; yield; } buckets.clear(); }
+function* flushSteps(ok = () => true) { for (const [g, gm] of [...buckets]) { if (!ok(g)) continue; for (const t in gm) { const all = buckets; buckets = new Map([[g, { [t]: gm[t] }]]); flush(); buckets = all; yield; } buckets.delete(g); } }
 // 움직이는 부품: 원점 기준으로 만든 뒤 Group으로 돌려준다
 let huTag = []; const vertN = () => (buckets.get(G)?.['']?.p.length || 0) / 3;   // 차체 껍데기의 꼭짓점 범위 [처음, 끝): 찌그러질 때 유리와 장식이 그 면을 따라간다 (6c_crash.js bindOf)
 let whTag = [];   // 이 부품에 든 바퀴 [x, z, 반지름, 폭]: 앞바퀴 꺾임(8b_life.js steerW)이 쓴다
@@ -667,7 +667,8 @@ function lamp(key, label, x, y, z, b, style, sw, fy) {
   const l = lamps[key] = { L, bulb, on: true }; if (!sw) return;
   swPlate(sw.dir, sw.c, sw.a, sw.s, fy, '#e8705a'); item(sw.dir === 'h' ? V3(sw.a, fy + 1.16, sw.c + sw.s * .16) : V3(sw.c + sw.s * .16, fy + 1.16, sw.a), () => label + ' 조명' + (l.on ? ' 끄기' : ' 켜기'), () => { l.on = !l.on; beep(l.on ? 900 : 600, .04, 'square', .04); }, { r: 1.25, id: key + ' 조명' });
 }
-function* buildHouse(h) {   // yield마다 끊어서 여러 프레임에 나눠 짓는다
+function* buildHouse(h) {   // yield마다 끊어서 여러 프레임에 나눠 짓는다.  겉모습을 다 지으면 'shell'을 내보내고 쉰다: 실내(later에 미뤄 둔 것과 가구)는 플레이어가 들를 때 이어서 짓는다
+  const late = [], later = fn => { const o = [...ops], c = CH; late.push(() => { const a = ops, b = CH; ops = o; CH = c; fn(); ops = a; CH = b; }); };
   const p = h.p, { st, hL, hR, xL, xR, ZB, zL, SH, CH: ch, Fy, sx0, sx1, s0, sT, Yt } = p, multi = st > 1, r = p.r = mkRng(h.i * 977 + 5 + (h.tries || 0) * 131), top = multi ? 's1' : 'roof';
   curPal = h.pal; groups = { roof: new THREE.Group(), idle: new THREE.Group() }; for (let i = 0; i < st; i++) { groups['s' + i] = new THREE.Group(); groups['f' + i] = new THREE.Group(); } cols = []; items = []; anims = []; onMove = []; lamps = {}; ops = []; M = new THREE.Matrix4();
   // --- 방 나누기
@@ -712,12 +713,13 @@ function* buildHouse(h) {   // yield마다 끊어서 여러 프레임에 나눠 
   use('s0'); box('#a9a49a', xL - .05, -1.6, ZB - .05, xR + .05, 0, ZF + .05); if (p.gar) box('#a9a49a', xR, -1.6, p.gz0, p.gx1, 0, p.gz1); box('#a9a49a', xL, 0, ZB, hL, p.base - .06, zL, 2); box('#a9a49a', hL, 0, ZB, xR, p.base - .06, ZF, 2); use('roof'); box(WHITE, xL, Yt - .1 + .0, ZB, hL, Yt + .08, zL, 2); box(WHITE, hL, Yt - .1, ZB, xR, Yt + .08, ZF, 2);
   const holes = i => i ? [[hL, sx0, ZB, ZF], [sx1, hR, ZB, ZF], [sx0, sx1, ZB, sT], [sx0, sx1, s0, ZF]] : [[hL, hR, ZB, ZF]];
   for (let i = 1; i < st; i++) { use('s' + i); for (const [a, b, c, d] of [[xL, hL, ZB, zL], [hR, xR, ZB, ZF], ...holes(i)]) box(WHITE, a, Fy(i) - .3, c, b, Fy(i) - .04, d, 2); }
-  for (const m of rooms) {
+  for (const m of rooms) later(() => {
     const y = Fy(m.f), y1 = y + ch + (m.f === st - 1 ? .02 : 0), [x0, x1, z0, z1] = [m.x0, m.x1, m.z0, m.z1], wc = h.wall(rooms.indexOf(m)), tile = m.k === 'kitchen' || m.k === 'bath'; use('f' + m.f);
     wall(wc, 'h', z0, x0, x1, y, y1, 0, .1); wall(wc, 'h', z1, x0, x1, y, y1, -.1, 0); wall(wc, 'v', x0, z0, z1, y, y1, 0, .1); wall(wc, 'v', x1, z0, z1, y, y1, -.1, 0);
     for (const [a, b, c, d] of m.k === 'hall' ? holes(m.f) : [[x0, x1, z0, z1]]) box(tile ? '#f4f0e6' : '@floor', a, y - .06, c, b, y, d, 1, tile ? 'tile' : 'wood');
     for (const [dir, c, a, b, s] of [['h', z0, x0, x1, 1], ['h', z1, x0, x1, -1], ['v', x0, z0, z1, 1], ['v', x1, z0, z1, -1]]) { if (m.k === 'hall' && s < 0 && dir === 'v') continue; let cur = a + .1; const e = b - .1, os = ops.filter(o => !o.win && o.dir === dir && Math.abs(o.c - c) < .02 && Math.abs(o.y0 - y) < .05 && o.a1 > a && o.a0 < b).sort((u, v) => u.a0 - v.a0); for (const o of [...os, { a0: e + .09, a1: e }]) { if (o.a0 - .09 > cur) wbox(WHITE, dir, c, cur, o.a0 - .09, y, y + .13, Math.min(s * .1, s * .125), Math.max(s * .1, s * .125)); cur = o.a1 + .09; } }
-  }
+  });
+  yield;
   for (let i = 0; i < st; i++) {
     const y0 = i ? Fy(i) - .3 : 0, y1 = i === st - 1 ? Yt + .1 : Fy(i + 1) - .3, S = (dir, c, a, b, s) => wall(SIDING, dir, c, a, b, y0, y1, Math.min(0, s * .1), Math.max(0, s * .1), 'siding'); use('s' + i);
     S('h', ZB, xL - .1, xR + .1, -1); S('v', xL, ZB, zL, -1); if (p.bump) { S('h', zL, xL - .1, hL + .1, 1); S('v', hL, ZF, zL, 1); S('h', ZF, hL + .1, xR + .1, 1); } else S('h', ZF, xL - .1, xR + .1, 1);
@@ -727,17 +729,17 @@ function* buildHouse(h) {   // yield마다 끊어서 여러 프레임에 나눠 
   }
   yield;
   // --- 문짝
-  for (const [o, m] of doors) { use('f' + (m ? m.f : 0)); casing(o); if (m && !m.pub) hinged(o, 'f' + m.f, m.k === 'kids' ? '#ffd45e' : '#f5efe2', m.n + ' 문', { out: m.right ? 1 : -1 }); }
+  later(() => { for (const [o, m] of doors) { use('f' + (m ? m.f : 0)); casing(o); if (m && !m.pub) hinged(o, 'f' + m.f, m.k === 'kids' ? '#ffd45e' : '#f5efe2', m.n + ' 문', { out: m.right ? 1 : -1 }); } });
   use('s0'); casing(front); casing(back); hinged(front, 'f0', '@door', '현관문', { glassTop: true, ext: true }); slider(back, 'f0', '테라스 유리문'); if (balc) { use('s1'); casing(balc); slider(balc, 'f1', '발코니 유리문'); } if (gdoor) { use('f0'); casing(gdoor); hinged(gdoor, 'f0', '#efe9dc', '차고 문'); if (p.base > .5) box('#9a6b45', xR + .1, .1, gdoor.a0 - .1, xR + .7, .36, gdoor.a1 + .1, 1); }
-  for (const w of wins) drawWindow(w);
+  for (const [i, w] of wins.entries()) { if (i % 5 === 0) yield; drawWindow(w); }
   yield;
   // --- 계단: 1층은 속이 찬 계단, 그 위는 얇은 계단이 포개진다
-  for (let i = 0; i < st - 1; i++) {
+  for (let i = 0; i < st - 1; i++) later(() => {
     use('f' + i); const y = Fy(i);
     for (let k = 0; k < p.n - 1; k++) { const z1 = s0 - .27 * k, z0 = z1 - .27, t = y + .2 * (k + 1), b = i ? t - .34 : y; box(WHITE, sx0 + .02, b, z0, sx1, t - .04, z1); box('#b8754a', sx0 - .02, t - .04, z0, sx1, t, z1 + .03); col(sx0, b, z0, sx1, t, z1, true); box('@rug', sx0 + .25, t - .035, z0 - .005, sx1 - .25, t + .008, z1 + .035); col(sx0 - .06, t, z0, sx0 + .02, t + .9, z1); if (t + .9 < Fy(i + 1) - .3 || i) for (const q of [.07, .2]) if (t + .8 + q * .74 < Fy(i + 1) - .32) box(WHITE, sx0 - .015, t, z1 - q - .015, sx0 + .015, t + .8 + q * .74, z1 - q + .015); }
     const zE = s0 - (SH - .3 - 1.12) / .7407; extrude('#8a5a3a', [[s0 + .06, y + 1], [s0 + .06, y + 1.08], [zE, y + 1.08 + (s0 + .06 - zE) * .7407], [zE, y + 1 + (s0 + .06 - zE) * .7407]], 'x', sx0 - .05, sx0 + .05); cb(WHITE, sx0, y, s0 + .08, .13, 1.12, .13, 1); cb('#8a5a3a', sx0, y + 1.12, s0 + .08, .17, .07, .17);
-  }
-  for (let i = 1; i < st; i++) { use('f' + i); rail(sx0 - .06, sT, sx0 - .06, s0 + (i === st - 1 ? .06 : -.1), Fy(i)); if (i === st - 1) rail(sx0 - .06, s0 + .06, sx1, s0 + .06, Fy(i)); }
+  });
+  for (let i = 1; i < st; i++) later(() => { use('f' + i); rail(sx0 - .06, sT, sx0 - .06, s0 + (i === st - 1 ? .06 : -.1), Fy(i)); if (i === st - 1) rail(sx0 - .06, s0 + .06, sx1, s0 + .06, Fy(i)); });
   yield;
   // --- 지붕
   use('roof'); const Y = roofs(p); h.ridge = Y; col(xL - .5, Yt + .1, ZB - .5, xR + .5, lerp(Yt, Y, .45), ZF + .5, true); col(lerp(xL, xR, .25), Yt, lerp(ZB, ZF, .25), lerp(xL, xR, .75), Y - .3, lerp(ZB, ZF, .75), true);
@@ -765,9 +767,9 @@ function* buildHouse(h) {   // yield마다 끊어서 여러 프레임에 나눠 
   yield;
   // --- 차고 / 진입로
   if (p.gar) {
-    const { gx1, gz0, gz1, gh } = p, cx = (xR + gx1) / 2, dw = p.gar === 2 ? 4.7 : 3.4, o = op('h', gz1, cx - dw / 2, cx + dw / 2, .1, p.gt || 2.5); use('s0'); box('#b9b7b0', xR, 0, gz0, gx1, .1, gz1, 1); use('f0'); const W = (d, c, a, b, s) => wall('#e9e6dc', d, c, a, b, .1, gh - .1, Math.min(0, s * .1), Math.max(0, s * .1)); W('h', gz0, xR, gx1, 1); W('h', gz1, xR, gx1, -1); wall('#e9e6dc', 'v', xR, gz0, gz1, .1, gh - .1, 0, .115); W('v', gx1, gz0, gz1, -1);
+    const { gx1, gz0, gz1, gh } = p, cx = (xR + gx1) / 2, dw = p.gar === 2 ? 4.7 : 3.4, o = op('h', gz1, cx - dw / 2, cx + dw / 2, .1, p.gt || 2.5); use('s0'); box('#b9b7b0', xR, 0, gz0, gx1, .1, gz1, 1); later(() => { use('f0'); const W = (d, c, a, b, s) => wall('#e9e6dc', d, c, a, b, .1, gh - .1, Math.min(0, s * .1), Math.max(0, s * .1)); W('h', gz0, xR, gx1, 1); W('h', gz1, xR, gx1, -1); wall('#e9e6dc', 'v', xR, gz0, gz1, .1, gh - .1, 0, .115); W('v', gx1, gz0, gz1, -1); });
     use('s0'); const E = (d, c, a, b, s) => wall(SIDING, d, c, a, b, 0, gh, Math.min(0, s * .1), Math.max(0, s * .1), 'siding'); E('h', gz0, xR, gx1 + .1, -1); E('h', gz1, xR - .1, gx1 + .1, 1); E('v', gx1, gz0, gz1, 1); E('v', xR, ZF + .1, gz1, -1); for (const [x, z] of [[gx1 + .1, gz1 + .1], [gx1 + .1, gz0 - .1], [xR - .1, gz1 + .1]]) cb(WHITE, x, 0, z, .14, gh, .14); for (const [a, b, c, d] of [[o.a0 - .16, o.a0 + .02, 0, o.y1 + .16], [o.a1 - .02, o.a1 + .16, 0, o.y1 + .16], [o.a0, o.a1, o.y1 - .02, o.y1 + .16]]) box(   /* 문틀은 벽 단면을 2cm 덮는다 */WHITE, a, c, gz1 - .14, b, d, gz1 + .16);
-    use(top); box(WHITE, xR + .1, gh - .1, gz0, gx1, gh, gz1, 2); col(xR, gh, gz0, gx1, gh + .8, gz1, true); garageShutter(o); carGroup = 'f0'; const px = p.gar === 2 ? cx - 1.25 : cx + .2; at(px, .1, gz1 - 3.1, 0, F.car); use('f0'); at(Math.min(cx + .7, gx1 - 1.5), .1, gz0 + .38, 0, F.workbench); lamp('garage', '차고', cx, gh - .1, (gz0 + gz1) / 2, [xR, gx1, gz0, gz1, 0, gh], 'dome', { dir: 'v', c: xR, a: gdoor.a1 + .35, s: 1 }, p.base > .5 ? .5 : .3);
+    use(top); box(WHITE, xR + .1, gh - .1, gz0, gx1, gh, gz1, 2); col(xR, gh, gz0, gx1, gh + .8, gz1, true); garageShutter(o); later(() => { carGroup = 'f0'; const px = p.gar === 2 ? cx - 1.25 : cx + .2; at(px, .1, gz1 - 3.1, 0, F.car); use('f0'); at(Math.min(cx + .7, gx1 - 1.5), .1, gz0 + .38, 0, F.workbench); lamp('garage', '차고', cx, gh - .1, (gz0 + gz1) / 2, [xR, gx1, gz0, gz1, 0, gh], 'dome', { dir: 'v', c: xR, a: gdoor.a1 + .35, s: 1 }, p.base > .5 ? .5 : .3); });
     use('s0'); h.zones.push(['차고', xR, gx1, gz0, gz1, 0, 1]); h.drive = [o.a0 - .25, o.a1 + .25]; lane(h, 'd', 1);
   } else { use('s0'); const x = xR + 2.6; carGroup = 's0'; at(x, .05, 4, 0, F.car); h.drive = [x - 1.5, x + 1.5]; use('s0'); lane(h, 'd', 1); }   // F.car가 실내 묶음(f0)으로 바꿔 놓으므로 되돌린다
   use('s0'); { const L = lane(h, 'p', 1); for (let z = 8.5; z < 13; z++) drape(h, '#b9a987', L.x0, L.x1, z, z + .04, L.y, .006, .01); } at(p.dx + 1.9, MAIL[h.i].y - h.y, 12.2, 0, () => F.mailbox(h));
@@ -778,7 +780,9 @@ function* buildHouse(h) {   // yield마다 끊어서 여러 프레임에 나눠 
     const d = m.door, room = d.a1 + .75 < m.z1; s = { dir: 'v', c: d.c, a: room ? d.a1 + .24 : d.a0 - .24, s: m.right ? 1 : -1, d: room ? 1 : -1 }; m.sw = s; m.pl ||= placer(m, y); const e = d.c, q = [Math.min(e, e + s.s * .5), Math.max(e, e + s.s * .5), s.a - .16, s.a + .16]; if (m.k === 'family') { q[2] -= .32; q[3] += .32; } m.pl.solid.push(q);
     furnish(m, y, p); use(g); const pend = (m.k === 'dining' || m.k === 'kitchen') && m.lamp; lamp('r' + i, m.n, pend ? m.lamp.x : cx, y + ch, pend ? m.lamp.z : cz, [m.x0, m.x1, m.z0, m.z1, y - .15, y + SH - .15], pend ? 'pend' : 'dome', s, y);
   };
-  for (const [i, m] of rooms.entries()) { yield; deco(m, i); } yard(h); yield* flushSteps(); Object.assign(h, { chim, rooms, groups, cols, items, anims, lamps, onMove, G: groups }); cols = []; items = []; anims = []; onMove = []; lamps = {};
+  yield; yard(h); { const inn = new Set(Object.keys(groups).filter(k => k[0] === 'f').map(k => groups[k])); yield* flushSteps(g => !inn.has(g)); } Object.assign(h, { G: groups, cols }); yield 'shell';
+  for (const f of late) { f(); yield; }
+  for (const [i, m] of rooms.entries()) { yield; deco(m, i); } yield* flushSteps(); Object.assign(h, { chim, rooms, groups, cols, items, anims, lamps, onMove, G: groups }); cols = []; items = []; anims = []; onMove = []; lamps = {};
 }
 // 진입로('d')와 현관 길('p'): 땅의 기울기를 따라 깔고, 보이는 면을 그대로 밟는다(arc).  차고 앞은 차고 바닥까지 짧은 비탈로 잇고, 길 쪽 끝은 인도(찻길) 밑으로 넣는다
 const LANE_UP = .045, laneY = (x, z) => TY(x, z) + LANE_UP;
@@ -1305,7 +1309,9 @@ const cloudMat = basic({ color: '#fff' }, false), clouds = new THREE.Group(); sc
 { const g = new THREE.SphereGeometry(1, 14, 10), Q = 15, im = new THREE.InstancedMesh(g, cloudMat, Q * 4); im.frustumCulled = false; for (let i = 0; i < Q; i++) for (let j = 0; j < 4; j++) { const a = (i + rnd() * .5) / Q * 6.283, R = 1700 + (i * 7 % 5) * 150, w = 52 + (i * 5 % 4) * 14, t = V3((j - 1.5) * w, (j % 2) * w * .35, 0).applyAxisAngle(V3(0, 1, 0), -a + Math.PI / 2); _o.position.set(Math.cos(a) * R + t.x, 540 + (i * 5) % 17 * 26 + t.y, Math.sin(a) * R + t.z); _o.rotation.set(0, -a + Math.PI / 2, 0); _o.scale.set(w - Math.abs(j - 1.5) * w * .2, w * .5 - Math.abs(j - 1.5) * w * .12, w * .5); _o.updateMatrix(); im.setMatrixAt(i * 4 + j, _o.matrix); } clouds.add(im); }
 blobN(18, () => { const g = part(() => { for (const [a, r, w, h] of [[.4, 2100, 330, 150], [.62, 2300, 240, 230], [2.3, 2200, 420, 120], [3.7, 2250, 300, 260], [3.95, 2150, 240, 130], [5.2, 2300, 460, 170]]) { blob('#6fae7a', Math.cos(a) * r, -20, Math.sin(a) * r, w, h, w * .7); blob('#86c088', Math.cos(a + .09) * r, -20, Math.sin(a + .09) * r, w * .6, h * .6, w * .5); } }); g.children.forEach(m => { m.castShadow = m.receiveShadow = false; }); scene.add(g); });
 
-// ---------------------------------------------------------------- 집: 멀면 간략 모델, 가까우면 여러 프레임에 나눠 짓고, 멀어지면 버린다
+// ---------------------------------------------------------------- 집: 멀면 간략 모델, HOUSE_R 안이면 겉모습을, INNER_R 안에서 걷거나 차를 세우면 실내까지 여러 프레임에 나눠 짓고, 멀어지면 버린다
+// h.root 겉모습이 있다, h.rest 실내를 기다리는 작업, h.full 실내까지 다 지었다
+const HOUSE_R = 50, INNER_R = 20; let yardH = null;   // yardH: 실내가 덜 된 집의 마당에 서 있다
 let cur = -1; const jobs = [], shared = new Set([glassMat, paneMat, fadeMat, headMat]);
 for (const h of houses) {
   const p = h.p; h.lod = lodHouse(h);
@@ -1319,16 +1325,21 @@ function yard(h) {   // 앞마당 덤불과 울타리
 function startJob(h) { h.job = { it: buildHouse(h), ctx: [groups, [], [], [], [], {}, null, new THREE.Matrix4(), false, 'w', h.pal, 14, new Map(), [], 2.7, 's0', 1000 + h.i * 77] }; jobs.push(h); }
 function slice(h) {   // 전역 작업 상태를 바꿔 끼우고 한 단계만 진행한다
   const get = () => [groups, cols, items, anims, onMove, lamps, G, M, inPart, matSet, curPal, ballMax, buckets, ops, CH, carGroup, seed], set = v => { [groups, cols, items, anims, onMove, lamps, G, M, inPart, matSet, curPal, ballMax, buckets, ops, CH, carGroup, seed] = v; };
-  const keep = get(); set(h.job.ctx); let done; try { done = h.job.it.next().done; h.job.ctx = get(); } catch (e) { h.job = null; jobs.splice(jobs.indexOf(h), 1); if (e.message === 'counter' && (h.tries = (h.tries || 0) + 1) < 12) { startJob(h); return false; } console.error('집 생성 실패', h.no, e.message); h.bad = true; return true; } finally { set(keep); } if (done) finish(h); return done;
+  const keep = get(); set(h.job.ctx); let done, shell; try { const q = h.job.it.next(); done = q.done; shell = q.value === 'shell'; h.job.ctx = get(); } catch (e) { h.job = null; jobs.splice(jobs.indexOf(h), 1); if (h.root) drop(h); if (e.message === 'counter' && (h.tries = (h.tries || 0) + 1) < 12) { startJob(h); return false; } console.error('집 생성 실패', h.no, e.message); h.bad = true; return true; } finally { set(keep); } if (shell) finishShell(h); if (done) finish(h); return done;
 }
-function finish(h) {
-  h.job = null; jobs.splice(jobs.indexOf(h), 1); h.root = new THREE.Group(); h.root.position.set(h.x, h.y, h.z); h.root.rotation.y = h.a; h.root.scale.x = h.sx; for (const k in h.G) h.root.add(h.G[k]); scene.add(h.root);
-  h.fade = new THREE.Mesh(h.G.idle.children.find(m => m.userData.t === '$pane').geometry, fadeMat); h.fade.scale.setScalar(1.0005); h.fade.visible = false; h.root.add(h.fade); itemsToWorld(h.items, h); for (const k in h.lamps) { const v = h.lamps[k].L.position, [x, z] = toW(h, v.x, v.z); v.set(x, v.y + h.y, z); }
-  for (const f of h.onMove) f(h.sx < 0); for (let k = 0; k < h.p.st; k++) h.G['f' + k].visible = false; h.space.cols = [h.block, ...h.cols]; h.inCols = h.cols; for (const c of h.cols) c.out = false;
+const pauseJob = h => { h.rest = h.job; h.job = null; jobs.splice(jobs.indexOf(h), 1); }, innerJob = h => { h.job = h.rest; h.rest = null; jobs.unshift(h); };
+function finishShell(h) {
+  pauseJob(h); h.root = new THREE.Group(); h.root.position.set(h.x, h.y, h.z); h.root.rotation.y = h.a; h.root.scale.x = h.sx; for (const k in h.G) h.root.add(h.G[k]); scene.add(h.root);
+  h.fade = new THREE.Mesh(h.G.idle.children.find(m => m.userData.t === '$pane').geometry, fadeMat); h.fade.scale.setScalar(1.0005); h.fade.visible = false; h.root.add(h.fade); for (let k = 0; k < h.p.st; k++) h.G['f' + k].visible = false; h.space.cols = [h.block, ...h.cols]; for (const c of h.cols) c.out = false;
   shadeMake(h);
 }
-function ensure(i) { const h = houses[i]; if (!h.root) { if (!h.job) startJob(h); while (!slice(h)); } return h; }
-function drop(h) { SHM.delete(h); h.sh = null; h.root.traverse(m => { if (!m.isMesh) return; m.geometry.dispose(); if (!m.material.of && !shared.has(m.material) && !Object.values(matCache).includes(m.material)) { m.material.map?.dispose(); m.material.dispose(); } }); scene.remove(h.root); h.root = h.G = h.items = h.anims = h.fade = h.groups = h.cols = h.inCols = null; h.space.cols = [h.block]; }
+function finish(h) {
+  h.job = null; jobs.splice(jobs.indexOf(h), 1); h.full = true; itemsToWorld(h.items, h); for (const k in h.lamps) { const v = h.lamps[k].L.position, [x, z] = toW(h, v.x, v.z); v.set(x, v.y + h.y, z); }
+  for (const f of h.onMove) f(h.sx < 0); h.space.cols = [h.block, ...h.cols]; h.inCols = h.cols; for (const c of h.cols) c.out = false;
+  for (let k = 0; k < h.p.st; k++) h.G['f' + k].traverse(m => { if (m.isMesh) m.userData.cs ??= m.castShadow; }); shadeSet(h, h.i === cur);
+}
+function ensure(i) { const h = houses[i]; while (!h.full && !h.bad) { if (!h.job) h.rest ? innerJob(h) : startJob(h); slice(h); } return h; }
+function drop(h) { if (jobs.includes(h)) jobs.splice(jobs.indexOf(h), 1); h.job = h.rest = null; h.full = false; SHM.delete(h); h.sh = null; h.root.traverse(m => { if (!m.isMesh) return; m.geometry.dispose(); if (!m.material.of && !shared.has(m.material) && !Object.values(matCache).includes(m.material)) { m.material.map?.dispose(); m.material.dispose(); } }); scene.remove(h.root); h.root = h.G = h.items = h.anims = h.fade = h.groups = h.cols = h.inCols = null; h.space.cols = [h.block]; }
 const floorsOf = (h, fn) => { for (let k = 0; k < h.p.st; k++) fn(k, h.G['s' + k], h.G['f' + k]); };
 function moveIn(i) {   // 실내를 켤 집 (-1 = 없음)
   if (cur >= 0) { const o = houses[cur]; if (o.root) { o.G.idle.visible = o.G.roof.visible = true; o.fade.visible = false; floorsOf(o, (k, s, f) => { s.visible = true; f.visible = false; }); shadeSet(o, false); } o.block.on = true; } cur = i; items = anims = []; lamps = {}; LU.hLo.value.setScalar(1e4); LU.hHi.value.setScalar(1e4); SH.lit = null; if (i < 0) return;
@@ -1336,9 +1347,9 @@ function moveIn(i) {   // 실내를 켤 집 (-1 = 없음)
   for (let k = 0; k < MAXL; k++) { LU.roomLo.value[k].setScalar(1e4); LU.roomHi.value[k].setScalar(1e4); } for (const k in lamps) { const q = lamps[k].L; LU.roomLo.value[q.i].copy(q.lo); LU.roomHi.value[q.i].copy(q.hi); LU.lampP.value[q.i].copy(q.position); }
   LU.hLo.value.set(p.xL - .1, 0, p.ZB - .1); LU.hHi.value.set(p.gx1 + .1, p.Yt + .05, Math.max(p.zL, p.gz1, ZF + .1 + p.pd) + .1);
 }
-function stream(p, c, budget) {   // 매 프레임 조금씩
-  let best = null, bd = 62; for (const h of houses) { const d = Math.hypot(h.x - p.x, h.z - p.z), e = Math.hypot(h.x - c.x, h.z - c.z); if (!h.root && !h.job && !h.bad && d < bd) { bd = d; best = h; } if (h.root && h.i !== cur && d > 110) drop(h); const near = h.root && (h.i === cur || e < 74); h.lod.visible = !near && e < 1400 && !h.cell?.on; if (h.root) h.root.visible = !!near; for (const m of h.panes) m.visible = e < 420; }
-  if (best && !jobs.length) startJob(best); const t = performance.now(); while (jobs.length && performance.now() - t < budget) slice(jobs[0]);
+function stream(p, c, budget, slow = true) {   // 매 프레임 조금씩.  slow: 걷고 있거나 차를 세웠다
+  let best = null, bd = HOUSE_R, inn = null, id = INNER_R; for (const h of houses) { const d = Math.hypot(h.x - p.x, h.z - p.z), e = Math.hypot(h.x - c.x, h.z - c.z); if (h.rest && slow && d < id) { id = d; inn = h; } if (h.job && h.root && (d > INNER_R + 6 || !slow)) pauseJob(h); if (!h.root && !h.job && !h.bad && d < bd) { bd = d; best = h; } if (h.root && h.i !== cur && d > 110) drop(h); const near = h.root && (h.i === cur || e < 74); h.lod.visible = !near && e < 1400 && !h.cell?.on; if (h.root) h.root.visible = !!near; for (const m of h.panes) m.visible = e < 420; }
+  if (inn && !(jobs[0]?.root)) innerJob(inn); if (best && !jobs.length) startJob(best); const t = performance.now(); while (jobs.length && performance.now() - t < budget) slice(jobs[0]);
   for (const g of roadTiles.values()) g.visible = Math.hypot(g.userData.c[0] - c.x, g.userData.c[1] - c.z) < 230;
 }
 
@@ -4057,7 +4068,7 @@ const balls = [[52, 520], [30, 488], [-835, 205], [-846, 172], [480, -430], [520
 const KART_D = 60, K = { on: false, home: true, jam: 0, x: 0, y: -999, z: 0, yaw: 0, space: { x: 0, y: -999, z: 0, c: 1, s: 0, sx: 1, R: 2, cols: [{ x0: -.72, y0: 0, z0: -1, x1: .72, y1: .75, z1: 1.05, cam: false, on: true }] }, item: { pos: V3(0, -999, 0), label: () => K.tp ? '카트 바로 세우기' : '카트 타기', act: () => rideKart(), r: 2.3, id: '카트' } }; spaces.push(K.space); worldItems.push(K.item);
 // ---------------------------------------------------------------- 충돌: 땅 + 회전된 공간들 + 원기둥(나무)
 let QS = [], QC = [], CS = [], floorCol = null; const _l = V3();
-const nearSpaces = (p, d) => { const o = []; for (const s of spaces) { if (Math.abs(s.x - p.x) > s.R + d || Math.abs(s.z - p.z) > s.R + d) continue; const [x, z] = toL(s, p.x, p.z), cs = s.cols.filter(c => c.x1 > x - d && c.x0 < x + d && c.z1 > z - d && c.z0 < z + d && (!s.h || s.h.i === cur || c === s.h.block)); if (cs.length) o.push({ s, cs }); } return o; };
+const nearSpaces = (p, d) => { const o = []; for (const s of spaces) { if (Math.abs(s.x - p.x) > s.R + d || Math.abs(s.z - p.z) > s.R + d) continue; const [x, z] = toL(s, p.x, p.z), cs = s.cols.filter(c => c.x1 > x - d && c.x0 < x + d && c.z1 > z - d && c.z0 < z + d && (!s.h || s.h.i === cur || s.h === yardH || c === s.h.block)); if (cs.length) o.push({ s, cs }); } return o; };
 const nearCirc = p => { const o = [], a = p.x >> 4, b = p.z >> 4; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const l = circ.get((a + i) * 1000 + b + j); if (l) o.push(...l); } return o; };
 function gather(p, d = 2.5) { QS = nearSpaces(p, d); QC = nearCirc(p); }
 function pushOut(p, r, y0, y1, step) {   // 돌려주는 것: 밀린 방향, sp 부딪힌 공간, top 부딪힌 것의 꼭대기 높이
@@ -4163,6 +4174,7 @@ let here = null, roomN = null, look = 0, updLife = null, updDots = null, updSoun
 function whereAmI() {
   if (inShip()) return { n: '🛸 우리 집 UFO', f: 0, in: 1, k: 'ufo' };
   if (cur >= 0) { const h = houses[cur], [x, z] = toL(h, P.pos.x, P.pos.z), H = h.p, y = P.pos.y - h.y, no = (myHome(h) ? '내 집 ' : h.no + '번지 '), f = clamp(Math.floor((y - H.base + .6) / H.SH), 0, H.st - 1), ins = (r, m = 0) => x > r[0] - m && x < r[1] + m && z > r[2] - m && z < r[3] + m; for (const r of h.rooms) if (r.f === f && ins([r.x0, r.x1, r.z0, r.z1])) return { n: no + (H.st > 1 && r.k !== 'hall' ? (f + 1) + '층 ' : '') + r.n, f, in: 1, k: r.k, pub: r.pub }; for (const [n, a, b, c, d, lv, inn] of h.zones) if ((lv ? y > H.Fy(1) - .5 : y < H.SH) && ins([a, b, c, d])) return { n: no + n, f: lv, in: inn, k: n }; return { n: no + (z < -4 ? '뒷마당' : '앞마당'), f: 0 }; }
+  if (yardH) return { n: (myHome(yardH) ? '내 집 ' : yardH.no + '번지 ') + (toL(yardH, P.pos.x, P.pos.z)[1] < -4 ? '뒷마당' : '앞마당'), f: 0 };
   if (SH.cur) return { n: SH.cur.i + ' ' + SH.cur.n, f: 0, in: 1, k: 'shop' }; let b = null, bd = 1; for (const p of PLACES) { const d = Math.hypot(p.x - P.pos.x, p.z - P.pos.z) / (p.r * 1.25); if (d < bd) { bd = d; b = p; } } const sh = P.pos.y < 40 && shopAt(P.pos.x, P.pos.z); if (sh && P.pos.y < sh.y + 6) return { n: sh.i + ' ' + sh.n + ' 앞', f: 0, pl: b }; if (b) return { n: b.i + ' ' + b.n, f: 0, pl: b }; if (P.swim || P.veh?.S.boat || P.veh?.ow) return { n: !waterY(P.pos.x, P.pos.z) ? '바다' : LAKE.q(P.pos.x, P.pos.z) < 1.04 ? '거울 호수' : '강', f: 0 }; return { n: roadGap(P.pos.x, P.pos.z) < 1 ? '섬 도로' : P.pos.y < 2.6 ? '바닷가' : ['숲', '솔숲', '야자 숲', '벚꽃 언덕', '단풍 숲'][(biome(P.pos.x, P.pos.z) || [])[6] || 0], f: 0 };
 }
 const dirv = V3(), tgt = V3(), wish = V3(), dayC = { top: new THREE.Color('#4fb4f0'), bot: new THREE.Color('#d9f3ff'), hs: new THREE.Color('#f4f8ff'), hg: new THREE.Color('#e6d6c0'), s: new THREE.Color('#fff1d2') }, nitC = { top: new THREE.Color('#141a45'), bot: new THREE.Color('#4a4f96'), hs: new THREE.Color('#7f8fe0'), hg: new THREE.Color('#5a5590'), s: new THREE.Color('#9fb2ff') };
@@ -4178,13 +4190,15 @@ function updTime(dt) {
   const fade = Math.min(sm(0, day ? .12 : .1, u), 1 - sm(day ? .88 : .9, 1, u)); sun.intensity = (day ? 1.75 : .5) * fade; sun.color.copy(day ? dayC.s : nitC.s); if (day) sun.color.lerp(duskC.s, dusk);
   const m = Math.floor(h * 6) / 6, H = Math.floor(m + .001), t = (H < 5 || H > 19 ? '🌙' : dusk > .35 ? '🌇' : '☀️') + ' ' + (H < 12 ? '오전' : '오후') + ' ' + (H % 12 || 12) + ':' + String(Math.round((m - H) * 60) % 60).padStart(2, '0'); if (t !== clockTxt) $('time').textContent = clockTxt = t;
 }
+// 출입구에 닿았는데 실내가 덜 됐으면 마저 다 짓고 들어간다 (차는 차고 문이 열릴 틈이 있게 조금 일찍)
+const nearHouse = (h, m) => { const [x, z] = toL(h, P.pos.x, P.pos.z), b = h.block; return x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m; };
 let swapT = 0, clock = 0, blink = 2, lastPl = null; const seen = new Set();
 function step(dt) {
   if (FX.stop > 0) { FX.stop -= dt; dt *= .1; }   // 세게 부딪히면 아주 잠깐 멈칫한다
   clock += dt; for (const a of anims) a(dt); for (const w of worldAnims) if (w.far || Math.hypot(w.x - P.pos.x, w.z - P.pos.z) < 160) for (const f of w.fns) f(dt);
-  stream(P.pos, camera.position, touch ? 5 : 7); updTerrain(P.pos.x, P.pos.z); updProps(P.pos.x, P.pos.z);
+  const car_ = P.veh || P.kart; stream(P.pos, camera.position, touch ? 5 : 7, car_ ? Math.abs(P.speed) < 1 : !P.sit?.bus && !HNG.c); updTerrain(P.pos.x, P.pos.z); updProps(P.pos.x, P.pos.z);
   // --- 부지에 들어온 집의 실내를 켠다: 불투명 창이 서서히 투명해진다
-  { const h = P.pos.y - TY(P.pos.x, P.pos.z) > 25 ? null : lotAt(P.pos.x, P.pos.z, cur >= 0 ? 1.5 : .5), want = h && h.root ? h.i : -1; if (want !== cur) { if (cur < 0) { moveIn(want); swapT = 1; } else { swapT = Math.min(1, swapT + dt * 5); if (swapT >= 1) moveIn(want); } } else swapT = Math.max(0, swapT - dt * 2.5); fadeMat.opacity = swapT; if (cur >= 0) houses[cur].fade.visible = swapT > 0; }
+  { const h = P.pos.y - TY(P.pos.x, P.pos.z) > 25 ? null : lotAt(P.pos.x, P.pos.z, cur >= 0 ? 1.5 : .5), near_ = h && !h.full && !h.bad && nearHouse(h, car_ ? 4 : 1.6) && ensure(h.i), want = h && h.full ? h.i : -1; yardH = h && h.root && !h.full ? h : null; if (want !== cur) { if (cur < 0) { moveIn(want); swapT = 1; } else { swapT = Math.min(1, swapT + dt * 5); if (swapT >= 1) moveIn(want); } } else swapT = Math.max(0, swapT - dt * 2.5); fadeMat.opacity = swapT; if (cur >= 0) houses[cur].fade.visible = swapT > 0; }
   CS = nearSpaces(P.pos, Math.max(10, cam.zoom + 2)); gather(P.pos); const near = [QS, QC];
   
   // --- 낮/밤

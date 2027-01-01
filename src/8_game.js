@@ -105,7 +105,7 @@ const balls = [[52, 520], [30, 488], [-835, 205], [-846, 172], [480, -430], [520
 const KART_D = 60, K = { on: false, home: true, jam: 0, x: 0, y: -999, z: 0, yaw: 0, space: { x: 0, y: -999, z: 0, c: 1, s: 0, sx: 1, R: 2, cols: [{ x0: -.72, y0: 0, z0: -1, x1: .72, y1: .75, z1: 1.05, cam: false, on: true }] }, item: { pos: V3(0, -999, 0), label: () => K.tp ? '카트 바로 세우기' : '카트 타기', act: () => rideKart(), r: 2.3, id: '카트' } }; spaces.push(K.space); worldItems.push(K.item);
 // ---------------------------------------------------------------- 충돌: 땅 + 회전된 공간들 + 원기둥(나무)
 let QS = [], QC = [], CS = [], floorCol = null; const _l = V3();
-const nearSpaces = (p, d) => { const o = []; for (const s of spaces) { if (Math.abs(s.x - p.x) > s.R + d || Math.abs(s.z - p.z) > s.R + d) continue; const [x, z] = toL(s, p.x, p.z), cs = s.cols.filter(c => c.x1 > x - d && c.x0 < x + d && c.z1 > z - d && c.z0 < z + d && (!s.h || s.h.i === cur || c === s.h.block)); if (cs.length) o.push({ s, cs }); } return o; };
+const nearSpaces = (p, d) => { const o = []; for (const s of spaces) { if (Math.abs(s.x - p.x) > s.R + d || Math.abs(s.z - p.z) > s.R + d) continue; const [x, z] = toL(s, p.x, p.z), cs = s.cols.filter(c => c.x1 > x - d && c.x0 < x + d && c.z1 > z - d && c.z0 < z + d && (!s.h || s.h.i === cur || s.h === yardH || c === s.h.block)); if (cs.length) o.push({ s, cs }); } return o; };
 const nearCirc = p => { const o = [], a = p.x >> 4, b = p.z >> 4; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const l = circ.get((a + i) * 1000 + b + j); if (l) o.push(...l); } return o; };
 function gather(p, d = 2.5) { QS = nearSpaces(p, d); QC = nearCirc(p); }
 function pushOut(p, r, y0, y1, step) {   // 돌려주는 것: 밀린 방향, sp 부딪힌 공간, top 부딪힌 것의 꼭대기 높이
@@ -211,6 +211,7 @@ let here = null, roomN = null, look = 0, updLife = null, updDots = null, updSoun
 function whereAmI() {
   if (inShip()) return { n: '🛸 우리 집 UFO', f: 0, in: 1, k: 'ufo' };
   if (cur >= 0) { const h = houses[cur], [x, z] = toL(h, P.pos.x, P.pos.z), H = h.p, y = P.pos.y - h.y, no = (myHome(h) ? '내 집 ' : h.no + '번지 '), f = clamp(Math.floor((y - H.base + .6) / H.SH), 0, H.st - 1), ins = (r, m = 0) => x > r[0] - m && x < r[1] + m && z > r[2] - m && z < r[3] + m; for (const r of h.rooms) if (r.f === f && ins([r.x0, r.x1, r.z0, r.z1])) return { n: no + (H.st > 1 && r.k !== 'hall' ? (f + 1) + '층 ' : '') + r.n, f, in: 1, k: r.k, pub: r.pub }; for (const [n, a, b, c, d, lv, inn] of h.zones) if ((lv ? y > H.Fy(1) - .5 : y < H.SH) && ins([a, b, c, d])) return { n: no + n, f: lv, in: inn, k: n }; return { n: no + (z < -4 ? '뒷마당' : '앞마당'), f: 0 }; }
+  if (yardH) return { n: (myHome(yardH) ? '내 집 ' : yardH.no + '번지 ') + (toL(yardH, P.pos.x, P.pos.z)[1] < -4 ? '뒷마당' : '앞마당'), f: 0 };
   if (SH.cur) return { n: SH.cur.i + ' ' + SH.cur.n, f: 0, in: 1, k: 'shop' }; let b = null, bd = 1; for (const p of PLACES) { const d = Math.hypot(p.x - P.pos.x, p.z - P.pos.z) / (p.r * 1.25); if (d < bd) { bd = d; b = p; } } const sh = P.pos.y < 40 && shopAt(P.pos.x, P.pos.z); if (sh && P.pos.y < sh.y + 6) return { n: sh.i + ' ' + sh.n + ' 앞', f: 0, pl: b }; if (b) return { n: b.i + ' ' + b.n, f: 0, pl: b }; if (P.swim || P.veh?.S.boat || P.veh?.ow) return { n: !waterY(P.pos.x, P.pos.z) ? '바다' : LAKE.q(P.pos.x, P.pos.z) < 1.04 ? '거울 호수' : '강', f: 0 }; return { n: roadGap(P.pos.x, P.pos.z) < 1 ? '섬 도로' : P.pos.y < 2.6 ? '바닷가' : ['숲', '솔숲', '야자 숲', '벚꽃 언덕', '단풍 숲'][(biome(P.pos.x, P.pos.z) || [])[6] || 0], f: 0 };
 }
 const dirv = V3(), tgt = V3(), wish = V3(), dayC = { top: new THREE.Color('#4fb4f0'), bot: new THREE.Color('#d9f3ff'), hs: new THREE.Color('#f4f8ff'), hg: new THREE.Color('#e6d6c0'), s: new THREE.Color('#fff1d2') }, nitC = { top: new THREE.Color('#141a45'), bot: new THREE.Color('#4a4f96'), hs: new THREE.Color('#7f8fe0'), hg: new THREE.Color('#5a5590'), s: new THREE.Color('#9fb2ff') };
@@ -226,13 +227,15 @@ function updTime(dt) {
   const fade = Math.min(sm(0, day ? .12 : .1, u), 1 - sm(day ? .88 : .9, 1, u)); sun.intensity = (day ? 1.75 : .5) * fade; sun.color.copy(day ? dayC.s : nitC.s); if (day) sun.color.lerp(duskC.s, dusk);
   const m = Math.floor(h * 6) / 6, H = Math.floor(m + .001), t = (H < 5 || H > 19 ? '🌙' : dusk > .35 ? '🌇' : '☀️') + ' ' + (H < 12 ? '오전' : '오후') + ' ' + (H % 12 || 12) + ':' + String(Math.round((m - H) * 60) % 60).padStart(2, '0'); if (t !== clockTxt) $('time').textContent = clockTxt = t;
 }
+// 출입구에 닿았는데 실내가 덜 됐으면 마저 다 짓고 들어간다 (차는 차고 문이 열릴 틈이 있게 조금 일찍)
+const nearHouse = (h, m) => { const [x, z] = toL(h, P.pos.x, P.pos.z), b = h.block; return x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m; };
 let swapT = 0, clock = 0, blink = 2, lastPl = null; const seen = new Set();
 function step(dt) {
   if (FX.stop > 0) { FX.stop -= dt; dt *= .1; }   // 세게 부딪히면 아주 잠깐 멈칫한다
   clock += dt; for (const a of anims) a(dt); for (const w of worldAnims) if (w.far || Math.hypot(w.x - P.pos.x, w.z - P.pos.z) < 160) for (const f of w.fns) f(dt);
-  stream(P.pos, camera.position, touch ? 5 : 7); updTerrain(P.pos.x, P.pos.z); updProps(P.pos.x, P.pos.z);
+  const car_ = P.veh || P.kart; stream(P.pos, camera.position, touch ? 5 : 7, car_ ? Math.abs(P.speed) < 1 : !P.sit?.bus && !HNG.c); updTerrain(P.pos.x, P.pos.z); updProps(P.pos.x, P.pos.z);
   // --- 부지에 들어온 집의 실내를 켠다: 불투명 창이 서서히 투명해진다
-  { const h = P.pos.y - TY(P.pos.x, P.pos.z) > 25 ? null : lotAt(P.pos.x, P.pos.z, cur >= 0 ? 1.5 : .5), want = h && h.root ? h.i : -1; if (want !== cur) { if (cur < 0) { moveIn(want); swapT = 1; } else { swapT = Math.min(1, swapT + dt * 5); if (swapT >= 1) moveIn(want); } } else swapT = Math.max(0, swapT - dt * 2.5); fadeMat.opacity = swapT; if (cur >= 0) houses[cur].fade.visible = swapT > 0; }
+  { const h = P.pos.y - TY(P.pos.x, P.pos.z) > 25 ? null : lotAt(P.pos.x, P.pos.z, cur >= 0 ? 1.5 : .5), near_ = h && !h.full && !h.bad && nearHouse(h, car_ ? 4 : 1.6) && ensure(h.i), want = h && h.full ? h.i : -1; yardH = h && h.root && !h.full ? h : null; if (want !== cur) { if (cur < 0) { moveIn(want); swapT = 1; } else { swapT = Math.min(1, swapT + dt * 5); if (swapT >= 1) moveIn(want); } } else swapT = Math.max(0, swapT - dt * 2.5); fadeMat.opacity = swapT; if (cur >= 0) houses[cur].fade.visible = swapT > 0; }
   CS = nearSpaces(P.pos, Math.max(10, cam.zoom + 2)); gather(P.pos); const near = [QS, QC];
   
   // --- 낮/밤
