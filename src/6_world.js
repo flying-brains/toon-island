@@ -231,7 +231,7 @@ for (const h of houses) {
   h.block = { x0: p.xL - .1, x1: p.gx1 + .1, z0: p.ZB - .1, z1: Math.max(p.zL, p.gar ? p.gz1 : 0) + .1, y0: -1, y1: p.Yt + 2, on: true, cam: true }; h.space = { x: h.x, y: h.y, z: h.z, c: h.c, s: h.s, sx: h.sx, cols: [h.block], R: 24, h }; spaces.push(h.space);
 }
 function yard(h) {   // 앞마당 덤불과 울타리
-  const p = h.p; use('s0'); let j = 0; for (let x = p.xL + .7; x < p.xR - .5; x += 1.35, j++) { if (Math.abs(x - p.dx) < 1.6 || (h.i + j) % 4 === 3) continue; const z = Math.max(ZF, x < p.hL + .4 ? p.zL : 0, x > p.px0 - .5 && x < p.px1 + .5 ? ZF + p.pd : 0) + .72, c = ['', '#ff9db0', '#ffd45e'][(h.i + j) % 3]; blobN(9, () => { blob('#4f9d58', x, .3, z, .46, .4); blob('#69b866', x + .28, .22, z + .1, .3); if (c) for (let i = 0; i < 4; i++) blob(c, x + Math.cos(i * 1.3) * .34, .34 + (i % 3) * .1, z + Math.abs(Math.sin(i * 1.3)) * .4, .07); }); col(x - .36, 0, z - .36, x + .36, .6, z + .36); }
+  use('s0'); for (const [x, z, j] of yardBush(h)) { addGeo(bushN, new THREE.Matrix4().makeScale(.52, .42, .44).setPosition(x, .3, z), j % 2 ? '#549f58' : '#62ad60'); const c = ['', '#ff9db0', '#ffd45e'][(h.i + j) % 3]; if (c) for (const [a, b, e] of [[-.26, .62, .16], [.06, .7, .1], [.3, .58, .14]]) addGeo(budG, new THREE.Matrix4().setPosition(x + a, b, z + e), c); }   // 부딪히지 않는다: 지나가면 잎이 날린다 (6b_vehicles updLeaves)
   for (const q of FEN[h.i]) { q.col = col(q.lx - q.L / 2, -.5, 12.36, q.lx + q.L / 2, 1.6, 12.5); q.col.on = !q.st; }   // 울타리 모양은 부서지는 소품(6c_crash)이 그린다
 }
 function startJob(h) { h.job = { it: buildHouse(h), ctx: [groups, [], [], [], [], {}, null, new THREE.Matrix4(), false, 'w', h.pal, 14, new Map(), [], 2.7, 's0', 1000 + h.i * 77] }; jobs.push(h); }

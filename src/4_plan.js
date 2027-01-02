@@ -211,13 +211,13 @@ function* buildHouse(h) {   // yield마다 끊어서 여러 프레임에 나눠 
     use(top); box(WHITE, a - .02, beam, pz - .1, b + .02, beam + .2, pz + .12); for (const x of [a, b - .1]) box(WHITE, x, beam, z0, x + .1, beam + .2, pz);
     if (!multi) { box(WHITE, a - .1, beam + .2, z0, b + .1, beam + .3, z1 + .25); box(ROOF, a - .15, beam + .3, z0, b + .15, beam + .36, z1 + .3, 0, 'shingle'); } else if (p.porch === 'stoop') { box(WHITE, a, beam + .2, z0, b, beam + .28, z1); gable('z', (a + b) / 2, (b - a) / 2, beam + .26, z0, z1, .55, { ov: .18, oa: .18, tri: [0, 1] }); } else { const y = Fy(1) + .1; extrude(ROOF, [[z0, y], [z1 + .3, beam + .16], [z1 + .3, beam + .29], [z0, y + .13]], 'x', a - .3, b + .3, 'shingle'); extrude(WHITE, [[z0, beam + .2], [pz, beam + .2], [pz, beam + .27], [z0, y - .02]], 'x', a, b); }
     col(a - .2, beam + .2, z0, b + .2, beam + .5, z1 + .2, true); use('s0'); cb('#8a5a3a', dx, B, z0 + .5, .95, .02, .55); cb('#c08a5c', dx, B, z0 + .5, .85, .026, .45);
-    if (b - dx > 3.4) at((dx + 1.2 + b) / 2 + .2, B, z0 + .55, 0, () => sofa(1.5, '#fbf7ee', '#6cb4e4', 2)); else if (dx - a > 3.2) at((dx - 1.2 + a) / 2 - .1, B, z0 + .55, 0, () => sofa(1.5, '#fbf7ee', '#f2b65a', 2)); for (const s of [-1, 1]) if (dx + s * .95 > a + .25 && dx + s * .95 < b - .25) plant(dx + s * .95, B, z0 + .3, .85, s > 0 ? '#d9774f' : '#4d86c4');
+    if (b - dx > 3.4) at((dx + 1.2 + b) / 2 + .2, B, z0 + .55, 0, () => sofa(1.5, '#fbf7ee', '#6cb4e4', 2)); else if (dx - a > 3.2) at((dx - 1.2 + a) / 2 - .1, B, z0 + .55, 0, () => sofa(1.5, '#fbf7ee', '#f2b65a', 2)); for (const s of [-1, 1]) if (dx + s * .95 > a + .25 && dx + s * .95 < b - .25) potOut(dx + s * .95, B, z0 + .3, .85, s > 0 ? '#d9774f' : '#4d86c4');
     use('f0'); lamp('porch', '포치', dx - .78, B + 1.65, z0 + .08, [a - .1, b + .1, z0, z1 + .02, B - .1, beam + .6], 'wall'); h.zones = [['포치', a, b, z0, z1, 0]]; }
   yield;
   // --- 테라스 + 발코니
   { const B = p.base, a = -p.dw / 2, b = p.dw / 2, z1 = ZB - .1, z0 = z1 - p.dd, n = Math.round(B / .2) - 1; use('s0'); box(DECK, a, B - .08, z0, b, B, z1, 1, 'wood'); box('#9a6b45', a, 0, z0 + .05, b, B - .08, z1, 1); for (let i = 0; i < n; i++) box(DECK, -1.1, 0, z0 - .36 * (n - i), 1.1, .2 * (i + 1), z0 - .36 * (n - 1 - i), 1, 'wood');
     rail(a + .1, z0 + .1, -1.2, z0 + .1, B); rail(1.2, z0 + .1, b - .1, z0 + .1, B); for (const x of [a + .1, b - .1]) rail(x, z0 + .1, x, z1 - .1, B); at(a + 1.2, B, z0 + 1.05, 0, F.patio); use('s0'); at(b - .95, B, z0 + .62, 0, F.grill); h.zones.push(['테라스', a, b, z0, z1, 0]);
-    if (balc) { r(); const w = balW(p), zb = z1 - 2.1, y = Fy(1); use('s1'); box(WHITE, -w, y - .3, zb, w, y - .08, z1, 2); box(DECK, -w, y - .08, zb, w, y, z1, 1, 'wood'); rail(-w + .08, zb + .08, w - .08, zb + .08, y); for (const x of [-w + .08, w - .08]) { rail(x, zb + .08, x, z1 - .1, y); } use('s0'); for (const x of [-w + .12, w - .12]) cb(WHITE, x, B, zb + .15, .16, y - .3 - B, .16, 1); use('s1'); at(w - .62, y, zb + 1.1, 3, () => sofa(1.1, '#fbf7ee', '#f2b65a', 1)); plant(-w + .4, y, zb + .45, .95, '#e8705a'); h.zones.push(['발코니', -w, w, zb, z1, 1]); } }
+    if (balc) { r(); const w = balW(p), zb = z1 - 2.1, y = Fy(1); use('s1'); box(WHITE, -w, y - .3, zb, w, y - .08, z1, 2); box(DECK, -w, y - .08, zb, w, y, z1, 1, 'wood'); rail(-w + .08, zb + .08, w - .08, zb + .08, y); for (const x of [-w + .08, w - .08]) { rail(x, zb + .08, x, z1 - .1, y); } use('s0'); for (const x of [-w + .12, w - .12]) cb(WHITE, x, B, zb + .15, .16, y - .3 - B, .16, 1); use('s1'); at(w - .62, y, zb + 1.1, 3, () => sofa(1.1, '#fbf7ee', '#f2b65a', 1)); potOut(-w + .4, y, zb + .45, .95, '#e8705a'); h.zones.push(['발코니', -w, w, zb, z1, 1]); } }
   yield;
   // --- 차고 / 진입로
   if (p.gar) {
@@ -308,8 +308,12 @@ function lodHouse(h) {
     // 차고: 흰 틀, 판 네 줄, 맨 위 한 줄은 창
     if (p.gar) { const { gx1, gz0, gz1, gh } = p, cx = (xR + gx1) / 2, w = p.gar === 2 ? 2.35 : 1.7, gt = p.gt || 2.5, gq = (gt - .1) / 2.4; B(SIDING, xR, -3, gz0 - .1, gx1 + .1, gh, gz1 + .1); for (const [x, s] of [[gx1, 1], [xR, -1]]) face(WHITE, 'h', gz1, 1, x + (s > 0 ? -.06 : -.16), x + (s > 0 ? .16 : .06), 0, gh); face(WHITE, 'v', gx1, 1, gz1 - .06, gz1 + .16, 0, gh); face(WHITE, 'h', gz1, 1, cx - w - .16, cx + w + .16, 0, gt + .16); for (let i = 0; i < 5; i++) for (let k = 0; k < (i < 4 ? 1 : 4); k++) { const e = i < 4 ? w - .1 : w / 4 - .08, x = i < 4 ? cx : cx + (k - 1.5) * w / 2; face(i < 4 ? '#d5dadd' : '#7fc4e6', 'h', gz1, 1, x - e, x + e, .1 + gq * (.09 + i * .48), .1 + gq * (.4 + i * .48), .22); } }
     // 앞마당 덤불 (yard와 같은 자리)
-    let j = 0; for (let x = xL + .7; x < xR - .5; x += 1.35, j++) { if (Math.abs(x - dx) < 1.6 || (h.i + j) % 4 === 3) continue; const z = Math.max(ZF, x < hL + .4 ? zL : 0, x > p.px0 - .5 && x < p.px1 + .5 ? ZF + p.pd : 0) + .72; addGeo(bushG, new THREE.Matrix4().makeScale(.52, .42, .44).setPosition(x + .08, .3, z + .04), '#549f58'); }
+    for (const [x, z] of yardBush(h)) addGeo(bushG, new THREE.Matrix4().makeScale(.52, .42, .44).setPosition(x, .3, z), '#549f58');
     lane(h, 'd'); lane(h, 'p');
   }); curPal = s0; matSet = s1; return g;
 }
-const bushG = new THREE.SphereGeometry(1, 6, 4);
+const bushG = new THREE.SphereGeometry(1, 6, 4), bushN = new THREE.SphereGeometry(1, 8, 4), budG = new THREE.OctahedronGeometry(.07);
+// 앞마당 덤불 자리 [x, z, 차례] (집 좌표)
+function yardBush(h) { const p = h.p, L = []; let j = 0; for (let x = p.xL + .7; x < p.xR - .5; x += 1.35, j++) { if (Math.abs(x - p.dx) < 1.6 || (h.i + j) % 4 === 3) continue; L.push([x + .08, Math.max(ZF, x < p.hL + .4 ? p.zL : 0, x > p.px0 - .5 && x < p.px1 + .5 ? ZF + p.pd : 0) + .76, j]); } return L; }
+// 집 밖 화분: 각진 화분 하나와 공 두 개
+function potOut(x, y, z, s, pot) { cyl(pot, x, y, z, .15 * s, .32 * s, .21 * s, 8); addGeo(bushN, new THREE.Matrix4().makeScale(.28 * s, .24 * s, .28 * s).setPosition(x, y + .5 * s, z), '#4f9d58'); addGeo(bushG, new THREE.Matrix4().makeScale(.19 * s, .2 * s, .19 * s).setPosition(x + .03 * s, y + .74 * s, z + .02 * s), '#69b866'); col(x - .17 * s, y, z - .17 * s, x + .17 * s, y + .9 * s, z + .17 * s); }

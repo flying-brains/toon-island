@@ -26,7 +26,7 @@ function drawWindow(w) {
   use('f' + lv); if (w.cur) { for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const a = mid + s * (w.w / 2 + .1 - i * .1), q = (i % 2) * .03; fo(w.cur, a - .05, a + .05, w.y0 - .25, w.y1 + .2, -.2 - q, -.25 - q); } fo('#8a5a3a', w.a0 - .3, w.a1 + .3, w.y1 + .2, w.y1 + .24, -.2, -.24); }
 }
 function rail(x0, z0, x1, z1, y, c = WHITE, top = '#8a5a3a') {
-  const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / .16)), vx = x1 !== x0, e = .06;   // 손잡이는 끝 기둥(.1)보다 조금 넓게: 같은 면이면 깜빡인다
+  const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / .24)), vx = x1 !== x0, e = .06;   // 손잡이는 끝 기둥(.1)보다 조금 넓게: 같은 면이면 깜빡인다
   for (let i = 0; i <= n; i++) { const big = i === 0 || i === n; cb(c, lerp(x0, x1, i / n), y, lerp(z0, z1, i / n), big ? .1 : .035, big ? .98 : .9, big ? .1 : .035); }
   const a = Math.min(x0, x1), b = Math.max(x0, x1), p = Math.min(z0, z1), q = Math.max(z0, z1);
   box(top, a - (vx ? 0 : e), y + .88, p - (vx ? e : 0), b + (vx ? 0 : e), y + .95, q + (vx ? e : 0)); col(a - .04, y, p - .04, b + .04, y + .95, q + .04);
