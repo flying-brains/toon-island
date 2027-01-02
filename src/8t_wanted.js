@@ -1,6 +1,6 @@
 // ================================================================ 현상수배와 긴급 알바
-// 현상수배: 파출소 앞 포스터의 인상착의를 보고 찾아가 말을 걸면 차로 달아난다.  들이받아 세우면 절뚝이며 걸어서 달아나고, 다시 붙잡으면 포상금을 받는다.  놓치면 나중에 다른 곳에서 나타난다
-// 임무 m = { k: 'wanted', wt: WTL의 번호, pl: 목격된 곳의 번호 }.  시간제한이 없고 알바 개수에도 들지 않는다.  차는 도둑 추격의 EV.crook을 함께 쓴다
+// 현상수배: 파출소 앞 포스터의 인상착의를 보고 찾아가 말을 걸면 차로 달아난다.  들이받아 세우면 절뚝이며 걸어서 달아나고, 따라가 E로 묶으면 경찰차 추격의 호송(8u_arrest.js)으로 넘어간다: 파출소 유치장까지 데려가야 포상금을 받는다.  놓치면 나중에 다른 곳에서 나타난다
+// 임무 m = { k: 'wanted', wt: WTL의 번호, pl: 목격된 곳의 번호, lk 호송을 시작했다 (ARL의 번호), tied 묶었다 }.  시간제한이 없고 알바 개수에도 들지 않는다.  차는 도둑 추격의 EV.crook을 함께 쓴다
 // [이름, 죄목, 생김새(LOOK), 체형(BODY), 키, 차(CRK), 포상금, 인상착의, 들켰을 때, 달아나며, 차에서 내려, 잡혔을 때]
 const WTL = [
   ['꿀꺽이', '통통마트 시식 코너를 혼자서 다 먹어 치움', ['#f08fa8', '#6b4f45', 'straw', '', 'scarfS', '#3f6fb5'], 20, 1, 'ckVan', 60000, ['분홍색 달걀 몸매', '밀짚모자', '파란 목도리'], '히익! 시식은 원래 공짜잖아요!', '만두 한 접시만 더 먹고 자수할게요!', '아이고… 배불러서 못 뛰겠다…', '잡혔네… 유치장 밥은 맛있나요?'],
@@ -11,10 +11,10 @@ const WTL = [
   ['낙서꾼', '표지판마다 콧수염을 그려 넣음', ['#e8703a', '#4d86c4', 'beanie', '#5aa37c', 'apron'], 5, 1, 'crook', 85000, ['키다리 주황색 몸', '초록 털모자와 복면', '하얀 앞치마'], '앗! 예술을 이해 못 하는 사람이다!', '당신 차에도 콧수염을 그려 줄까요?', '내 붓… 내 붓 어디 갔지…', '좋아요. 대신 수배 전단에 콧수염은 그리게 해 줘요'],
 ];
 const WTP = [...['port', 'light', 'flower', 'park', 'beach', 'farm', 'obs', 'spa', 'suburb', 'lake'].map(id => PLACES.find(p => p.id === id)).filter(Boolean).map(p => ({ n: p.n, x: p.x, z: p.z })), ...['school', 'mart', 'bank', 'clinic', 'gas'].map(k => shops.find(q => q.k === k)).filter(Boolean).map(q => ({ n: q.n, x: q.x, z: q.z }))].map(p => { let b = null, d = 1e9; for (const [l, , q] of LP) if (!l.e?.br) { const e = hyp(q, p); if (e < d) { d = e; b = q; } } return d < 30 ? p : d < 230 ? { n: p.n, x: b.x, z: b.z } : null; }).filter(Boolean);   // 찻길에서 먼 명소는 가장 가까운 길가로
-// ph: '' 안 나타났다 / 'idle' 서 있다 / 'dash' 차로 뛰어간다 / 'run' 차로 달아난다 / 'limp' 걸어서 달아난다 / 'got' 붙잡혔다.  next 다음 목격 시각
-const WT = { ph: '', t: 0, tk: 0, try: 0, i: -1, next: 0, pub: 0, L: null, g: [], img: [], hint: 0 };
-const WN = (() => { addFolk({ look: 0 }); const n = folk.pop(); n.on = false; n.id = { met: false }; n.no = 0; n.name = ''; n.y = -999; n.item.pri = 1.5; n.item.r = 2.3; n.item.act = () => wtAct(); n.item.label = () => WT.ph === 'limp' ? `${jo(WTL[WT.i][0], '을', '를')} 붙잡기` : '낯선 주민과 이야기하기'; ACT.push(n); return n; })();
-const wtJob = () => ME.jobs.find(m => m.k === 'wanted' && m.state === 'on'), wtBusy = () => !!WT.ph && WT.ph !== 'got';
+// ph: '' 안 나타났다 / 'idle' 서 있다 / 'dash' 차로 뛰어간다 / 'run' 차로 달아난다 / 'limp' 걸어서 달아난다.  묶은 뒤에는 ''이고 AR이 맡는다.  next 다음 목격 시각
+const WT = { ph: '', t: 0, tk: 0, try: 0, i: -1, next: 0, pub: 0, L: null, v: null, g: [], img: [], hint: 0 };
+const WN = (() => { addFolk({ look: 0 }); const n = folk.pop(); n.on = false; n.id = { met: false }; n.no = 0; n.name = ''; n.y = -999; n.item.pri = 1.5; n.item.r = 2.3; n.item.act = () => wtAct(); n.item.label = () => WT.ph === 'limp' ? `${jo(WTL[WT.i][0], '을', '를')} 붙잡아 묶기` : '낯선 주민과 이야기하기'; ACT.push(n); return n; })();
+const wtJob = () => ME.jobs.find(m => m.k === 'wanted' && m.state === 'on'), wtBusy = () => !!WT.ph;
 const wtGeo = i => { if (!WT.g[i]) { const m0 = matSet; matSet = 'w'; WT.g[i] = lookGeo(WTL[i][2], WTL[i][3]); matSet = m0; } return WT.g[i]; };
 function wtLook(i) { const n = WN, g = wtGeo(i), { J, top } = g.userData; WT.i = i; n.m.geometry = g; n.top = top; n.size = WTL[i][4]; n.m.scale.setScalar(n.size); for (let j = 1; j < 6; j++) { n.b[j].position.set(...J[j]); n.m.skeleton.boneInverses[j].makeTranslation(-J[j][0], -J[j][1], -J[j][2]); } }
 // 포스터에 넣을 사진: 모형을 한 번 찍어 그림으로 남긴다
@@ -41,10 +41,10 @@ function wtDraw() {   // 붙은 사람이 바뀌면 다시 그린다
 }
 VIEW.wanted = () => {
   const m = wtJob(), i = wtCur(), D = WTL[i]; if (!m && !wtOpen()) return ['📜 현상수배', '<p class="none">지금은 수배 중인 사람이 없어요 · 조금 뒤에 새 포스터가 붙어요</p>']; WT.url ??= []; WT.url[i] ??= wtShot(i).toDataURL();
-  return ['📜 현상수배', `<div class="two"><img src="${WT.url[i]}" alt="${D[0]}의 사진" style="height:min(200px,46vh);border:3px solid #23283a;border-radius:9px;flex:none"><div class="det"><b>${D[0]}</b> · 포상금 <b>${won(D[6])}</b><p>${D[1]}</p><p>🔍 ${D[7].join('<br>🔍 ')}</p><small>${m ? wtText(m) : '시간제한은 없어요 · 가까이에 탈것을 세워 두고 말을 거세요. 달아나면 들이받아 세운 다음 내려서 붙잡으세요'}</small><div class="act" style="margin-top:8px">${m ? btn('wtgo', '안내', 'go') : btn('wttake', '잡으러 가기', 'go')}</div></div></div>`];
+  return ['📜 현상수배', `<div class="two"><img src="${WT.url[i]}" alt="${D[0]}의 사진" style="height:min(200px,46vh);border:3px solid #23283a;border-radius:9px;flex:none"><div class="det"><b>${D[0]}</b> · 포상금 <b>${won(D[6])}</b><p>${D[1]}</p><p>🔍 ${D[7].join('<br>🔍 ')}</p><small>${m ? wtText(m) : '시간제한은 없어요 · 가까이에 탈것을 세워 두고 말을 거세요. 달아나면 들이받아 세우고, 내려서 줄에 묶은 다음 파출소까지 데려오세요. 둘이 탈 수 있는 차가 편해요'}</small><div class="act" style="margin-top:8px">${m ? btn('wtgo', '안내', 'go') : btn('wttake', '잡으러 가기', 'go')}</div></div></div>`];
 };
 { const base = jobClick; jobClick = j => { if (j === 'wttake') return wtTake(); if (j === 'wtgo') { const m = wtJob(); if (m) { JB.free = 0; navTo(m); } return closeBag(); } base(j); }; }
-const wtText = m => { const D = WTL[m.wt]; return WT.ph === 'run' || WT.ph === 'dash' ? `${D[0]}의 차를 들이받아 세우기` : WT.ph === 'limp' ? `내려서 ${D[0]} 붙잡기` : clock < WT.next ? '새 목격 제보를 기다리는 중' : `${WTP[m.pl].n} 근처에서 ${D[0]} 찾기`; };
+const wtText = m => { const D = WTL[m.wt]; return m.lk !== undefined ? (m.tied ? `파출소로 ${D[0]} 데려가기` : `달아나는 ${D[0]} 붙잡기`) : WT.ph === 'run' || WT.ph === 'dash' ? `${D[0]}의 차를 들이받아 세우기` : WT.ph === 'limp' ? `내려서 ${D[0]} 붙잡기` : clock < WT.next ? '새 목격 제보를 기다리는 중' : `${WTP[m.pl].n} 근처에서 ${D[0]} 찾기`; };
 function wtPlace(m) {   // 200~900m 떨어진, 방금과 다른 곳
   const L = WTP.map((p, i) => [i, hyp(p, P.pos)]).filter(([i, d]) => i !== m.pl && d > 200), N = L.filter(q => q[1] < 900), a = pickOne(N.length ? N : L.sort((a, b) => a[1] - b[1]).slice(0, 3)); m.pl = a[0]; const p = WTP[m.pl]; Object.assign(m.steps[0], { x: p.x, y: TY(p.x, p.z), z: p.z, n: p.n }); WT.try = 0;
 }
@@ -59,22 +59,21 @@ function wtGoal(m) {
 function wtSpawn(m) {
   const c = EV.crook, p = WTP[m.pl], D = WTL[m.wt]; if (EVT.chase || c.on || c.loose) return false; const S = LCAR[D[5]], L = LP.filter(([l, , q]) => !l.conn && !l.e?.br && hyp(q, p) < 75 && hyp(q, P.pos) > 48), keep = [QS, QC]; let ok = null;
   for (let k = 0; k < 26 && !ok && L.length; k++) { const [l, i, q] = L.splice(rint(L.length), 1)[0], s = l.c[i]; if (s < 8 || l.L - s < 14 || hyp(q, P.pos) < 95 && inView(q)) continue; const a = samp(l, s, {}); for (const off of [3.1, 3.7, 4.4]) { const x = a.x - Math.cos(a.yaw) * off, z = a.z + Math.sin(a.yaw) * off; gather(V3(x, a.y, z), 5); let good = true; for (const u of [-.75, 0, .75]) { const X = x + Math.sin(a.yaw) * S.hl * u, Z = z + Math.cos(a.yaw) * S.hl * u, r = clearAt(X, Z, a.y, S.hw + .15, 1.5, false); if (!r || Math.abs(r.y - a.y) > .3 || roadGap(X, Z) < .2 && off < 3) { good = false; break; } } if (!good || vehs.some(v => !v.away && hyp(v.pos, { x, z }) < 5) || worldItems.some(t => t.id !== '주민' && t.id !== '동물' && Math.abs(t.pos.y - a.y) < 3 && hyp(t.pos, { x, z }) < 2.4)) continue; ok = { l, s, off, x, z }; break; } }
-  [QS, QC] = keep; if (!ok) return false; wtLook(m.wt); crookAs(D[5]); evPut(c, [ok.l], ok.s, 0); Object.assign(c, { siren: false, halt: true, lat: -ok.off, latT: -ok.off, latV: 0, stopT: 0, path: null, tail: null }); poseCar(c, 0); const n = WN; { let q = null; gather(V3(c.x, c.y, c.z), S.hl + 4); for (const r of [.6, .9]) for (const f of [.1, .5, -.4, -.8]) if (!q) { const a = Math.sin(c.yaw), b = Math.cos(c.yaw), u = -(S.hw + r), w = f * S.hl; q = clearAt(c.x + b * u + a * w, c.z - a * u + b * w, c.y, .3, 1.2, false); } [QS, QC] = keep; putAct(n, q || outSpot(c), c.yaw + Math.PI, ['']); } Object.assign(n, { name: '낯선 주민', met: true, hop: 0, tn: 0, au: clock + 3 }); n.id.met = true; WT.ph = 'idle'; WT.t = 0; WT.L = null; WT.hit = 0; return true;
+  [QS, QC] = keep; if (!ok) return false; wtLook(m.wt); crookAs(D[5]); evPut(c, [ok.l], ok.s, 0); Object.assign(c, { siren: false, halt: true, lat: -ok.off, latT: -ok.off, latV: 0, stopT: 0, path: null, tail: null }); poseCar(c, 0); const n = WN; { let q = null; gather(V3(c.x, c.y, c.z), S.hl + 4); for (const r of [.6, .9]) for (const f of [.1, .5, -.4, -.8]) if (!q) { const a = Math.sin(c.yaw), b = Math.cos(c.yaw), u = -(S.hw + r), w = f * S.hl; q = clearAt(c.x + b * u + a * w, c.z - a * u + b * w, c.y, .3, 1.2, false); } [QS, QC] = keep; putAct(n, q || outSpot(c), c.yaw + Math.PI, ['']); } Object.assign(n, { name: '낯선 주민', met: true, hop: 0, tn: 0, au: clock + 3 }); n.id.met = true; WT.ph = 'idle'; WT.t = 0; WT.L = WT.v = null; WT.hit = 0; return true;
 }
-function wtClear() { const c = EV.crook, L = WT.L; if (WT.ph && WT.ph !== 'got' && !L && c.on) offCar(c); c.halt = false; offAct(WN); WT.ph = ''; WT.L = null; }
+function wtClear() { const c = EV.crook, L = WT.L; if (WT.ph && !L && c.on) offCar(c); c.halt = false; offAct(WN); WT.ph = ''; WT.L = null; }
 function wtDrop() { if (wtBusy()) { wtClear(); WT.next = clock + 40; } }   // 이야기에서 그 차를 써야 할 때 비켜 준다
 function wtLose(m) { const D = WTL[m.wt]; wtClear(); wtPlace(m); WT.next = clock + 60 + Math.random() * 60; jsay(`💨 ${jo(D[0], '을', '를')} 놓쳤어요 · 다른 곳에서 목격되면 알려 드릴게요`, 4); beep(330, .2, 'triangle', .06, 0, 240); saveMe(); }
 function wtAct() {
   const m = wtJob(), n = WN, D = WTL[WT.i]; if (!m) return; if (WT.ph === 'idle') { n.name = D[0]; n.hop = .5; n.wave = 0; WT.ph = 'dash'; WT.t = 0; n.stuck = 0; speak(n, D[8], 3); beep(620, .1, 'square', .05, 0, 1100); JB.free = 0; navTo(m); return; }
-  if (WT.ph !== 'limp') return; WT.ph = 'got'; WT.t = 0; n.hop = .5; n.stop = 0; P.reach = 1; speak(n, D[11], 5); noise(.15, 1200, .12); const w = m.pay; ME.jobs.splice(ME.jobs.indexOf(m), 1); ME.flag.wtn = (ME.flag.wtn | 0) + 1; WT.pub = clock + 240; earn(w, 'wanted'); note('done:wanted'); jsay(`✅ ${jo(D[0], '을', '를')} 붙잡았어요! 포상금 +${won(w)}`, 4.5); [523, 659, 784, 1047].forEach((f, i) => beep(f, .14, 'triangle', .08, i * .08)); if (NAV?.job === m.id) NAV = null; WT.L = null; saveMe();
+  if (WT.ph === 'limp') { const L = WT.L, v = WT.v; WT.ph = ''; WT.L = WT.v = null; arTake(m, n, L, v); offAct(n); }   // 이제부터는 호송이다
 }
 function wtHit(A, B) {   // 충돌(crash): 내 차가 달아나는 차를 받았다
   const m = A.me || A.o === P ? B : B.me || B.o === P ? A : null, c = EV.crook; if (WT.ph !== 'run' || !m || m.o !== c && m.o !== c.loose) return false; WT.hit = 1; c.bail ||= clock + .7; return true;
 }
 function wtStep(dt) {
   const m = wtJob(), n = WN, c = EV.crook, d = n.on ? hyp(n, P.pos) : 0; WT.t += dt; if (WTB && hyp(WTB, P.pos) < 60) wtDraw();
-  if (WT.ph === 'got') { footStep(n, WT.t > 5 && WT.t < 40 ? [n.x + Math.sin(n.gy) * 3, n.z + Math.cos(n.gy) * 3] : null, 1.2, dt); if (WT.t <= 5) { n.want = Math.atan2(P.pos.x - n.x, P.pos.z - n.z); n.gy = n.want + Math.PI; n.b[2].rotation.set(0, 0, -2.7); n.b[3].rotation.set(0, 0, 2.7); } else if (n.stuck > .6) { n.stuck = 0; n.gy += 1.3; } if (WT.t > 7 && (d > 22 && !inView(n) || d > 70)) { offAct(n); WT.ph = ''; } return; }
-  if (!m) { if (WT.ph) wtClear(); return; } if (WT.ph && WT.i !== m.wt) wtClear();
+  if (!m || m.lk !== undefined) { if (WT.ph) wtClear(); return; } if (WT.ph && arSeat(P.veh)) WT.v = P.veh; if (WT.ph && WT.i !== m.wt) wtClear();
   if (!WT.ph) {
     if (WT.next) { if (clock < WT.next) return; WT.next = 0; const p = WTP[m.pl]; jsay(`📮 새 목격 제보! ${p.n} 근처에서 ${jo(WTL[m.wt][0], '을', '를')} 봤대요`, 4.5); beep(880, .12, 'triangle', .07); beep(1180, .16, 'triangle', .07, .13); return; }
     if ((WT.tk = (WT.tk || 0) - dt) > 0 || hyp(WTP[m.pl], P.pos) > 170 || P.pos.y - TY(P.pos.x, P.pos.z) > 25) return; WT.tk = 1; if (!wtSpawn(m) && !EVT.chase && !c.on && !c.loose && ++WT.try > 25) { wtPlace(m); JB.nT = 0; } return;
@@ -117,6 +116,6 @@ function urStep(dt) {
   if ((URG.t -= dt) > 0) return; URG.t = 1; if (URG.m) { if (ME.jobs.includes(URG.m) || clock > URG.end && BG.on !== 'offer') urOff(); return; }
   if (clock < URG.at || onJobs().some(m => m.left !== null || m.tx) || partJobs().length >= JMAX || wtBusy() && WT.ph !== 'idle' || EVT.chase || arBusy() || LAP.on || BG.ko || inShip() || P.sit || here?.in || P.pos.y - TY(P.pos.x, P.pos.z) > 12) return; if (!urMake()) URG.at = clock + 20;
 }
-LINES.push(() => { const m = wtJob(); return m && clock >= WT.next ? `${WTP[m.pl].n} 근처에서 수상한 사람을 봤어요. ${WTL[m.wt][7][1]}였나?` : '파출소 앞 현상수배 포스터 보셨어요? 포상금이 꽤 크던데요'; });
+LINES.push(() => { const m = wtJob(); return m?.lk !== undefined ? '줄에 묶인 저 사람, 포스터에서 본 얼굴인데요?' : m && clock >= WT.next ? `${WTP[m.pl].n} 근처에서 수상한 사람을 봤어요. ${WTL[m.wt][7][1]}였나?` : '파출소 앞 현상수배 포스터 보셨어요? 포상금이 꽤 크던데요'; });
 { const base = updLife; updLife = dt => { base(dt); if (TTL.on) return; const keep = [QS, QC]; wtStep(dt); [QS, QC] = keep; urStep(dt); }; }
 Object.assign(window.demo, { WT, WTL, WTP, WN, WTB, URG });
